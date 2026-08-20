@@ -252,9 +252,12 @@
 
       <ul>
         <li>
+          <!-- The release's own download_count is the honest number; this
+               only says how many people got as far as clicking. -->
           <a
             id="install"
             href="https://github.com/jassuwu/music-to-my-ai/releases/latest"
+            onclick="va('event', { name: 'download' })"
             >download the zip</a
           >
         </li>

@@ -136,5 +136,15 @@ async function start(): Promise<void> {
   next();
 }
 
-play.addEventListener("click", () => void start());
+/* Vercel Web Analytics, queued by the shim in index.html. Custom events are a
+   Pro feature; on Hobby the call is a no-op that costs nothing and starts
+   reporting the day the plan changes. Nothing here identifies anyone. */
+declare const va: undefined | ((kind: string, event: { name: string; data?: Record<string, string> }) => void);
+
+play.addEventListener("click", () => {
+  if (typeof va === "function") {
+    va("event", { name: "demo played", data: { voice: voice.value } });
+  }
+  void start();
+});
 voice.addEventListener("change", () => void wake());
