@@ -1,4 +1,5 @@
 import { Sampler } from "../core/sampler";
+import { auditionNotes } from "../core/engine";
 import { INSTRUMENTS, DEFAULT_INSTRUMENT_ID } from "../instruments";
 import { SITES, DEFAULT_SITES } from "../sites";
 import type { InstrumentDefinition } from "../core/types";
@@ -53,20 +54,9 @@ async function audition(inst: InstrumentDefinition): Promise<void> {
   const { ctx, sampler } = audio;
   await sampler.load(inst);
 
-  // Three notes, not one: a single note says too little to choose by.
-  [0, 2, 4].forEach((degree, i) => {
-    const step = inst.scale[degree % inst.scale.length] ?? 0;
-    sampler.play(
-      {
-        atSec: ctx.currentTime + i * 0.13,
-        midi: inst.base + step,
-        gain: inst.gainTrim * 0.6,
-        bright: 1,
-      },
-      inst,
-      inst.release,
-    );
-  });
+  for (const note of auditionNotes(ctx.currentTime, inst)) {
+    sampler.play(note, inst, inst.release);
+  }
 }
 
 /* --- boot ----------------------------------------------------------------- */

@@ -14,7 +14,7 @@ export class Sampler {
 
   constructor(
     private readonly ctx: AudioContext,
-    private readonly master: GainNode,
+    master: GainNode,
   ) {
     // Notes overlap: at ~7 chunks/sec with a 1s release, a dozen can sound at
     // once, and reverb sits on top of that. A limiter before the master keeps
