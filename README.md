@@ -28,6 +28,8 @@ releasing is a tag. bump the version in `manifest.json` and `package.json`, push
 
 no bundler framework, no plugins. `bun build` does everything an extension needs. `tracker/` is the decision log, `CONTEXT.md` the glossary, and the git history is a diary that includes the day this thing had four names.
 
+`video/` is the launch film, and the one place with a second toolchain, because a video needs react and a browser. it earns that. `bun run score` renders the soundtrack by running `src/core/{mapping,sampler}` over a script of chunk arrivals, and remotion renders the picture from the same script. the music in the film is the extension's output, and the note and the word cannot drift apart.
+
 ## credits
 
 samples from [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (fluidr3_gm render, mit). look and voice lifted from [jass.gg](https://jass.gg), because it's his tool.
