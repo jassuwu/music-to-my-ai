@@ -21,19 +21,25 @@ import { INSTRUMENTS, DEFAULT_INSTRUMENT_ID, getInstrument } from "../src/instru
 
 /** The reply the page performs. It explains itself while being the example. */
 const REPLY =
-  "here's the thing: every time a few more characters of this sentence land " +
-  "on the page, one note plays. nothing is looping underneath. the pace " +
-  "you're hearing is the pace i'm typing, so a long answer just makes a " +
-  "longer piece of music.";
+  "one note per piece of this reply. nothing loops underneath, and no " +
+  "backing track is waiting for me to finish. a short answer gives you a " +
+  "phrase. a long one gives you a longer piece of music. this is roughly " +
+  "what your last chat with an ai sounded like.";
 
-/** 4.8 chunks/sec — claude.ai, measured (ticket 0006). */
-const RATE_MS = 208;
+/* Gaps between Chunks, cycled. Averages 149ms — 6.7/sec, between claude.ai's
+   measured 4.8 and chatgpt.com's 6.6 (ticket 0006). A fixed interval is the
+   thing that makes this read as a typewriter rather than as playing: at one
+   note every 208ms, exactly on the beat, the ear hears a metronome and stops
+   listening. Real streams stumble, and the stumble is what sounds like music. */
+const GAPS = [160, 104, 215, 138, 126, 186, 96, 170];
 
 /* Chunk sizes on the real sites are wildly uneven: median 33 chars on
    claude.ai, 3 on chatgpt.com, occasional bursts far past either. A fixed
    split sounds metronomic and undersells the thing, so this cycles through a
-   spread of targets and breaks on word boundaries. */
-const SIZES = [8, 21, 13, 34, 5, 17, 26, 9];
+   spread of targets and breaks on word boundaries. Smaller targets than the
+   claude.ai median on purpose — more Chunks in the same sentence is more
+   notes, and this reply is short enough that it needs them. */
+const SIZES = [5, 14, 3, 21, 8, 11, 4, 18, 7, 25];
 
 function split(text: string): string[] {
   const words = text.split(" ");
@@ -70,7 +76,7 @@ voice.value = DEFAULT_INSTRUMENT_ID;
 let ctx: AudioContext | undefined;
 let sampler: Sampler | undefined;
 let engine: Engine | undefined;
-let timer: ReturnType<typeof setInterval> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 /* Built inside the click, not before it: Chrome refuses to start an
    AudioContext without a gesture and logs a warning for every one created
@@ -92,7 +98,7 @@ async function wake(): Promise<Engine> {
 }
 
 async function start(): Promise<void> {
-  clearInterval(timer);
+  clearTimeout(timer);
   const engine = await wake();
 
   const pieces = split(REPLY);
@@ -102,10 +108,12 @@ async function start(): Promise<void> {
   play.disabled = true;
   play.textContent = "playing";
 
-  timer = setInterval(() => {
+  /* A chain of timeouts rather than one interval, so the gap between Chunks
+     can change from one to the next. That is the whole difference between
+     this sounding played and sounding typed. */
+  const next = (): void => {
     const piece = pieces[i++];
     if (piece === undefined) {
-      clearInterval(timer);
       engine.onStreamEnd();
       out.classList.remove("typing");
       play.disabled = false;
@@ -122,7 +130,10 @@ async function start(): Promise<void> {
       at: ctx!.currentTime,
     };
     engine.onChunk(chunk);
-  }, RATE_MS);
+    timer = setTimeout(next, GAPS[i % GAPS.length] ?? 150);
+  };
+
+  next();
 }
 
 play.addEventListener("click", () => void start());
