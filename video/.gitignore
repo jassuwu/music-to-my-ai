@@ -1,0 +1,18 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+build
+
+# The soundtrack is rendered from src/timeline.ts by `bun run score`, so it is
+# an output like out/ is. score.generated.ts is NOT here on purpose: the bundle
+# imports it, so a checkout has to be able to open the Studio without running
+# an audio render first.
+public/score.wav
+
+# Remotion Studio's cache
+.remotion
