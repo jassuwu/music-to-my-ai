@@ -1,0 +1,829 @@
+import type { Composer, End, Gesture, Note, ReplyEvent, Role, Scene, Stroke } from "../../core/types";
+import { join } from "../../music/gather";
+import { pick, rng, wobble, type Rng } from "../../music/rng";
+import { RAGAS, goes, mod12, ragaAt, tune, type Phrase, type Raga, type Swara } from "./ragas";
+
+/**
+ * Text in, sargam out.
+ *
+ * A piece of text either strikes the string or pulls it. One that lands with
+ * room around it is a stroke. One that lands while the last stroke still rings
+ * bends that note to the next one, which is what the left hand does between
+ * strokes on any long-necked instrument. Text that lands closer than either
+ * waits and goes in with the next, so nothing is late and nothing is dropped.
+ *
+ * Each reply has one mukhra, an opening it keeps coming back to, a little
+ * different every time. Phrases come from the raga's own book (ragas.ts) and
+ * run on past full stops: a full stop makes the line hurry to its next resting
+ * note and wait there. Never on Sa. Sa is how you know it's done.
+ */
+
+/** Which string. The instrument has these per player, and the taraf for all. */
+export const BAJ = 0;
+export const JOR = 1;
+export const KHARAJ = 2;
+export const OPEN = 3;
+export const CHIKARI = 4;
+export const CHIKARI_HIGH = 5;
+export const TARAF = 10;
+
+const FLOOR = 0.16;
+/** No breath of text can put more than this many onsets in one second. */
+const CROWD = 5;
+
+interface Planned {
+  readonly p: number;
+  /** When the string gets there. */
+  readonly by: number;
+}
+
+class Voice {
+  scene: Scene;
+  held: Stroke | null = null;
+  heldAt = 0;
+  /** Sound what's held by now even if no more text comes. */
+  due = Infinity;
+  lastOn = -Infinity;
+  lastPull = -Infinity;
+  lastHeard = -Infinity;
+  lastBass = -Infinity;
+  /** What the last note asked for before the next one. */
+  gap = 0;
+  onset = 0.4;
+  answered = false;
+  thoughts = 0;
+  codeLines = 0;
+  strokesInCode = 0;
+  indent = 0;
+
+  /** Where the line is, semitones from the middle Sa. */
+  at = 0;
+  /** Where a pull already on its way will leave it. */
+  coming: Planned | null = null;
+  phrase: Phrase = [];
+  next = 0;
+  nth = 0;
+  recent: Phrase[] = [];
+  mukhra: Phrase = [];
+  since = 0;
+  house = 0;
+  paragraphs = 0;
+  asking = false;
+  shift = 0;
+  canPull = false;
+  ended = false;
+  endedAt = Infinity;
+
+  item = -1;
+  figure: number[] = [];
+  shape: readonly number[] = [];
+  root = 0;
+  row = -1;
+  cell = 0;
+
+  constructor(
+    readonly stream: string,
+    readonly r: Rng,
+    scene: Scene,
+  ) {
+    this.scene = scene;
+  }
+}
+
+const lerp = (points: readonly (readonly [number, number])[], x: number): number => {
+  for (let i = 1; i < points.length; i++) {
+    const [x1, y1] = points[i]!;
+    if (x < x1) {
+      const [x0, y0] = points[i - 1]!;
+      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+  }
+  return points[points.length - 1]![1];
+};
+
+/** Seconds between strokes, by how much of the reply has gone by. */
+const PROSE = [[0, 0.27], [1200, 0.34], [3000, 0.5], [8000, 0.8], [20000, 1.15], [60000, 1.5]] as const;
+const THOUGHT = [[0, 0.62], [600, 0.95], [3000, 1.4], [20000, 2.2]] as const;
+const CODE = [[0, 0.21], [30, 0.24], [100, 0.34], [400, 0.55], [1500, 0.8]] as const;
+
+const SHAPES: readonly (readonly number[])[] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [0, 1, 0], [0, 2, 3]];
+const PAN = [-0.06, 0.34, -0.36, 0.18, -0.2];
+
+export class RagaComposer implements Composer {
+  private readonly voices = new Map<string, Voice>();
+  private raga = 0;
+  /** MIDI of the middle Sa. One Sa for everyone who is playing. */
+  private sa = 51;
+  private onsets: number[] = [];
+  private later: Gesture[] = [];
+  private now = 0;
+
+  constructor(private readonly seed: number) {}
+
+  hear(e: ReplyEvent, scene: Scene): Gesture[] {
+    this.now = Math.max(this.now, e.at);
+    if (e.type === "begin") {
+      const alone = [...this.voices.values()].every((v) => v.ended && e.at - v.endedAt > 0.5);
+      const mix = hash(this.seed, e.seed);
+      if (alone) {
+        this.voices.clear();
+        this.raga = ragaAt(scene.hour);
+        this.sa = 50 + (mix % 4);
+      }
+      this.later = this.later.filter((g) => g.stream !== e.stream);
+      const v = new Voice(e.stream, rng(hash(mix, this.raga + 1)), scene);
+      v.mukhra = pick(v.r, this.r.mukhra);
+      this.voices.set(e.stream, v);
+      return [];
+    }
+    const v = this.voices.get(e.stream) ?? this.late(e.stream, scene);
+    v.scene = scene;
+    if (e.type === "end") return this.end(v, e);
+    return this.stroke(v, e);
+  }
+
+  tick(now: number): Gesture[] {
+    this.now = Math.max(this.now, now);
+    const out: Gesture[] = [];
+    if (this.later.length > 0) {
+      this.later = this.later.filter((g) => {
+        if (g.at > now) return true;
+        out.push({ ...g, at: Math.max(g.at, now) });
+        return false;
+      });
+    }
+    for (const v of this.voices.values()) {
+      if (v.held && now >= v.due) out.push(...this.sound(v, now));
+    }
+    return out;
+  }
+
+  private get r(): Raga {
+    return RAGAS[this.raga]!;
+  }
+
+  /** A stream nobody announced. */
+  private late(stream: string, scene: Scene): Voice {
+    const v = new Voice(stream, rng(hash(this.seed, stream.length)), scene);
+    v.mukhra = pick(v.r, this.r.mukhra);
+    this.voices.set(stream, v);
+    return v;
+  }
+
+  // ---- when
+
+  private stroke(v: Voice, e: Stroke): Gesture[] {
+    const stalled = e.at - v.lastHeard > 2.2 && v.lastHeard > 0 && v.answered;
+    v.lastHeard = e.at;
+    const s = v.held ? join(v.held, e) : e;
+    v.held = s;
+    v.heldAt = e.at;
+    v.due = Infinity;
+
+    const dt = e.at - v.lastOn;
+    const heading = s.place === "heading" && s.opens;
+    const lands = (s.stop === "sentence" && v.since >= 2) || s.stop === "question";
+    const lump = s.chars > 240;
+    const news = lands || heading || lump || (s.place === "code" && s.opens);
+
+    if (stalled) {
+      // As if it had taken a breath: the same note again, then on.
+      v.next = Math.max(0, v.next - 1);
+      v.coming = null;
+    }
+    // A heading that arrives with the end of the last paragraph is one strum.
+    if (heading && dt < 0.06) return this.sound(v, e.at);
+    const want = lands ? Math.max(FLOOR, v.gap * 0.55) : news ? FLOOR : v.gap;
+    if (dt >= want && !this.crowded(e.at, v)) return this.sound(v, e.at);
+    if (news) v.due = Math.max(e.at, v.lastOn + Math.max(FLOOR, Math.min(want, 0.24)));
+    return this.pull(v, e.at);
+  }
+
+  private crowded(at: number, v: Voice): boolean {
+    this.onsets = this.onsets.filter((t) => at - t < 1);
+    const others = [...this.voices.values()].some((o) => o !== v && !o.ended);
+    return this.onsets.length >= CROWD + (others ? 1 : 0);
+  }
+
+  /** The rest a note leaves behind it. */
+  private wait(v: Voice, s: Stroke, long: number): void {
+    const { near, tired } = v.scene;
+    let g: number;
+    if (s.place === "code") g = lerp(CODE, v.codeLines);
+    else if (s.place === "thinking" || s.place === "tool") g = lerp(THOUGHT, v.thoughts) * (0.75 + 0.25 * long);
+    else g = lerp(PROSE, s.total) * long;
+    g *= (1 + 0.8 * (1 - near)) * (1 + 0.7 * tired);
+    if (this.follows(v)) g *= 1.35;
+    v.gap = g;
+  }
+
+  /** Someone nearer is playing, so this one answers rather than leads. */
+  private follows(v: Voice): boolean {
+    for (const o of this.voices.values()) {
+      if (o === v || o.ended) continue;
+      if (o.scene.near > v.scene.near + 0.05) return true;
+      if (o.scene.near > v.scene.near - 0.05 && o.scene.seat < v.scene.seat) return true;
+    }
+    return false;
+  }
+
+  private sound(v: Voice, at: number): Gesture[] {
+    const s = v.held!;
+    v.held = null;
+    v.due = Infinity;
+    if (v.lastOn > 0) v.onset += (Math.min(2, at - v.lastOn) - v.onset) * 0.35;
+    if (v.coming) {
+      if (at >= v.coming.by - 0.05) v.at = v.coming.p;
+      else v.next = Math.max(0, v.next - 1);
+      v.coming = null;
+    }
+    this.later = this.later.filter((g) => g.stream !== v.stream || g.type === "damp");
+    const cause = v.heldAt;
+    v.canPull = false;
+    let out: Gesture[];
+    if (s.place === "code") out = this.code(v, s, at, cause);
+    else if (s.place === "thinking" || s.place === "tool") out = this.think(v, s, at, cause);
+    else {
+      const first = !v.answered;
+      v.answered = true;
+      if (s.chars > 240) out = this.lump(v, s, at, cause);
+      else if (s.place === "heading") out = this.heading(v, s, at, cause);
+      else if (s.place === "list") out = this.list(v, s, at, cause);
+      else if (s.place === "table") out = this.table(v, s, at, cause);
+      else out = this.prose(v, s, at, cause);
+      if (first) out.push(...this.lid(v, at, cause));
+    }
+    v.lastOn = at;
+    this.onsets.push(at);
+    return out;
+  }
+
+  // ---- what
+
+  private prose(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    const { r } = v;
+    v.item = v.row = -1;
+    if (s.opens || v.phrase.length === 0) this.open(v, s);
+    if (s.asking && !v.asking && s.sofar < 60) {
+      v.asking = true;
+      this.take(v, this.choose(v, this.r.rise, v.at));
+    }
+    const out: Gesture[] = [];
+    let vel = 0.5 + (s.begins ? 0.07 : 0) - (s.place === "quote" ? 0.1 : 0);
+
+    if (s.stop === "question") {
+      v.asking = false;
+      const door = this.nearest(v, [this.r.door], v.at + 3);
+      out.push(this.strike(v, at, cause, door, { vel: vel + 0.04, role: "lead", lean: true }));
+      v.since = 0;
+      v.phrase = [];
+      this.wait(v, s, 2.2);
+      return out;
+    }
+
+    const lands = s.stop === "sentence" && v.since >= 2;
+    let note = lands ? this.landing(v) : this.step(v, s);
+    if (lands) v.asking = false;
+    const accent = note.p > 9 ? 0.05 : note.p < -3 ? -0.02 : 0;
+    vel += accent + (lands ? 0.03 : note.rest ? 0.03 : note.long < 1 ? -0.08 : 0) + wobble(r) * 0.045;
+    const breath = lands ? 2 + r() * 0.5 : s.stop === "clause" ? Math.max(1.35, note.long) : note.long;
+    this.wait(v, s, breath * (0.93 + r() * 0.14));
+
+    out.push(this.strike(v, at, cause, note.p, {
+      vel, role: "lead", kan: note.kan, pulled: note.pulled, shake: note.shake || note.rest, glide: note.rest,
+      follow: !lands,
+    }));
+    v.since = lands ? 0 : v.since + 1;
+    v.canPull = !lands && (this.peek(v)?.pulled === true || r() < 0.28);
+
+    const quiet = this.follows(v);
+    if ((s.opens || (lands && r() < 0.55)) && at - v.lastBass > (s.opens ? 1.4 : 2.4) && !quiet) {
+      out.push(this.bass(v, at + 0.018 + r() * 0.012, cause, vel - 0.16));
+    }
+    // Alone on a resting note, the hand falls on the side strings.
+    if (lands && v.gap > 0.5 && !quiet && r() < 0.7) this.touch(v, at + 0.3 + r() * 0.06, cause, 0.2);
+    return out;
+  }
+
+  /** The start of a paragraph: the mukhra, or a new place to say it from. */
+  private open(v: Voice, s: Stroke): void {
+    v.paragraphs += 1;
+    v.nth = 0;
+    v.since = 0;
+    v.asking = false;
+    // Without headings a long answer still has to go somewhere.
+    if (s.block > 0 && v.paragraphs > 1 && v.paragraphs % 3 === 0) v.house += 1;
+    v.shift = this.seat(v);
+    this.take(v, this.vary(v, v.mukhra));
+  }
+
+  private seat(v: Voice): number {
+    if (v.scene.voices < 2 && ![...this.voices.values()].some((o) => o !== v && !o.ended)) return 0;
+    return [0, -12, 12, 0, -12][v.scene.seat % 5]!;
+  }
+
+  private take(v: Voice, p: Phrase): void {
+    v.phrase = p;
+    v.next = 0;
+    v.nth += 1;
+    v.recent.push(p);
+    if (v.recent.length > 7) v.recent.shift();
+  }
+
+  private peek(v: Voice): Swara | undefined {
+    return v.phrase[v.next];
+  }
+
+  private step(v: Voice, s: Stroke): Swara {
+    if (v.next >= v.phrase.length) this.take(v, this.follow(v, s));
+    let n = v.phrase[v.next]!;
+    // A comma would rather wait on a note that can bear it.
+    if (s.stop === "clause" && !n.rest && v.since >= 1) {
+      const after = v.phrase[v.next + 1];
+      if (after?.rest && goes(this.r, v.at, after.p)) {
+        v.next += 1;
+        n = after;
+      }
+    }
+    v.next += 1;
+    return n;
+  }
+
+  /** What comes after a phrase: mostly the same idea again, sometimes not. */
+  private follow(v: Voice, s: Stroke): Phrase {
+    const { r } = v;
+    if (v.asking) return this.choose(v, this.r.rise, v.at);
+    const climb = [0.15, 0.4, 0.75, 0.35, 0.6][v.house % 5]! + Math.min(0.25, s.sentence * 0.06);
+    const n = v.nth % 4;
+    if (n === 1 && r() < 0.75) {
+      // Said again, with a new ending.
+      const head = v.mukhra.slice(0, Math.max(2, Math.ceil(v.mukhra.length / 2)));
+      const tail = this.choose(v, r() < climb ? this.r.high : this.r.mid, head[head.length - 1]!.p);
+      const from = tail.findIndex((x) => goes(this.r, head[head.length - 1]!.p, x.p) && x.p !== head[head.length - 1]!.p);
+      if (from >= 0) return this.vary(v, [...head, ...tail.slice(from)].slice(0, 7));
+    }
+    if (n === 3 && r() < 0.5) return this.vary(v, v.mukhra);
+    return this.vary(v, this.choose(v, r() < climb ? this.r.high : this.r.mid, v.at));
+  }
+
+  private choose(v: Voice, from: readonly Phrase[], at: number): Phrase {
+    const house = this.r.houses[v.house % this.r.houses.length]!;
+    const weights = from.map((p) => {
+      const first = p[0]!.p;
+      const leap = Math.abs(first - at);
+      let w = leap === 0 ? 0.5 : 1 / (1 + Math.max(0, leap - 3) ** 2 * 0.25);
+      if (!goes(this.r, at, first)) w *= 0.25;
+      if (p.some((x) => x.rest && mod12(x.p) === mod12(house))) w *= 1.8;
+      const i = v.recent.lastIndexOf(p);
+      if (i >= 0) w *= 0.04 * (v.recent.length - i);
+      return w;
+    });
+    return pick(v.r, from, weights);
+  }
+
+  /** An idea that comes back exactly the same every time is a machine. */
+  private vary(v: Voice, p: Phrase): Phrase {
+    const { r } = v;
+    const out = [...p];
+    const x = r();
+    if (x < 0.22 && out.length > 3) {
+      // Leave out a passing note.
+      const i = 1 + Math.floor(r() * (out.length - 2));
+      if (!out[i]!.rest && goes(this.r, out[i - 1]!.p, out[i + 1]!.p)) out.splice(i, 1);
+    } else if (x < 0.42) {
+      // Lean on one that was plain.
+      const i = Math.floor(r() * out.length);
+      const n = out[i]!;
+      const kan = this.neighbour(n.p, 1);
+      if (n.kan !== n.kan && goes(this.r, kan, n.p) && kan - n.p <= 4) out[i] = { ...n, kan };
+    } else if (x < 0.56) {
+      // Say the first note twice.
+      out.unshift({ ...out[0]!, long: 0.7, rest: false, shake: false });
+    } else if (x < 0.68) {
+      // Turn back at the end instead of stopping.
+      const last = out[out.length - 1]!;
+      const up = this.neighbour(last.p, 1);
+      if (goes(this.r, last.p, up) && goes(this.r, up, last.p)) {
+        out[out.length - 1] = { ...last, rest: false, long: 0.8 };
+        out.push({ ...last, p: up, rest: false, long: 0.7, kan: NaN, shake: false }, last);
+      }
+    }
+    return out;
+  }
+
+  private neighbour(p: number, dir: 1 | -1): number {
+    for (let d = 1; d <= 5; d++) {
+      const x = p + d * dir;
+      if ((dir > 0 ? this.r.downTo : this.r.upTo).has(mod12(x)) && goes(this.r, x, p)) return x;
+    }
+    return p;
+  }
+
+  /** The next note of the line that can hold a full stop. */
+  private landing(v: Voice): Swara {
+    for (let i = v.next; i < Math.min(v.phrase.length, v.next + 3); i++) {
+      const n = v.phrase[i]!;
+      if (n.rest && this.r.rests.includes(mod12(n.p)) && goes(this.r, v.at, n.p)) {
+        v.next = i + 1;
+        return n;
+      }
+    }
+    const p = this.nearest(v, this.r.rests, v.at);
+    v.next = v.phrase.length;
+    return { p, long: 1.7, rest: true, shake: false, pulled: false, kan: NaN };
+  }
+
+  /** Closest note of these kinds the line could go to, and the players around it could bear. */
+  private nearest(v: Voice, kinds: readonly number[], around: number): number {
+    let best = around;
+    let cost = Infinity;
+    const house = mod12(this.r.houses[v.house % this.r.houses.length]!);
+    for (let p = Math.round(around) - 12; p <= around + 12; p++) {
+      if (!kinds.includes(mod12(p)) || p < -10 || p > 19) continue;
+      let c = Math.abs(p - around) + (p === v.at ? 2.5 : 0) + (goes(this.r, v.at, p) ? 0 : 3);
+      if (mod12(p) === house) c -= 1;
+      for (const o of this.voices.values()) {
+        if (o === v || o.ended) continue;
+        const i = mod12(p + v.shift - o.at - o.shift);
+        if (i === 1 || i === 2 || i === 6 || i === 11) c += 4;
+      }
+      if (c < cost) {
+        cost = c;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  /** A note to touch on the way, when the raga won't go straight there. */
+  private via(a: number, b: number): number {
+    if (goes(this.r, a, b)) return NaN;
+    let best = NaN;
+    let cost = Infinity;
+    for (let x = b - 5; x <= b + 5; x++) {
+      if (x === b || !goes(this.r, a, x) || !goes(this.r, x, b)) continue;
+      if (!this.r.upTo.has(mod12(x)) && !this.r.downTo.has(mod12(x))) continue;
+      const c = Math.abs(x - b) + Math.abs(x - a) * 0.3;
+      if (c < cost) {
+        cost = c;
+        best = x;
+      }
+    }
+    return best;
+  }
+
+  private heading(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    const out: Gesture[] = [];
+    v.item = v.row = -1;
+    if (s.opens) {
+      if (s.block > 0) v.house += 1;
+      v.shift = this.seat(v);
+      v.phrase = [];
+      v.since = 0;
+      v.asking = false;
+      const p = this.nearest(v, [mod12(this.r.houses[v.house % this.r.houses.length]!)], this.r.houses[v.house % this.r.houses.length]!);
+      const together = at - v.lastOn < 0.06;
+      out.push(this.bass(v, at, cause, 0.46, true));
+      if (together) {
+        v.gap = 0.24;
+        return out;
+      }
+      out.push(this.strike(v, at + 0.05, cause, p, { vel: 0.52, role: "lead", glide: true, shake: true }));
+    } else {
+      const home = this.r.houses[v.house % this.r.houses.length]!;
+      const p = mod12(v.at) === mod12(home) ? this.nearest(v, this.r.rests, v.at) : home;
+      out.push(this.strike(v, at, cause, p, { vel: 0.5, role: "lead", glide: true, shake: true }));
+    }
+    this.wait(v, s, 1.7);
+    return out;
+  }
+
+  /** Notes of the way up, from the middle Sa. What lists, tables and code climb. */
+  private rung(i: number): number {
+    const steps: number[] = [];
+    for (let p = 0; p < 12; p++) if (this.r.upTo.has(p) && (p > 0 || this.r.upFrom.has(0))) steps.push(p);
+    if (steps[0] !== 0) steps.unshift(0);
+    const n = steps.length;
+    return steps[((i % n) + n) % n]! + 12 * Math.floor(i / n);
+  }
+
+  private list(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    const out: Gesture[] = [];
+    if (v.item < 0) {
+      v.shape = pick(v.r, SHAPES);
+      v.root = v.r() < 0.5 ? 0 : 1;
+      v.shift = this.seat(v);
+    }
+    if (s.opens || v.item < 0) {
+      v.item = Math.max(1, s.ordinal);
+      // Up for seven, then back down, so item twenty isn't a whistle.
+      const k = (v.item - 1) % 12;
+      const step = v.root + (k < 7 ? k : 12 - k) + Math.max(0, s.level - 1);
+      v.figure = v.shape.map((d) => this.rung(step + d));
+      if (at - v.lastBass > 2.2 && !this.follows(v)) out.push(this.bass(v, at + 0.02, cause, 0.3));
+    }
+    const p = v.figure.shift();
+    if (p === undefined) {
+      // The figure is said. Whatever is left of the item is a hand on the side strings.
+      out.push(this.side(v, at, cause, 0.2));
+      this.wait(v, s, 1.6);
+      return out;
+    }
+    const last = v.figure.length === 0;
+    out.push(this.strike(v, at, cause, p, { vel: (s.opens ? 0.56 : 0.46) + wobble(v.r) * 0.04, role: "lead", glide: last, shake: last }));
+    v.since += 1;
+    v.phrase = [];
+    this.wait(v, s, last ? 1.5 : 0.9);
+    return out;
+  }
+
+  private table(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    const out: Gesture[] = [];
+    if (s.opens || v.row < 0) {
+      v.row = Math.max(1, s.ordinal);
+      v.cell = 0;
+      v.shift = this.seat(v);
+      const k = (v.row - 1) % 10;
+      const base = k < 6 ? k : 11 - k;
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        const p = this.rung(base - 1 + i);
+        out.push(this.note(v, at + i * (0.028 + v.r() * 0.01), cause, p, 0.42 - i * 0.03 + v.r() * 0.05, "inner", TARAF));
+      }
+      v.at = this.rung(base - 1 + n - 1);
+      this.wait(v, s, 1.5);
+      return out;
+    }
+    v.cell += 1;
+    const p = this.nearest(v, this.r.rests, v.at - 3);
+    out.push(this.strike(v, at, cause, p, { vel: 0.36, role: "lead" }));
+    this.wait(v, s, 1.3);
+    return out;
+  }
+
+  private lump(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    if (s.opens) this.open(v, s);
+    const p = this.landing(v).p;
+    const out: Gesture[] = [
+      this.note(v, at, cause, -12, 0.55, "bass", KHARAJ),
+      this.note(v, at + 0.07, cause, this.r.open - 12, 0.48, "bass", OPEN),
+      this.strike(v, at + 0.15, cause, p, { vel: 0.6, role: "lead", glide: true, shake: true }),
+      this.side(v, at + 0.27, cause, 0.26),
+    ];
+    v.lastBass = at;
+    v.since = 0;
+    this.wait(v, s, 1);
+    v.gap = Math.max(v.gap, 0.9);
+    return out;
+  }
+
+  /** Low, covered, slow. One stroke and a long pull, round and round. */
+  private think(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    v.item = v.row = -1;
+    v.thoughts += s.chars;
+    if (v.next >= v.phrase.length || (s.opens && v.phrase.length === 0)) {
+      this.take(v, this.choose(v, this.r.low, v.at));
+    }
+    const n = v.phrase[v.next]!;
+    v.next += 1;
+    this.wait(v, s, n.long * (0.9 + v.r() * 0.3));
+    return [this.strike(v, at, cause, n.p, {
+      vel: 0.27 + wobble(v.r) * 0.04, role: "lead", kan: n.kan, glide: true, pulled: n.pulled, shake: n.shake || n.rest,
+      cover: 1, follow: true,
+    })];
+  }
+
+  /** Plectrum on a string the other hand is holding still. */
+  private code(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
+    const { r } = v;
+    v.item = v.row = -1;
+    if (s.opens) {
+      v.shift = this.seat(v);
+      v.strokesInCode = 0;
+    }
+    v.answered = true;
+    v.phrase = [];
+    v.since = 0;
+    v.codeLines += s.lines;
+    const line = s.lines > 0 || s.begins || s.opens;
+    const out: Gesture[] = [];
+    v.indent = s.indent;
+    const p = this.rung(Math.min(4, v.indent));
+    const beat = v.strokesInCode++;
+    const vel = (line ? 0.44 : 0.3) + (beat % 4 === 0 ? 0.05 : 0) + wobble(r) * 0.05;
+    const many = s.lines >= 4;
+    out.push(this.note(v, at, cause, p, vel, "lead", BAJ, { mute: line ? 0.8 : 0.93 }));
+    if (many) out.push(this.note(v, at + 0.055, cause, p, vel - 0.1, "inner", JOR, { mute: 0.85 }));
+    // A block's first line and its way back out to the margin get some wood under them.
+    if ((s.opens || (line && v.indent === 0)) && at - v.lastBass > 1.2) {
+      out.push(this.note(v, at + 0.012, cause, -12, 0.32, "bass", KHARAJ, { mute: 0.6 }));
+      v.lastBass = at;
+    }
+    v.at = p;
+    v.coming = null;
+    this.wait(v, s, 1);
+    v.gap *= 0.96 + r() * 0.08;
+    return out;
+  }
+
+  /** The answer begins: a thumbnail across the sympathetic strings. */
+  private lid(v: Voice, at: number, cause: number): Gesture[] {
+    const out: Gesture[] = [];
+    if (this.follows(v)) return out;
+    if (!v.lastBass || at - v.lastBass > 0.1) out.push(this.bass(v, at + 0.015, cause, 0.42));
+    const n = 6;
+    let t = at + 0.07;
+    for (let i = 0; i < n; i++) {
+      out.push(this.note(v, t, cause, this.rung(i - 1), 0.2 + i * 0.012 + v.r() * 0.03, "color", TARAF));
+      t += 0.062 - i * 0.004 + v.r() * 0.01;
+    }
+    v.gap = Math.max(v.gap, 0.36);
+    return out;
+  }
+
+  private end(v: Voice, e: End): Gesture[] {
+    v.ended = true;
+    v.endedAt = e.at;
+    const pending = v.coming;
+    if (pending && e.at >= pending.by - 0.05) v.at = pending.p;
+    v.coming = null;
+    v.held = null;
+    v.due = Infinity;
+    this.later = this.later.filter((g) => g.stream !== v.stream);
+    if (e.how !== "done") {
+      const over = e.how === "stopped" ? 0.12 : 1.5;
+      const out: Gesture[] = [{ type: "damp", stream: v.stream, at: e.at, over, cause: e.at }];
+      if (e.how === "stopped") out.push(this.note(v, e.at + 0.004, e.at, -12, 0.16, "color", KHARAJ, { mute: 1 }));
+      return out;
+    }
+    if (v.lastOn === -Infinity) return [];
+    const out = e.asked ? this.doorstep(v, e.at) : this.home(v, e.at);
+    this.later.push({ type: "damp", stream: v.stream, at: e.at + (e.asked ? 3.6 : 3), over: 3, cause: e.at });
+    return out;
+  }
+
+  private home(v: Voice, at: number): Gesture[] {
+    const { r } = v;
+    const weights = this.r.home.map((p) => {
+      const d = Math.abs(p[0]!.p - v.at);
+      return (goes(this.r, v.at, p[0]!.p) ? 1 : 0.3) / (1 + d * d * 0.12) * (d === 0 ? 0.6 : 1);
+    });
+    const way = pick(r, this.r.home, weights);
+    const out: Gesture[] = [];
+    const step = 0.2 + r() * 0.03;
+    let t = at;
+    way.forEach((n, i) => {
+      const last = i === way.length - 1;
+      if (i > 0 && n.pulled) out.push(this.slur(v, t, at, n.p, last ? 0.5 : 0.4, last ? 0.2 : 0.13));
+      else out.push(this.strike(v, t, at, n.p, { vel: last ? 0.5 : 0.46 - i * 0.02, role: "lead", glide: i === 0 }));
+      if (last) {
+        out.push(this.note(v, t + 0.03, at, -12, 0.44, "bass", KHARAJ));
+        out.push(this.note(v, t + 0.1, at, 12, 0.2, "color", CHIKARI));
+      }
+      t += step;
+    });
+    return out;
+  }
+
+  /** Reaches for Sa, and doesn't. */
+  private doorstep(v: Voice, at: number): Gesture[] {
+    const door = this.nearest(v, [this.r.door], v.at);
+    const below = this.neighbour(door, -1);
+    const from = goes(this.r, below, door) ? below : NaN;
+    v.at = door;
+    return [
+      this.note(v, at, at, door, 0.42, "lead", BAJ, {
+        ...(from === from ? { from: tune(this.r, from) - tune(this.r, door), grace: 0.1, glide: 0.16 } : {}),
+        to: (tune(this.r, door + 1) - tune(this.r, door)) * 0.62, toAt: 0.42, toFor: 0.55,
+      }),
+      this.note(v, at + 0.3, at, this.r.open, 0.24, "inner", OPEN),
+    ];
+  }
+
+  // ---- notes
+
+  private strike(
+    v: Voice, at: number, cause: number, p: number,
+    how: {
+      vel: number; role: Role; kan?: number; pulled?: boolean; shake?: boolean; glide?: boolean;
+      cover?: number; lean?: boolean; follow?: boolean;
+    },
+  ): Note {
+    const here = tune(this.r, p);
+    const hint: Record<string, number> = {};
+    const before = v.at;
+    const between = this.via(before, p);
+    const kan = how.kan === how.kan && how.kan !== undefined ? how.kan : between;
+    const step = Math.abs(before - p);
+    if (kan === kan && !(kan === p)) {
+      hint.from = tune(this.r, kan) - here;
+      hint.grace = 0.05 + v.r() * 0.02;
+      hint.glide = 0.035;
+    } else if ((how.pulled || (how.glide && v.r() < 0.55)) && step > 0 && step <= 5 && at - v.lastOn < 2.5) {
+      hint.from = tune(this.r, before) - here;
+      hint.grace = how.cover ? 0.12 : 0.03;
+      hint.glide = (how.cover ? 0.3 : 0.11) + step * 0.012;
+    }
+    v.at = p;
+    v.coming = null;
+
+    // One stroke can carry two notes when there's time for it.
+    const next = how.follow ? this.peek(v) : undefined;
+    const roomy = Math.max(v.gap, v.onset) > 0.44;
+    if (next && roomy && next.p !== p && Math.abs(next.p - p) <= 5 && (next.pulled || how.cover) && goes(this.r, p, next.p)) {
+      const toAt = Math.max(0.22, Math.min(how.cover ? 0.7 : 0.42, v.gap * 0.5));
+      const toFor = (how.cover ? 0.26 : 0.12) + Math.abs(next.p - p) * 0.015;
+      hint.to = tune(this.r, next.p) - here;
+      hint.toAt = toAt;
+      hint.toFor = toFor;
+      v.coming = { p: next.p, by: at + toAt + toFor };
+      v.next += 1;
+    } else if (how.lean) {
+      hint.to = 0.38;
+      hint.toAt = 0.3;
+      hint.toFor = 0.6;
+    }
+    const sh = how.shake ? this.r.shakes.get(mod12(p)) : undefined;
+    if (sh) {
+      hint.under = sh.under;
+      hint.over = sh.over;
+      hint.rate = sh.rate * (0.92 + v.r() * 0.16) * (how.cover ? 0.85 : 1);
+    }
+    if (how.cover) hint.cover = how.cover;
+    return this.note(v, at, cause, p, how.vel, how.role, p + v.shift < -1 ? JOR : BAJ, hint);
+  }
+
+  /** Text that lands on a ringing note moves it to the next one. */
+  private pull(v: Voice, at: number): Gesture[] {
+    const s = v.held!;
+    const next = this.peek(v);
+    const dt = at - v.lastOn;
+    if (!v.canPull || v.due < Infinity || !next || v.coming || s.place !== "prose" || s.opens) return [];
+    if (dt < Math.max(0.12, v.gap * 0.4) || this.crowded(at, v)) return [];
+    const far = Math.abs(next.p - v.at);
+    if (far === 0 || far > 5 || !goes(this.r, v.at, next.p)) return [];
+    v.canPull = false;
+    v.held = null;
+    v.next += 1;
+    v.since += 1;
+    v.gap = Math.max(v.gap, dt + 0.17 * next.long + 0.04);
+    this.onsets.push(at);
+    return [this.slur(v, at, at, next.p, 0.36 + (next.rest ? 0.05 : 0), 0.07 + far * 0.012)];
+  }
+
+  private slur(v: Voice, at: number, cause: number, p: number, vel: number, glide: number): Note {
+    v.at = p;
+    v.lastPull = at;
+    return this.note(v, at, cause, p, vel, "lead", BAJ, { pull: 1, glide });
+  }
+
+  private bass(v: Voice, at: number, cause: number, vel: number, broad = false): Note {
+    const house = mod12(this.r.houses[v.house % this.r.houses.length]!);
+    // Whichever open string this stretch leans on agrees with better.
+    const clash = (a: number): number => [0, 6, 4, 2, 1.5, 0.5, 5, 0.3, 2, 1, 4, 6][mod12(house - a)]!;
+    const open = clash(this.r.open) < clash(0) - 0.4;
+    v.lastBass = at;
+    return this.note(v, at, cause, open ? this.r.open - 12 : -12, vel, "bass", open ? OPEN : KHARAJ, broad ? { broad: 1 } : {});
+  }
+
+  private side(v: Voice, at: number, cause: number, vel: number): Note {
+    const high = v.r() < 0.35;
+    return this.note(v, at, cause, high ? 12 : this.r.open, vel + v.r() * 0.03, "color", high ? CHIKARI_HIGH : CHIKARI);
+  }
+
+  /** The same, but only if the silence lasts. */
+  private touch(v: Voice, at: number, cause: number, vel: number): void {
+    this.later.push(this.side(v, at, cause, vel));
+  }
+
+  private note(
+    v: Voice, at: number, cause: number, p: number, vel: number, role: Role, string: number,
+    hint: Record<string, number> = {},
+  ): Note {
+    let where = p;
+    if (role === "lead" || string === TARAF) {
+      where += v.shift;
+      if (where > 21) where -= 12;
+      if (where < -14) where += 12;
+    }
+    const quiet = this.follows(v) ? 0.1 : 0;
+    const pan = PAN[v.scene.seat % PAN.length]!;
+    return {
+      type: "note", stream: v.stream, at, cause, role,
+      midi: this.sa + tune(this.r, where),
+      vel: Math.max(0.05, Math.min(0.95, vel - quiet)),
+      hold: Infinity,
+      pan: role === "lead" ? pan : pan * 0.6 + (role === "bass" ? 0 : 0.12),
+      near: v.scene.near,
+      hint: { ...hint, string, raga: this.raga, sa: this.sa, p: where },
+    };
+  }
+}
+
+function hash(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x3c6ef372, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return h >>> 0;
+}
