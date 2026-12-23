@@ -1,7 +1,7 @@
 #!/bin/sh
 # One heavy job at a time, across every worktree of this project.
-#   lab/heavy.sh bun lab/render.ts felt essay
-# The Mac is shared: rendering, encoding and analysis all go through here.
+#   lab/heavy.sh bun lab/day.ts felt
+# The Mac is shared. Anything over ~20 seconds of work goes through here.
 LOCK=/tmp/music-to-my-ai.heavy
 while ! mkdir "$LOCK" 2>/dev/null; do
   pid=$(cat "$LOCK/pid" 2>/dev/null)
