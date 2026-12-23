@@ -1,0 +1,179 @@
+import type { Arrival, Begin, End, Stop, Stroke } from "../core/types";
+
+/**
+ * Reads a reply the way someone sight-reading would: not for what it says, for
+ * how it moves. Takes Arrivals (text), gives Strokes (no text).
+ *
+ * Runs in the tab. The sentence being written is the only text it keeps, and
+ * only until the sentence ends.
+ */
+
+const RANK: Record<Stop, number> = {
+  none: 0,
+  word: 1,
+  clause: 2,
+  line: 3,
+  sentence: 4,
+  question: 5,
+};
+
+/** Words an English question opens with. A guess, corrected by the "?" itself. */
+const ASKS =
+  /^(?:so |and |but |or |now |ok(?:ay)?,? |also,? )?(?:what|why|how|who|whom|whose|when|where|which|is|are|am|was|were|do|does|did|can|could|would|will|shall|should|have|has|had|may|might|want me to|shall we|ready to|any )\b/i;
+
+/** Dots that don't end anything: e.g. i.e. vs. Dr. 3. U.S. */
+const NOT_AN_END = /^\d{1,3}\.$|(?:^|[\s(])(?:e\.g|i\.e|vs|cf|approx|mr|mrs|ms|dr|st|fig|[b-hj-z])\.$/i;
+
+const CLAUSE = /[,;:—–)]$/;
+const CLOSERS = /["'”’)\]*_`]+$/;
+
+function hash(str: string, seed: number): number {
+  let h = 2166136261 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822507);
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+export class Reader {
+  private block = -1;
+  private blocks = 0;
+  private sentences = 0;
+  private sentence = "";
+  private total = 0;
+  private line = "";
+  private fresh = true;
+  private lastAsked = false;
+  private count = 0;
+
+  constructor(
+    readonly stream: string,
+    private readonly from = "",
+    private readonly seed = 0,
+  ) {}
+
+  begin(at: number): Begin {
+    return { type: "begin", stream: this.stream, at, from: this.from, seed: this.seed };
+  }
+
+  end(at: number, how: End["how"]): End {
+    return { type: "end", stream: this.stream, at, how, asked: this.lastAsked };
+  }
+
+  read(a: Arrival): Stroke | null {
+    if (a.text.length === 0) return null;
+    const code = a.place === "code";
+
+    const opens = a.block !== this.block;
+    if (opens) {
+      this.block = a.block;
+      this.blocks += 1;
+      this.sentences = 0;
+      this.sentence = "";
+      this.line = "";
+      this.fresh = true;
+    }
+
+    // Leading whitespace alone is layout, not a sound. Keep it for the indent.
+    if (!code && this.sentence === "" && a.text.trim() === "" && !opens) {
+      return null;
+    }
+
+    const begins = this.fresh;
+    const sofar = code ? this.line.length : this.sentence.length;
+    const asking = !code && ASKS.test((this.sentence + a.text).trimStart());
+
+    let stop = "none" as Stop;
+    let past = 0;
+    const strongest = (s: Stop, tail: number): void => {
+      if (RANK[s] >= RANK[stop]) {
+        stop = s;
+        past = tail;
+      }
+    };
+
+    let lines = 0;
+    if (code) {
+      const parts = a.text.split("\n");
+      lines = parts.length - 1;
+      const last = parts[parts.length - 1] ?? "";
+      this.line = lines > 0 ? last : this.line + last;
+      if (lines > 0) strongest("line", last.length);
+      else if (/\s$/.test(a.text)) strongest("word", 0);
+      this.fresh = lines > 0 && last.length === 0;
+      if (lines > 0) this.lastAsked = false;
+    } else {
+      // Walk the words, so a boundary in the middle of a big piece counts.
+      const text = a.text;
+      let i = 0;
+      const re = /\S+|\s+/g;
+      this.fresh = false;
+      for (let m = re.exec(text); m; m = re.exec(text)) {
+        const bit = m[0];
+        i = m.index + bit.length;
+        const tail = text.length - i;
+        if (/^\s/.test(bit)) {
+          strongest("word", tail);
+          this.sentence += " ";
+          continue;
+        }
+        this.sentence += bit;
+        const bare = this.sentence.trimStart().replace(CLOSERS, "");
+        const end = bare[bare.length - 1];
+        // A dot at the very end of a piece may be "3." of "3.14"; the next
+        // piece would tell, but a note can't wait for it.
+        if (end === "?" ) {
+          strongest("question", tail);
+          this.finish(true);
+        } else if (
+          end === "!" ||
+          end === "…" ||
+          (end === "." && !NOT_AN_END.test(bare))
+        ) {
+          strongest("sentence", tail);
+          this.finish(false);
+        } else if (CLAUSE.test(bit) || bit === "-") {
+          strongest("clause", tail);
+        }
+      }
+      if (this.sentence.trim() === "") this.fresh = stop === "sentence" || stop === "question";
+    }
+
+    const indent = code ? Math.floor((/^[ \t]*/.exec(this.line)?.[0].replace(/\t/g, "  ").length ?? 0) / 2) : 0;
+
+    const stroke: Stroke = {
+      type: "stroke",
+      stream: this.stream,
+      at: a.at,
+      chars: a.text.length,
+      words: (a.text.match(/\S+/g) ?? []).length,
+      lines,
+      place: a.place,
+      level: a.level,
+      ordinal: a.ordinal,
+      opens,
+      begins,
+      stop,
+      past,
+      indent,
+      asking,
+      sentence: this.sentences,
+      block: this.blocks - 1,
+      sofar,
+      total: this.total,
+      grain: hash(a.text, this.count++ ^ this.seed),
+    };
+    this.total += a.text.length;
+    if (stop === "sentence" || stop === "question") this.sentences += 1;
+    return stroke;
+  }
+
+  private finish(asked: boolean): void {
+    this.lastAsked = asked;
+    this.sentence = "";
+  }
+}

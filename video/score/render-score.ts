@@ -1,10 +1,10 @@
 /**
  * Renders the film's soundtrack by running the extension.
  *
- * Nothing here composes anything. `src/core/mapping` decides every pitch and
- * gain, `src/core/sampler` plays every note through the same convolver and
- * limiter a browser tab gets, `src/instruments` supplies the same tuned
- * constants, and `flourishNotes` is imported from `src/core/engine` so the tag
+ * Nothing here composes anything. `v1/core/mapping` decides every pitch and
+ * gain, `v1/core/sampler` plays every note through the same convolver and
+ * limiter a browser tab gets, `v1/instruments` supplies the same tuned
+ * constants, and `flourishNotes` is imported from `v1/core/engine` so the tag
  * that closes a stream is the shipped one rather than a copy of it.
  *
  * The only thing this file replaces is `Engine`'s 25ms drain loop, which
@@ -29,7 +29,7 @@ const repo = resolve(here, "../..");
    repo's own assets/ directory; the sample bytes are byte-identical to the
    ones the extension ships. Same shim shape as site/demo.ts. */
 (globalThis as unknown as { chrome: unknown }).chrome = {
-  runtime: { getURL: (path: string) => join(repo, "assets", path) },
+  runtime: { getURL: (path: string) => join(repo, "video/score/v1", path) },
 };
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: unknown, init?: unknown) => {
@@ -42,12 +42,12 @@ globalThis.fetch = (async (input: unknown, init?: unknown) => {
   return realFetch(input as string, init as RequestInit);
 }) as typeof fetch;
 
-const { Sampler } = await import("../../src/core/sampler");
-const { initMapping, mapChunk, releaseScale } = await import("../../src/core/mapping");
-const { flourishNotes, carryState, auditionNotes } = await import("../../src/core/engine");
-const { getInstrument, INSTRUMENTS } = await import("../../src/instruments");
+const { Sampler } = await import("./v1/core/sampler");
+const { initMapping, mapChunk, releaseScale } = await import("./v1/core/mapping");
+const { flourishNotes, carryState, auditionNotes } = await import("./v1/core/engine");
+const { getInstrument, INSTRUMENTS } = await import("./v1/instruments");
 const { buildTimeline } = await import("../src/timeline");
-import type { MappingState } from "../../src/core/mapping";
+import type { MappingState } from "./v1/core/mapping";
 
 const SAMPLE_RATE = 48000;
 /** Room for the last tag's reverb tail to decay rather than being cut off. */

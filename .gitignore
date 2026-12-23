@@ -4,3 +4,6 @@ dist/
 *.log
 release/
 dist-site/
+.out/
+.cache/
+.venv/
