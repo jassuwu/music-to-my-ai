@@ -249,6 +249,15 @@ describe("agents", () => {
     expect(doing("one")).toBe("working");
   });
 
+  test("a page that opens late hears how long everyone's been quiet", () => {
+    const { agents, time } = hearing();
+    agents.land("k", "claude", "", [said("a while ago.")]);
+    time.until(300);
+    agents.land("l", "claude", "", [said("just now.")]);
+    time.until(304);
+    expect(agents.hello()).toMatchObject({ agents: [{ name: "one", quiet: 304 }, { name: "two", quiet: 4 }] });
+  });
+
   test("numbers in words, and back in the bag when someone's long gone", () => {
     expect([1, 12, 20, 34, 99].map(word)).toEqual(["one", "twelve", "twenty", "thirty-four", "ninety-nine"]);
     const { agents, time, out } = hearing();

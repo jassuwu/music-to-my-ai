@@ -172,8 +172,9 @@ export class Agents {
   }
 
   hello(): Feed {
+    const now = this.clock.now();
     const shown = [...this.all.values()].filter((a) => a.shown);
-    return { t: "hello", made: this.made, agents: shown.map((a) => ({ ...facts(a), said: a.said })) };
+    return { t: "hello", made: this.made, agents: shown.map((a) => ({ ...facts(a), quiet: Math.max(0, Math.round(now - a.heard)), said: a.said })) };
   }
 
   private know(key: string, tool: Tool, parent: string): One {

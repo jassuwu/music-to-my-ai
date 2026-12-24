@@ -26,8 +26,8 @@ export interface Agent {
 }
 
 export type Feed =
-  /** Everyone there is, and the last of what they said, for a page that just opened. */
-  | { readonly t: "hello"; readonly made: boolean; readonly agents: readonly (Agent & { readonly said: readonly ReplyEvent[] })[] }
+  /** Everyone there is, the last of what they said, and how many seconds ago that was, for a page that just opened. */
+  | { readonly t: "hello"; readonly made: boolean; readonly agents: readonly (Agent & { readonly quiet: number; readonly said: readonly ReplyEvent[] })[] }
   | { readonly t: "agent"; readonly agent: Agent }
   /** `last`: its turn ends with this landing. Whoever plays it can let it step forward. */
   | { readonly t: "event"; readonly id: string; readonly event: ReplyEvent; readonly last: boolean }

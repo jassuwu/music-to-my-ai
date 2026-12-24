@@ -316,11 +316,11 @@ function told(m: Feed): void {
     made = m.made;
     rows.clear();
     up = new Set();
-    for (const { said, ...agent } of m.agents) {
+    for (const { said, quiet, ...agent } of m.agents) {
       const row = new Row(agent);
       rows.set(agent.id, row);
       for (const e of said) if (e.type === "stroke") row.stroke(e, -9);
-      if (said.length > 0) row.spoke = wall() - 1;
+      if (said.length > 0) row.spoke = wall() - quiet;
     }
     if (picked && !rows.has(picked)) picked = null;
   } else if (m.t === "agent") {
