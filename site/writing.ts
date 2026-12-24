@@ -1,6 +1,6 @@
 import type { Arrival, Note } from "../src/core/types";
 import { noteLight, type Rgb } from "../src/look/colour";
-import type { Surface } from "./surface";
+import type { Surface } from "../src/look/surface";
 
 /**
  * Lays a reply out as big glass words and lets it appear as it lands. As big as

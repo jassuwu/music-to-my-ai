@@ -4,7 +4,7 @@ import { noteLight, shown } from "../src/look/colour";
 import { asked, room } from "./asked";
 import { Show } from "./show";
 import { stir } from "./stir";
-import { surface } from "./surface";
+import { surface } from "../src/look/surface";
 
 /** For choosing by ear in two minutes. Same replies, every direction, switch at any moment. */
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;

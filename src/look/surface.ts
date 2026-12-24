@@ -1,5 +1,5 @@
-import type { Rgb } from "../src/look/colour";
-import { shown } from "../src/look/colour";
+import type { Rgb } from "./colour";
+import { shown } from "./colour";
 import { Glass } from "./glass";
 
 /** What the words are written on. Glass when the browser can, painted light when it can't. */

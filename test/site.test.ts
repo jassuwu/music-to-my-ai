@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Note } from "../src/core/types";
 import { unfold } from "../lab/replay";
 import { recording } from "../lab/streams";
-import type { Surface } from "../site/surface";
+import type { Surface } from "../src/look/surface";
 import { Writing } from "../site/writing";
 import { CHOICES } from "../src/directions";
 import { score } from "../src/stage/perform";

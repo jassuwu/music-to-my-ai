@@ -4,7 +4,7 @@ import { unfold, type Recording } from "../lab/replay";
 import { Reader } from "../src/read/reader";
 import { Stage } from "../src/stage/live";
 import { score } from "../src/stage/perform";
-import type { Surface } from "./surface";
+import type { Surface } from "../src/look/surface";
 import { Writing } from "./writing";
 
 /**
