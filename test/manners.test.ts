@@ -42,7 +42,7 @@ test("coming back too early makes it wait longer next time, up to a point", () =
     waits.push(hold);
     n = noise(noise(n, true, n.at + hold + 20), false, n.at + hold + 50);
   }
-  expect(waits).toEqual([90, 180, 360, 600, 600, 600]);
+  expect(waits).toEqual([90, 180, 360, 360, 360, 360]);
   // A ping in between isn't them coming back.
   const ping = noise(noise(n, true, n.at + 700), false, n.at + 703);
   expect(ping.wait).toBe(n.wait);

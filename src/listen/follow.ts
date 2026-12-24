@@ -97,8 +97,8 @@ export class Follow {
   private readonly folders = new Map<string, Folder>();
   /** Session files of running claude processes: when last read, and what it said. */
   private readonly running = new Map<string, { at: number; key: string; status: Status }>();
-  /** Notes whose number is something else's now, and when they were written. */
-  private readonly strangers = new Map<string, number>();
+  /** Whether a note was written by the process that has its number now, and when it was. Asked once a process. */
+  private readonly whose = new Map<string, { at: number; theirs: boolean }>();
   /** Folder names, for `where`. They go no further than this process. */
   private readonly places = new Map<string, string>();
   private first = true;
@@ -154,14 +154,19 @@ export class Follow {
       // There are keys in this folder as well. Not those.
       if (!/^\d+\.json$/.test(name)) continue;
       // One that crashed leaves its note behind, and the note says it's waiting for you.
-      if (!this.alive(parseInt(name))) continue;
+      if (!this.alive(parseInt(name))) {
+        this.whose.delete(name);
+        continue;
+      }
       try {
         const at = statSync(join(dir, name)).mtimeMs;
         const was = this.running.get(name);
-        if (!was && (this.strangers.get(name) === at || this.born(parseInt(name)) > at + 2000)) {
-          this.strangers.set(name, at);
-          continue;
-        }
+        let whose = this.whose.get(name);
+        // Nobody goes on writing in a dead one's note. So if it changes it's theirs, whatever the clock said.
+        if (whose && whose.at !== at) whose = { at, theirs: true };
+        whose ??= { at, theirs: !(this.born(parseInt(name)) > at + 2000) };
+        this.whose.set(name, whose);
+        if (!whose.theirs) continue;
         seen.add(name);
         if (was?.at === at) continue;
         const o = JSON.parse(readFileSync(join(dir, name), "utf8")) as { sessionId?: unknown; status?: unknown; waitingFor?: unknown };

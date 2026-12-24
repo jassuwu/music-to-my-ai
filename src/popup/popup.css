@@ -84,5 +84,6 @@ button:disabled { opacity: 0.45; cursor: default; }
   .sound input { appearance: auto; width: 13px; height: 13px; }
   .switch input { appearance: auto; width: auto; height: auto; accent-color: Highlight; }
   .switch input::before { display: none; }
-  button { border: 1px solid; }
+  /* Not a border: that makes it taller than Chrome allows. */
+  button { outline: 1px solid; outline-offset: -1px; }
 }

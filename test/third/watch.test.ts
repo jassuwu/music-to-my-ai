@@ -95,7 +95,7 @@ describe("a new answer that starts like an old one", () => {
     }
   });
   /** New since 4daf46d. A new chat, "try again", or a question edited and sent again: the old one's gone from the page. */
-  test.failing("with the old one gone, a first piece of forty letters is heard as well", async () => {
+  test("with the old one gone, a first piece of forty letters is heard as well", async () => {
     expect(await wrongOn(ALL, async (id) => {
       const on = open(id);
       await answer(on, TRAIN, 40);
@@ -105,7 +105,7 @@ describe("a new answer that starts like an old one", () => {
     }, GARDEN)).toEqual([]);
   });
   /** There, "ChatGPT said:" is the first thirteen letters of the twenty-four. */
-  test.failing("on chatgpt, a first piece of twelve", async () => {
+  test("on chatgpt, a first piece of twelve", async () => {
     const on = open("chatgpt");
     await answer(on, TRAIN, 12);
     on.show();
@@ -113,7 +113,7 @@ describe("a new answer that starts like an old one", () => {
     expect(await answer(on, GARDEN, 12)).toBe(GARDEN);
   });
   /** New since 4daf46d. No notes and no ending: you're next door, waiting to hear that it's done. */
-  for (const id of ["claude", "chatgpt"]) test.failing(`${id}: a short answer that's the same as the last chat's is heard at all`, async () => {
+  for (const [id, as] of [["claude", test], ["chatgpt", test.failing]] as const) as(`${id}: a short answer that's the same as the last chat's is heard at all`, async () => {
     const on = open(id);
     await answer(on, "Done. All the tests pass.", 40);
     on.show();
@@ -167,24 +167,24 @@ describe("away from an answer that's still being written, and back", () => {
     }), REST)).toEqual([]);
   });
   /** New since 4daf46d: finished ones are remembered too now, in the same eight places, so they push it out. */
-  test.failing("up past twelve", async () => {
+  test("up past twelve", async () => {
     expect(await wrongOn(ALL, (id) => awayAndBack(id, "", async (on) => {
       for (let i = 12; i > 0; i--) { on.show(`Number ${i}, before it.`, `Number ${i}, an old answer from last week.`); await wait(300); }
     }), REST)).toEqual([]);
   });
   /** It's known by its first twenty-four letters, taken once. Those were a thought, and the thought has folded away. */
-  test.failing("one that thought out loud first: only what's new", async () => {
+  test("one that thought out loud first: only what's new", async () => {
     expect(await wrongOn(ALL, (id) => awayAndBack(id, "Let me see what they could mean by that, exactly. ", async (on) => { on.show("An old answer in an old chat, all of it."); await wait(2000); }), REST)).toEqual([]);
   });
   /** The same thing without anybody leaving: the page draws the message again. */
-  test.failing("or the page draws it again where it is", async () => {
+  test("or the page draws it again where it is", async () => {
     expect(await wrongOn(["claude", "chatgpt"], (id) => awayAndBack(id, "Let me see what they could mean by that, exactly. ", async () => {}), REST)).toEqual([]);
   });
   /** `ABSENT`. An agent can be at it for half an hour. */
-  test.failing("eleven minutes later: only what's new", async () => {
+  test("eleven minutes later: only what's new", async () => {
     expect(await wrongOn(ALL, (id) => awayAndBack(id, "", async (on) => { on.show("An old answer in an old chat, all of it."); await wait(11 * 60_000); }), REST)).toEqual([]);
   }, 60_000);
-  test.failing("chatgpt: tried again in the same place, done, and then the page draws it again: still old", async () => {
+  test("chatgpt: tried again in the same place, done, and then the page draws it again: still old", async () => {
     const on = open("chatgpt");
     const { m, p } = on.begin("The first ");
     await say(p, "answer, which was not very good at all.", 60);
@@ -255,13 +255,13 @@ describe("stop", () => {
     for (const x of ["Stop recording", "Stop dictation", "Stop reading aloud", "Stop sharing", "Stop screen share", "Stop playback", "Stop voice mode"]) expect([x, believed(x)]).toEqual([x, false]);
   });
   /** These were believed before 4daf46d. I'm sure of what it does with them, and less sure which page says which. */
-  test.failing("the same thing in german, swedish, or behind a picture", () => {
+  test("the same thing in german, swedish, or behind a picture", () => {
     expect(["Antwort stoppen", "Stoppen", "Stoppa svar", "■ Stop generating", "Click to stop generating"].filter((x) => !believed(x))).toEqual([]);
   });
-  test.failing("a camera, a caption, a speech or a plan to give up smoking isn't a reply being written", () => {
+  test("a camera, a caption, a speech or a plan to give up smoking isn't a reply being written", () => {
     expect(["Stop video", "Stop camera", "Stop microphone", "Stop transcription", "Stop speech", "Stop smoking in thirty days"].filter(believed)).toEqual([]);
   });
-  test.failing("gemini in german: nine seconds of looking something up isn't an ending", async () => {
+  test("gemini in german: nine seconds of looking something up isn't an ending", async () => {
     const o = watch("gemini");
     const stop = el('<button aria-label="Antwort stoppen">x</button>');
     const p = el("<model-response><p></p></model-response>").querySelector("p")!;
@@ -287,7 +287,7 @@ describe("something you can type in", () => {
     expect(await tell('<main><div data-is-streaming="true"><div contenteditable="false"><p></p></div></div></main>')).toBe(SO_FAR);
   });
   /** I know of no page among the nine that does this. `note` looks all the way up, `fresh` and `lengthOf` only as far as the reply. */
-  test.failing("around the whole page: the first word is heard and then nothing. All or none", async () => {
+  test("around the whole page: the first word is heard and then nothing. All or none", async () => {
     expect(["", SO_FAR]).toContain(await tell('<main contenteditable="true"><div contenteditable="false" data-is-streaming="true"><p></p></div></main>'));
   });
 });

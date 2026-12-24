@@ -118,6 +118,11 @@ export class House {
     return !this.wishes.over && this.left(now) > 0;
   }
 
+  /** Is everything that's being written in front of you, when you only want what isn't? */
+  get seen(): boolean {
+    return this.wishes.away && this.guests.size > 0 && [...this.guests.values()].every((g) => g.to === 1);
+  }
+
   /** Seconds until the floor is free, if nobody else makes a sound. */
   left(now: number): number {
     return left(this.others, now);

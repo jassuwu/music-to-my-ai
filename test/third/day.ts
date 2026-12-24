@@ -199,51 +199,6 @@ export function judge(d: Day, rules: Rules = NOW): Score {
   };
 }
 
-/** The same rules with the numbers let out, and a few small changes that can be switched on. */
-export interface Numbers {
-  readonly PING: number; readonly BLIP: number; readonly EACH: number; readonly TALK: number; readonly FADES: number; readonly WAIT: number; readonly LONGEST: number; readonly OVER: number;
-  /** How much talk there must have been lately before coming back makes the next wait longer. It's TALK now. */
-  readonly DOUBLE: number;
-  /** The most `lately` can be. */
-  readonly CAP: number;
-  /** A new conversation is counted from the last talk, not the last ping. */
-  readonly fresh: boolean;
-  /** A ping only starts the wait again if there has been talk this lately, seconds. Otherwise what was owed is still owed, and no more. */
-  readonly nods: number;
-}
-export const AS_IS: Numbers = { PING: 4, BLIP: 3.6, EACH: 15, TALK: 10, FADES: 300, WAIT: 90, LONGEST: 600, OVER: 1800, DOUBLE: 10, CAP: Infinity, fresh: false, nods: Infinity };
-export function rules(over: Partial<Numbers> = {}): Rules {
-  const k = { ...AS_IS, ...over };
-  /** When there was last something longer than a ping. */
-  type N = Noise & { talked?: number; held?: number };
-  const hold = (n: Noise): number => Math.max(k.PING, n.lately > k.TALK ? n.wait : Math.min(n.wait, n.lately * k.EACH));
-  const rest = (n: N, now: number): number => {
-    if (n.on) return Infinity;
-    const ago = now - n.at;
-    if (ago < -k.PING) return 0;
-    // A ping long after anyone talked is only a ping. What was owed before it still is.
-    if (n.held !== undefined) return Math.max(0, k.PING - ago, n.held - now);
-    return Math.max(0, hold(n) - ago);
-  };
-  return {
-    left: rest,
-    noise(n: N, on, now) {
-      if (n.on === on) return n;
-      const since = Math.max(0, now - n.at);
-      const talked = n.talked ?? -1e9;
-      if (on) {
-        const back = since - hold(n);
-        const long = k.fresh ? now - talked : since;
-        const owed = now + rest(n, now);
-        return { on, at: now, lately: n.lately * Math.exp(-since / k.FADES), wait: long > k.OVER ? k.WAIT : n.wait, early: back > 0 && back < k.FADES, talked, held: owed } as N;
-      }
-      if (since <= k.BLIP) return { ...n, on, at: now, held: now - talked > k.nods ? n.held : undefined } as N;
-      const wait = n.early && n.lately > k.DOUBLE ? Math.min(k.LONGEST, n.wait * 2) : n.wait;
-      return { ...n, on, at: now, lately: Math.min(k.CAP, n.lately + Math.min(k.FADES, since)), wait, talked: now, held: undefined } as N;
-    },
-  };
-}
-
 export const DAYS: Record<string, Parts> = {
   "nothing but single pings": { pings: "single" },
   "a group chat, in bunches": { pings: "bunched" },

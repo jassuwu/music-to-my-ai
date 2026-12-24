@@ -28,6 +28,10 @@ const BLIP = 3.6;
 const EACH = 15;
 /** This much of it is somebody talking, not a long chime. */
 const TALK = 10;
+/** And this much is a conversation, so coming back early was a mistake. */
+const CHAT = 30;
+/** More than this is no surer sign of a call. */
+const MOST = 90;
 const FADES = 5 * 60;
 const WAIT = 90;
 const LONGEST = 10 * 60;
@@ -45,8 +49,10 @@ export function noise(n: Noise, on: boolean, now: number): Noise {
     return { on, at: now, lately: n.lately * Math.exp(-since / FADES), wait: since > OVER ? WAIT : n.wait, early: back > 0 && back < FADES };
   }
   if (since <= BLIP) return { ...n, on, at: now };
-  const wait = n.early && n.lately > TALK ? Math.min(LONGEST, n.wait * 2) : n.wait;
-  return { ...n, on, at: now, lately: n.lately + Math.min(FADES, since), wait };
+  // Faded this far, it was some other conversation, however many pings since.
+  const was = n.lately < 1 ? WAIT : n.wait;
+  const wait = n.early && n.lately > CHAT ? Math.min(LONGEST, was * 2) : was;
+  return { ...n, on, at: now, lately: Math.min(MOST, n.lately + since), wait };
 }
 
 /** How long to leave it once it stops. */

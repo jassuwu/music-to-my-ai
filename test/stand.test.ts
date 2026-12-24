@@ -31,9 +31,9 @@ test("the extension's own popup runs on the page", async () => {
     await Bun.sleep(30);
     expect(errors).toEqual([]);
     expect(w.document.getElementById("state").textContent).toBe("waiting for this page to say something.");
-    tell({ t: "now", playing: [{ from: "this page", place: "code" }], quiet: false, again: false, trouble: "" });
+    tell({ t: "now", playing: [{ from: "this page", place: "code" }], quiet: false, seen: false, again: false, trouble: "" });
     expect(w.document.getElementById("state").textContent).toBe("this page is writing code.");
-    tell({ t: "now", playing: [], quiet: false, again: false, trouble: "" });
+    tell({ t: "now", playing: [], quiet: false, seen: false, again: false, trouble: "" });
     // The last thing it sets up.
     w.document.getElementById("again").click();
     await Bun.sleep(10);

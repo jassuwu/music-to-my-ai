@@ -23,7 +23,7 @@ All of it is a draft. Change it where it lives, then change it here.
 - done: it comes home. go and look.
 - your turn: it stops on the doorstep. it asked you something.
 - **all day, though.** most of the day you're not looking at the tab. then it plays from the next room: softer, darker, fewer notes. the endings still carry. · button: hear it leave the room
-- a long reply thins out as it goes. a call or a song in another tab, and it stops. two replies at once play one piece, not two.
+- a long reply thins out as it goes. a call or a song in another tab, and it stops. two replies at once play one piece, not two. a call where everyone's on mute while you talk sounds like nothing to me, though. there's a key for that: ⌥⇧M, or alt+shift+M.
 - and nothing plays unless something is being written. no loop, no drone, no backing track.
 - **this is all of it.** once it's in chrome, click its icon and you get this. it's the real one, plugged into this page. pick another sound, or shut me up. (and the popup, working)
 - **the words stay put.** they never leave the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either. · button: show me what it's told

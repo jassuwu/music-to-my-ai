@@ -53,13 +53,15 @@ async function main(): Promise<void> {
   const play = async (id = reply): Promise<void> => {
     reply = id;
     await open();
-    show.play(replies.get(id)!);
+    // First, since it changes how much room is left for the words.
     keep();
+    show.play(replies.get(id)!);
   };
   const keep = (): void => {
     history.replaceState(null, "", `#${show.sound},${reply}`);
     // Only where the repo is, which is where it can be done. And nobody's going back to the old one.
-    $("pick").hidden = !/^(localhost|127\.)/.test(location.hostname) || show.sound === OLD;
+    $("pick").hidden = !/^(localhost|127\.)/.test(location.hostname);
+    $("pick").style.visibility = show.sound === OLD ? "hidden" : "";
     $("pick").querySelector("code")!.textContent = `bun run pick ${show.sound}`;
     $("pick").querySelector("button")!.textContent = "copy";
     mark();

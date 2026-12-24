@@ -55,9 +55,13 @@ Again with `bun bench/latency.ts` and `bun bench/cost.ts`. `bun bench/stills.ts`
 
 Another tab makes sound and it stops. A ping, and it's back four seconds later, however many of them there are. Anything longer than a ping might be a call, and a call's tab is silent while you're the one talking, so it waits: a minute after a "hello", a minute and a half after more than that. If it comes back in the middle of a conversation it waits twice as long next time, up to ten minutes. `src/stage/manners.ts`.
 
+There's one it can't get right. You present for ten minutes and everyone's on mute: nobody makes a sound, so as far as it can tell there's no call, and it plays. Over a made-up 45 minute talk it played for 8 of them. That, too, is what the shortcut's for.
+
+And one it gets half right. In a lively group chat the pings run into each other and sound like somebody talking. On a made-up day of that it kept quiet through a third of the replies, never for longer than nine minutes. `nice bun test/third/day.ts` prints the tables.
+
 A tab you're not looking at plays from the next room. Opening the popup takes the keyboard from the page, but the page under it still counts as the one you're looking at, so nothing moves.
 
-It can't hear a call in a desktop app. That's what the shortcut's for.
+It can't hear a call in a desktop app either.
 
 A reply you stop with esc sounds finished, not stopped. Telling them apart would mean listening for keys on a page where you type private things, so it doesn't.
 

@@ -51,7 +51,7 @@ const TAKE = 4000;
 /** Asked for sound and the clock hasn't moved for this long: it's not coming. */
 const STUCK = 1500;
 /** Opening the popup takes the keyboard away from the page, a moment before the popup is here to say so. */
-const MOMENT = 800;
+const MOMENT = 3000;
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "popup") {
@@ -109,7 +109,9 @@ const inFront = (t: Tab): boolean => t.front || (t.id !== undefined && [...popup
 let leaving: ReturnType<typeof setTimeout> | undefined;
 function look(): void {
   const turn = (to: boolean): void => {
+    const before = house.seen;
     for (const t of tabs.values()) if (inFront(t) === to) for (const s of t.streams) house.look(s, to, wall());
+    if (house.seen !== before) report();
   };
   turn(true);
   clearTimeout(leaving);
@@ -148,10 +150,10 @@ function hear(event: ReplyEvent, tab: Tab): void {
     }
   }
   if (e.type === "stroke") tellPopups({ t: "stroke", stroke: e, now: at });
-  else report();
   if (e.type === "begin") tellPopups({ t: "begin" });
   const admitted = house.admit(e, now, hour());
   if (e.type === "begin") house.look(e.stream, inFront(tab), now);
+  if (e.type !== "stroke") report();
   if (admitted.length > 0) counting = tab.keep;
   for (const { event: ev, scene } of admitted) play(stage, ev, scene);
 }
@@ -215,7 +217,7 @@ function save(): void {
 let free: ReturnType<typeof setTimeout> | undefined;
 function report(): void {
   const quiet = house.quiet(wall());
-  tellPopups({ t: "now", playing: [...talking.values()], quiet, again: replaying, trouble });
+  tellPopups({ t: "now", playing: [...talking.values()], quiet, seen: house.seen, again: replaying, trouble });
   // Nothing happens when the floor is free again, so somebody has to look.
   clearTimeout(free);
   const left = house.left(wall());
@@ -286,8 +288,12 @@ chrome.runtime.onMessage.addListener((m: unknown) => {
   if (!isFor("player", m)) return;
   if (m.t === "settings") apply(m.settings);
   else if (m.t === "outside") {
+    const started = m.audible && !house.others.on;
     outside = m.audible;
-    if (house.outside(m.audible, wall())) stage?.hush(0.5);
+    if (house.outside(m.audible, wall()) || (started && replaying && !settings?.over)) {
+      stopReplay();
+      stage?.hush(0.5);
+    }
     report();
   } else if (m.t === "hush") {
     stopReplay();
@@ -307,7 +313,8 @@ async function open(): Promise<Stage> {
   const brief = await send<Briefing>({ to: "background", t: "hello" });
   const s = await opening;
   if (brief) {
-    apply(brief.settings);
+    // Not if it's been changed since.
+    if (!settings) apply(brief.settings);
     if (brief.tally) house.restore(brief.tally);
     kept = brief.kept;
     house.others = brief.others;
@@ -346,6 +353,7 @@ async function open(): Promise<Stage> {
     held = m;
   }
   if (held) hear(held.event, held.tab);
+  report();
   return s;
 }
 

@@ -37,9 +37,9 @@ describe("ps", () => {
       expect(o.said).toEqual([...says]);
     }
   });
-  /** Every 700 ms for as long as that process lives. It's 2 ms when `ps` is well, and two seconds of nothing else when it isn't. */
+  /** Otherwise it's every 700 ms for as long as that process lives: 2 ms when `ps` is well, two seconds of nothing else when it isn't. */
   for (const [what, body] of [["empty", ""], ["cut short", '{"pid":7,"sess'], ["without a session in it", '{"pid":7,"status":"busy"}']] as const)
-    test.failing(`is run once for a note that's ${what}`, () => {
+    test(`is run once for a note that's ${what}`, () => {
       const h = home();
       note(h, body);
       const o = follow(h, () => 0);
@@ -91,8 +91,8 @@ describe("clocks", () => {
       expect(o.said).toEqual(["busy"]);
     }
   });
-  /** Rare: a clock an hour fast when it started, then put right. It's a stranger until the hour's up. */
-  test.failing("a clock that was fast when it started, and has been put right since", () => {
+  /** Rare: a clock an hour fast when it started, then put right. The note changing is what gives it away. */
+  test("a clock that was fast when it started, and has been put right since", () => {
     const h = home();
     const o = follow(h, () => now + 3600_000);
     for (let i = 0; i < 10; i++) {

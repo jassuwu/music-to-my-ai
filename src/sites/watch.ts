@@ -69,8 +69,10 @@ const FRESH_SURE = 4000;
 const MOVING = 1;
 /** Enough of the beginning to know a reply again when it's been put back. */
 const OPENING = 24;
-/** A reply cut off half way and back within this long carries on. It doesn't start again. */
-const ABSENT = 600;
+/** And enough to say it isn't another one that starts the same way. */
+const START = 200;
+/** How many that went away are remembered. */
+const GONE_BY = 64;
 
 const TEXT = 3;
 const BEFORE = 2; // Node.DOCUMENT_POSITION_PRECEDING
@@ -82,7 +84,7 @@ export class Watcher {
   private live = false;
   private length = 0;
   private opening = "";
-  private shrunk: { at: number; from: number } | null = null;
+  private shrunk: { at: number; from: number; opening: string } | null = null;
   /** Everything that changed inside the reply since the last look. */
   private changedNodes = new Set<Node>();
   /** How much of each text node has been told. */
@@ -97,7 +99,7 @@ export class Watcher {
   private scanCost = 0;
   private lookCost = 0;
   /** Replies that went away, and how much of each is old news. */
-  private before: { opening: string; length: number; at: number }[] = [];
+  private before: (Gone & { live: boolean })[] = [];
   private goneAt = 0;
   private stopped = 0;
   private wrote = false;
@@ -189,7 +191,9 @@ export class Watcher {
       const inside = reply !== null && reply.contains(r.target);
       if (!inside && (r.type === "characterData" || !(r.addedNodes.length + r.removedNodes.length))) continue;
       const el = r.target.nodeType === TEXT ? r.target.parentElement : (r.target as Element);
-      if (!el || el.closest?.(CONTROL)) continue;
+      const control = el?.closest?.(CONTROL);
+      // One around the whole reply doesn't make the reply a button.
+      if (!el || (control && !(inside && control !== reply && control.contains(reply)))) continue;
       worth = true;
       if (!inside) this.elsewhere = true;
       else if (r.type === "characterData") this.changedNodes.add(r.target);
@@ -215,18 +219,23 @@ export class Watcher {
     if (length < this.length) {
       this.proof = [];
       this.held = [];
-      this.shrunk ??= { at, from: this.length };
+      this.shrunk ??= { at, from: this.length, opening: this.opening };
       // Whatever goes back into it is new.
       for (const n of this.changedNodes) if (n.nodeType === TEXT) this.told.set(n, Math.min(this.told.get(n) ?? 0, n.textContent?.length ?? 0));
       // Markers being swallowed, or a node on its way back. If it stays short, it is short.
-      if (at - this.shrunk.at > 0.3 || length < this.length * 0.2) this.length = length;
+      if (at - this.shrunk.at > 0.3 || length < this.length * 0.2) {
+        this.length = length;
+        this.opening = startOf(reply, START);
+      }
     } else if (length > this.length) {
       const { shrunk } = this;
       // Emptied and filled again, a moment apart: what was there before isn't news.
-      if (shrunk && at - shrunk.at < 1 && this.same(reply)) this.length = Math.max(this.length, Math.min(length, shrunk.from));
+      if (shrunk && at - shrunk.at < 1 && this.same(reply, shrunk.opening)) this.length = Math.max(this.length, Math.min(length, shrunk.from));
       this.shrunk = null;
       const grown = length - this.length;
       this.length = length;
+      // Its beginning can change while it's written: thoughts fold away, a label is put right.
+      this.opening = startOf(reply, START);
       if (grown > 0) this.grew(reply, this.fresh(reply, grown), at);
     }
     this.changedNodes.clear();
@@ -249,7 +258,7 @@ export class Watcher {
     this.scanCost = this.lastScan - at;
     const last = all[all.length - 1] ?? null;
     if (this.reply && !here) {
-      const back = last !== null && !this.met.has(last) && this.same(last) && lengthOf(last) >= this.length * 0.8;
+      const back = last !== null && !this.met.has(last) && lengthOf(last) >= this.length * 0.8 && (this.live ? this.same(last) : !this.anew(last) && again(last, { opening: this.opening, length: this.length }));
       if (back) {
         this.reply = last;
         this.changedNodes = new Set([last!]);
@@ -268,17 +277,23 @@ export class Watcher {
     for (let i = 0; i < all.length; i++) this.met.add(all[i]!);
   }
 
-  private same(reply: Element): boolean {
-    return this.opening !== "" && (reply.textContent ?? "").startsWith(this.opening);
+  private same(reply: Element, was = this.opening): boolean {
+    const opening = was.slice(0, OPENING);
+    return opening !== "" && startOf(reply, opening.length) === opening;
+  }
+
+  /** The page itself says this one's being written. One that had finished doesn't come back like that. */
+  private anew(reply: Element): boolean {
+    return reply.getAttribute("data-is-streaming") === "true";
   }
 
   private meet(reply: Element, arriving: boolean): void {
     // Something newer has begun, so this one is over, whatever its page says.
-    if (this.reply && !this.reply.isConnected && this.opening) this.before = [...this.before.slice(-7), { opening: this.opening, length: this.length, at: this.now() }];
+    if (this.reply && !this.reply.isConnected && this.opening) this.before = [...this.before.slice(1 - GONE_BY), { opening: this.opening, length: this.length, live: this.live }];
     this.finish(this.reply?.isConnected ? "done" : "lost");
     this.forget();
     this.reply = reply;
-    this.opening = (reply.textContent ?? "").slice(0, OPENING);
+    this.opening = startOf(reply, START);
     const length = lengthOf(reply);
     const state = arriving ? this.page.state(reply) : "done";
     const first = !this.met.has(reply) && length < (state === "writing" && this.page.sure ? FRESH_SURE : FRESH);
@@ -289,8 +304,8 @@ export class Watcher {
 
   /** How much of this one has been heard already: some, if it was here a while ago and the page has brought it back. */
   private played(reply: Element, length: number): number {
-    const text = reply.textContent ?? "";
-    const was = this.before.findLast((a) => this.now() - a.at < ABSENT && text.startsWith(a.opening));
+    const anew = this.anew(reply);
+    const was = this.before.findLast((a) => (a.live || !anew) && again(reply, a));
     if (!was) return 0;
     this.before = this.before.filter((a) => a !== was);
     return Math.min(length, was.length);
@@ -362,7 +377,6 @@ export class Watcher {
     }
     if (arrivals.length === 0) return;
     if (this.stopped && at - this.stopped > 1) this.stopped = 0; // Whatever they stopped, it wasn't this.
-    if (this.opening.length < OPENING) this.opening = (reply.textContent ?? "").slice(0, OPENING);
 
     if (!this.live) {
       const state = this.page.state(reply);
@@ -432,6 +446,27 @@ export class Watcher {
       /* the extension was reloaded under us; nothing left to tell */
     }
   }
+}
+
+interface Gone {
+  readonly opening: string;
+  readonly length: number;
+}
+/** Is this that one, put back? All of it has to be there, not only a first line they share. */
+function again(reply: Element, was: Gone): boolean {
+  const start = was.opening.slice(0, Math.max(1, Math.ceil(was.length * 0.8)));
+  return start !== "" && lengthOf(reply) >= was.length * 0.8 && startOf(reply, start.length) === start;
+}
+
+/** The first of it, leaving out the buttons and what only a screen reader is told. */
+function startOf(reply: Element, n: number): string {
+  let out = "";
+  const walk = document.createTreeWalker(reply, 4 /* text */);
+  for (let node = walk.nextNode(); node && out.length < n; node = walk.nextNode()) {
+    const outer = node.parentElement?.closest(CONTROL);
+    if (!outer || !reply.contains(outer)) out += node.textContent ?? "";
+  }
+  return out.slice(0, n);
 }
 
 /** How much reply there is, leaving out the buttons. */

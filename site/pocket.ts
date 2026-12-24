@@ -37,7 +37,7 @@ export function pocket(frame: HTMLIFrameElement, show: Show, heard: (yes: boolea
     show.volume = house.level(0);
     heard(audible());
   };
-  const report = (): void => tell({ t: "now", playing: talking && reading() ? [{ ...talking }] : [], quiet: false, again, trouble: "" });
+  const report = (): void => tell({ t: "now", playing: talking && reading() ? [{ ...talking }] : [], quiet: false, seen: settings.away && document.visibilityState === "visible", again, trouble: "" });
 
   function change(s: Partial<Settings>): void {
     const was = reading();

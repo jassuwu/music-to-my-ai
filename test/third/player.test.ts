@@ -3,7 +3,6 @@ import { build, SECRET, wait, world, write } from "../world";
 
 /**
  * Who's looking at what, "play again", and what the popup says about it.
- * `test.failing` is something that should hold and doesn't yet.
  */
 let w: ReturnType<typeof world>;
 beforeAll(build);
@@ -53,7 +52,7 @@ describe("only when i'm looking at something else", () => {
   }
   for (const late of [0, 150, 700]) test(`the popup is ${late} ms behind the page: nothing's played`, async () => expect(await popup(late)).toBe(0));
   // A cold popup on a busy Mac. Leaving is believed after 800 ms, whoever left.
-  test.failing("the popup is two and a half seconds behind the page: nothing's played", async () => expect(await popup(2500)).toBe(0));
+  test("the popup is two and a half seconds behind the page: nothing's played", async () => expect(await popup(2500)).toBe(0));
 
   /** Two chats in two windows, both writing. */
   function two() {
@@ -106,7 +105,7 @@ describe("only when i'm looking at something else", () => {
   });
 
   // The line goes by the last note being 2.5 s old. A tired nylon can be that quiet while it plays. Fresh, it never is.
-  test.failing("nylon in the next room, thinking, an hour and a half into the day: it never says you're looking at it", async () => {
+  test("nylon in the next room, thinking, an hour and a half into the day: it never says you're looking at it", async () => {
     w.host.store.local.sound = "nylon";
     const now = Date.now() / 1000;
     w.host.store.session.tally = { lately: 900, today: 6000, counted: now, lastSound: now };
@@ -149,7 +148,7 @@ describe("play again", () => {
     expect(w.notes()).toHaveLength(0);
   });
   // A call you're doing the talking in. The floor's already taken when it speaks again, so `outside` has nothing new to say.
-  test.failing("pressed while they're waiting for you to answer: it stops when they speak", async () => {
+  test("pressed while they're waiting for you to answer: it stops when they speak", async () => {
     await reply(12);
     tab(true);
     await pass(20_000);
@@ -165,7 +164,7 @@ describe("play again", () => {
     await pass(3000);
     expect(w.notes()).toHaveLength(0);
   });
-  test.failing("what it says while it plays isn't that it's not playing", async () => {
+  test("what it says while it plays isn't that it's not playing", async () => {
     await reply(12);
     tab(true);
     await pass(20_000);
@@ -272,7 +271,7 @@ describe("play again", () => {
 describe("a player that's only just opening", () => {
   // What you'd open the popup to ask. `open` takes in `brief.others` and tells nobody.
   for (const [what, talking] of [["songs on in another tab", true], ["a call, and it's your turn to talk", false]] as const)
-    test.failing(`${what}: the popup says why it's quiet, and offers to play anyway`, async () => {
+    test(`${what}: the popup says why it's quiet, and offers to play anyway`, async () => {
       w.start("content", "page-entry", 1);
       await pass(100);
       tab(true);
@@ -318,7 +317,7 @@ describe("a player that's only just opening", () => {
     expect(volume).toBeGreaterThan(0.5);
   });
   // The briefing was written before the change and is read after it.
-  test.failing("the volume goes to nothing: nothing it is", async () => expect((await changed({ volume: 0 })).volume).toBe(0));
-  test.failing("'only when i'm looking at something else' is ticked: it stops", async () => expect((await changed({ away: true })).notes).toBe(0));
-  test.failing("'play over other tabs' is ticked: it plays", async () => expect((await changed({ over: true }, () => tab(true))).notes).toBeGreaterThan(5));
+  test("the volume goes to nothing: nothing it is", async () => expect((await changed({ volume: 0 })).volume).toBe(0));
+  test("'only when i'm looking at something else' is ticked: it stops", async () => expect((await changed({ away: true })).notes).toBe(0));
+  test("'play over other tabs' is ticked: it plays", async () => expect((await changed({ over: true }, () => tab(true))).notes).toBeGreaterThan(5));
 });

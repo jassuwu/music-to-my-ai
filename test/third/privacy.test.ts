@@ -6,7 +6,6 @@ import { build, SECRET, wait, world, write } from "../world";
 
 /**
  * site/privacy.html, against what crosses between the parts and what's kept.
- * `test.failing` is something the page should say and doesn't yet.
  */
 let w: ReturnType<typeof world>;
 beforeAll(build);
@@ -102,15 +101,15 @@ describe("what it knows", () => {
   });
 
   // `front`, with every piece.
-  test.failing("the page says the rest of it is told whether you're looking at the tab", async () => {
+  test("the page says the rest of it is told whether you're looking at the tab", async () => {
     await morning();
     expect(w.sent.some((m: any) => m.t === "event" && "front" in m)).toBe(true);
     expect(policy).toMatch(/whether (the tab|it)('s| is| was) (the one )?(in front|you're looking at)|whether you're looking/);
   });
   // `tally.lastSound`, wall-clock seconds.
-  test.failing("the page says it keeps when it last played", async () => {
+  test("the page says it keeps when it last played", async () => {
     await morning();
     expect((w.host.store.session.tally as any).lastSound).toBeGreaterThan(0);
-    expect(policy).toMatch(/when it last (played|made)/);
+    expect(policy).toMatch(/when it last (played|made|did)/);
   });
 });

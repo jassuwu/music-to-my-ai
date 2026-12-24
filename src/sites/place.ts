@@ -5,12 +5,19 @@ export const CONTROL =
   'button, [role="button"], [role="menu"], [role="toolbar"], [role="tooltip"], [role="status"], [data-testid*="action"],' +
   'textarea, input, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], nav, aside, header, footer, style, script, svg, .sr-only';
 
+/** Said in full, so a chat called "stop smoking in thirty days" isn't one. */
+const STOP = /^\P{L}*((click|tap|press) to )?stop(\s+(the|this|model|current|deep))?(\s+(generat|respon|answer|stream|research|think|reason|writ|output|messag|request|search|task|agent|run)\p{L}*){0,2}\P{L}*$/iu;
+/** German and dutch put it last, swedish bends it. */
+const STOPPEN = /\bstoppen\P{L}*$|^\P{L}*stoppa\b/iu;
+/** A recording, a voice, a camera. */
+const OTHER = /aufnahme|aufzeich|vorles|wiedergabe|video|[ck]amera|mi[ck]ro|trans[ck]ri|di[ck]t|freigabe|opname|voorlezen|inspelning|uppläsning/i;
+
 /** Stop. Not the menu of a chat called "how to stop snoring", and not the button that stops it reading aloud. */
 export function isStop(b: Element): boolean {
   if (b.closest("nav, aside")) return false;
   if (b.getAttribute("data-testid") === "stop-button") return true;
   const says = b.getAttribute("aria-label") ?? "";
-  return /^\s*stop\b/i.test(says) && !/\b(record|dictat|read|speak|listen|play|voice|audio|shar)/i.test(says);
+  return STOP.test(says) || (STOPPEN.test(says) && !OTHER.test(says));
 }
 
 const THINKING =

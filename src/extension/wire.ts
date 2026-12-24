@@ -79,7 +79,8 @@ export type ToPopup =
   | { t: "begin" }
   | { t: "stroke"; stroke: Stroke; now: number }
   | { t: "gestures"; list: readonly Gesture[]; now: number }
-  | { t: "now"; playing: readonly { from: string; place: Place }[]; quiet: boolean; again: boolean; trouble: Trouble };
+  /** quiet: another tab has the floor. seen: you only want what you aren't looking at, and you're looking at it. */
+  | { t: "now"; playing: readonly { from: string; place: Place }[]; quiet: boolean; seen: boolean; again: boolean; trouble: Trouble };
 
 /** blocked: the browser won't start the sound. broken: something of ours fell over. */
 export type Trouble = "" | "blocked" | "broken";

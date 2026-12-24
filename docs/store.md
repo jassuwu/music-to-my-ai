@@ -109,17 +109,17 @@ Then tick all three promises: not sold, not used for anything else, not for cred
 ```
 music to my ai reads the replies on nine ai chat sites, in your browser, while they're being written. it does that to know what to play. the sites are claude.ai, chatgpt.com, gemini.google.com, chat.deepseek.com, grok.com, www.perplexity.ai, chat.mistral.ai, t3.chat and chatjimmy.ai.
 
-the words stay in the tab. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on.
+the words stay in the tab. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on. it's also told whether you're looking at that tab, and whether it's a private window.
 
 it keeps your settings on your computer, until you remove it.
 
-it keeps three more things in memory, until you close the browser. the rhythm of the last reply, so you can play it again: which site, how long each piece was and when it came, how it ended, whether you were asked something, and one of 256 numbers, so a chat sounds like itself when you come back to it. how many minutes it has played, so it can get quieter. and when another tab last made a sound, so it can stay out of the way.
+it keeps three more things in memory, until you close the browser. the rhythm of the last reply, so you can play it again: which site, how long each piece was and when it came, how it ended, whether you were asked something, and one of 256 numbers, so a chat sounds like itself when you come back to it. how many minutes it has played and when it last did, so it can get quieter. and when another tab last made a sound, so it can stay out of the way.
 
 from a private window it keeps neither the rhythm nor the minutes. if you've let it into those, music in one makes it stop, the same as in any other tab. from a site you told it to leave alone it keeps nothing.
 
 it sends nothing. there's no server, no account and no tracking. i can't see any of it, so i can't share it or sell it.
 
-turn it off and it stops reading. remove it and everything it kept is gone.
+turn it off and it stops reading. it still notices when another tab makes a sound, in case you turn it back on in the middle of a call. remove it and everything it kept is gone.
 
 it follows the chrome web store user data policy, including the limited use requirements.
 

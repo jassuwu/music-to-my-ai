@@ -74,23 +74,18 @@ function show(): void {
   if (line.textContent !== text) line.textContent = text;
 }
 
-/** When a note last sounded and when text last came, on this page's clock. Text and no notes is a silence with a reason. */
-let noteAt = -Infinity;
-let textAt = -Infinity;
-
 function state(): string {
   if (!able) return "this browser has nowhere for me to play from. chrome does.";
   if (!now.on) return "off. nothing is being read.";
   if (live?.trouble === "blocked") return "the browser isn't letting any sound out. are your speakers there?";
   if (live?.trouble === "broken") return "something of mine broke. give it half a minute, then try again.";
-  if (live?.quiet) return "another tab has the floor, so i'm not playing.";
   const nothing = now.volume < 0.005 ? " the volume's at nothing." : "";
   if (live?.again) return (last || forgotten ? "the last one, again." : "a made-up one, so you can hear it.") + nothing;
+  if (live?.quiet) return "another tab has the floor, so i'm not playing.";
   const playing = live?.playing ?? [];
   if (playing.length > 0) {
     const what = playing.length > 1 ? `${playing.map((p) => p.from).join(", ")}, all at once.` : `${playing[0]!.from} is ${DOING[playing[0]!.place]}.`;
-    // The player has the last word on who's looking at what, so go by what comes of it.
-    if (now.away && textAt - noteAt > 2500) return `${what} you're looking at it, so i'm not playing.`;
+    if (live?.seen) return `${what} you're looking at it, so i'm not playing.`;
     return what + nothing;
   }
   if (here && now.skip.includes(here)) return `not playing ${here}. you said.`;
@@ -120,15 +115,10 @@ function told(m: ToPopup): void {
   else if (m.t === "begin") {
     drawn = "";
     pool.clear();
-    noteAt = -Infinity;
-  } else if (m.t === "stroke") {
-    pool.stroke(m.stroke);
-    textAt = performance.now();
-  }
+  } else if (m.t === "stroke") pool.stroke(m.stroke);
   else if (m.t === "gestures") {
     for (const g of m.list) {
       pool.note(g);
-      if (g.type === "note") noteAt = performance.now();
       if (g.type === "note" && g.role !== "bass") {
         const [r, gr, b] = noteLight(g.midi);
         document.documentElement.style.setProperty("--lit", `rgb(${shown(r)} ${shown(gr)} ${shown(b)})`);
