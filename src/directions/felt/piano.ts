@@ -19,8 +19,8 @@ export const VOICING = {
   loud: -18.6,
   range: 28,
   /** Tone at vel 0 and vel 1, Hz, around middle C. */
-  dark: 900,
-  bright: 4000,
+  dark: 1050,
+  bright: 4600,
   /** Key and hammer: level under a note at vel 1, and how far below that at vel 0. */
   knock: -26,
   knocks: 12,

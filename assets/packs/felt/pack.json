@@ -259,15 +259,6 @@
    "seconds": 2.5
   },
   {
-   "file": "75-55.ogg",
-   "root": 75.022,
-   "vel": 0.55,
-   "take": 0,
-   "kind": "note",
-   "level": -12.8,
-   "seconds": 2.39
-  },
-  {
    "file": "77-55.ogg",
    "root": 77.038,
    "vel": 0.55,
@@ -428,15 +419,6 @@
    "kind": "note",
    "level": -14.4,
    "seconds": 2.09
-  },
-  {
-   "file": "75-85.ogg",
-   "root": 75.021,
-   "vel": 0.85,
-   "take": 0,
-   "kind": "note",
-   "level": -12.7,
-   "seconds": 1.93
   },
   {
    "file": "79-85.ogg",
