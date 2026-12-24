@@ -6,7 +6,7 @@ You said no in ticket 0018, over the $5. Nothing here has been submitted. This i
 
 1. **Use it for a day on your own claude and chatgpt.** No version of this has been read against the live pages.
 2. **Pay Google $5, once.** It's per account. The account's email can't be changed later, and Google suggests one you don't use for anything else.
-3. **Put the privacy policy below at an address.** The form needs a link. `music-to-my-ai.jass.gg/privacy` would do.
+3. **Put the privacy policy below at an address.** The form needs a link. It's built already, at `music-to-my-ai.jass.gg/privacy` once the site ships.
 4. **Decide about the question on first run**, see "what could get it refused".
 5. **Take one screenshot at least.** See images.
 6. `bun run package`, and upload `release/music-to-my-ai-2.0.0.zip`.
@@ -34,7 +34,7 @@ every piece of text that lands plays a note as it lands. there's no loop and no 
 
 so you can go do something else and still know.
 
-three ways to hear it: felt piano, raga, and nylon, which is a guitar.
+five ways to hear it: a felt piano, a nylon guitar, mallets, four clarinets, and a raga on one long string.
 
 in the popup:
 - on and off. alt+shift+m does it too, ⌥⇧M on a mac.
@@ -122,7 +122,7 @@ it follows the chrome web store user data policy, including the limited use requ
 questions: https://github.com/jassuwu/music-to-my-ai/issues
 ```
 
-The website counts visits with Vercel's analytics. The extension doesn't. If the policy sits on that site, a line saying so would be fair.
+The website counts visits with Vercel's analytics. The extension doesn't. If the policy sits on that site, a line saying so would be fair, and `site/privacy.html` has one.
 
 ## distribution
 
@@ -131,7 +131,7 @@ Free, public, all regions. It'll ask whether you're a trader, which is an EU rul
 **test instructions**
 
 ```
-open chatgpt.com, reload the page once after installing, and ask for a short list. you should hear a piano as the answer appears. the icon's popup shows what it's playing.
+open chatgpt.com, reload the page once after installing, and ask for a short list. you should hear music as the answer appears. the icon's popup shows what it's playing.
 ```
 
 ## what could get it refused

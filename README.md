@@ -30,7 +30,11 @@ chrome will still tell you it can read nine chat sites. it has to. that's where 
 
 ## works on
 
-claude.ai and chatgpt.com were measured on the live pages. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it works out as it goes: text that keeps growing and never shrinks is a reply.
+claude.ai and chatgpt.com it knows by shape, from when version one measured them live. this version has only met copies of them, so if one goes quiet, that's news. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it works out as it goes: text that keeps growing and never shrinks is a reply.
+
+## agents in a terminal
+
+`bun run listen`, then http://localhost:4502. claude code and codex, each one a line of glass, all of them one piece of music. it reads what they write down, on your mac, and sends it nowhere. they write a message at a time, not a word at a time, so that's how it plays. `--demo` makes some agents up. [docs/listen.md](docs/listen.md) has the rest.
 
 ## build it
 
