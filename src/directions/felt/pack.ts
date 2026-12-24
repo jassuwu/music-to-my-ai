@@ -3,6 +3,8 @@
  *
  *   bun src/directions/felt/pack.ts [assets/packs/felt/recipe.json]
  *
+ * Fetches the originals into .cache the first time (about 200 MB).
+ *
  * scripts/pack.ts trims and encodes. These takes need more than that, because
  * they were a bright upright played quietly and we want a felted one:
  *
@@ -359,6 +361,27 @@ function shifted(x: Float32Array, by: number): Float32Array {
 }
 
 const name = (t: Take): string => `${(t.kind ?? "note") === "note" ? "" : `${t.kind}-`}${t.root}-${Math.round(t.vel * 100)}`;
+
+/**
+ * The originals, by layer and MIDI key: v1 is the softest layer of VSCO 2 CE,
+ * v2 and v3 are the two in VCSL. All three are the same piano, all CC0.
+ */
+function origin(src: string): string {
+  const [layer, key] = src.replace(".wav", "").split("/") as [string, string];
+  const midi = Number(key);
+  const from = "https://raw.githubusercontent.com/sgossner";
+  if (layer === "v1") return `${from}/VSCO-2-CE/master/Keys/Upright%20Piano/Player_dyn1_rr1_${String((midi - 21) / 2).padStart(3, "0")}.wav`;
+  const name = ["C", "C%23", "D", "D%23", "E", "F", "F%23", "G", "G%23", "A", "A%23", "B"][midi % 12]! + (Math.floor(midi / 12) - 2);
+  return `${from}/VCSL/master/Chordophones/Zithers/Upright%20Piano%2C%20Knight/Sustains/Player_vl${layer === "v2" ? 1 : 2}_rr1_${name}.wav`;
+}
+for (const t of recipe.takes) {
+  const file = join(base, t.src);
+  if (await Bun.file(file).exists()) continue;
+  const got = await fetch(origin(t.src));
+  if (!got.ok) throw new Error(`${got.status} for ${origin(t.src)}`);
+  await mkdir(dirname(file), { recursive: true });
+  await Bun.write(file, got);
+}
 
 const tmp = join(base, ".work");
 const kept = (t: Take): string => join(tmp, `clean-${name(t)}.f32`);

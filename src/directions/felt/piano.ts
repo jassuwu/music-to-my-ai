@@ -117,6 +117,8 @@ export class Piano implements Instrument {
   private readonly notes: Zone[];
   private readonly woods: Zone[];
   private wood = 0;
+  /** Where each recording's own string is in its swing, and when: radians, seconds. */
+  private readonly swing = new Map<Zone, { at: number; phase: number }>();
   private readonly rate: number;
   private readonly room: Room;
   private readonly recent = new Float64Array(128).fill(-1e9);
@@ -146,6 +148,7 @@ export class Piano implements Instrument {
     this.rate = full / 2;
     this.notes = pack.zones.filter((z) => z.kind === "note");
     this.woods = pack.zones.filter((z) => z.kind === "noise");
+    for (const z of this.notes) this.swing.set(z, swinging(z, pack.rate));
     for (let i = 0; i < VOICES; i++) this.voices.push(new Voice());
     for (let i = 0; i < STRINGS; i++) this.strings.push(new String_());
     this.room = new Room(this.rate, { tail: 1.7, high: 0.32, low: 0.9, size: 0.95, gap: 0.011, cut: 170 });
@@ -241,7 +244,7 @@ export class Piano implements Instrument {
     v.a = pole(v.open, rate);
     v.l1 = v.l2 = v.r1 = v.r2 = 0;
     this.recent[Math.round(g.midi) & 127] = at;
-    if (!dry) this.wake(g, at, shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 1.5 * veil + even + 3);
+    if (!dry) this.wake(g, at, v, shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 1.5 * veil + even + 3);
     // Wood doesn't come through a wall.
     this.knock(at, g.midi, shape.loud + shape.knock - shape.knocks * (1 - vel) - (shape.far + 14) * (1 - near) - 3 * veil, g.pan, v.wet);
   }
@@ -276,7 +279,7 @@ export class Piano implements Instrument {
   }
 
   /** The string itself, and the one an octave up that hears it. */
-  private wake(g: Note, at: number, level: number): void {
+  private wake(g: Note, at: number, v: Voice, level: number): void {
     const { shape, rate } = this;
     for (let k = 0; k < 2; k++) {
       const midi = g.midi + 12 * k;
@@ -298,14 +301,19 @@ export class Piano implements Instrument {
         s.on = true;
         s.stream = g.stream;
         s.midi = midi;
-        s.re = 1;
-        s.im = s.amp = s.level = s.struck = 0;
+        s.amp = s.level = s.struck = 0;
         s.due = s.easeAt = Infinity;
         s.damp = 1;
         // A little out with the string that woke it, so it breathes.
         const w = (2 * Math.PI * 440 * Math.pow(2, (midi - 69 + (k ? -0.021 : 0.016)) / 12)) / rate;
         s.c = Math.cos(w);
         s.s = Math.sin(w);
+        // It takes over from the recording about a second in. If they were
+        // swinging against each other then, the note would sag and come back.
+        const own = this.swing.get(v.zone!)!;
+        const meet = own.phase - (w * own.at * this.pack.rate) / v.rate - w * Math.max(0, at - this.frame);
+        s.re = k ? 1 : Math.cos(meet);
+        s.im = k ? 0 : Math.sin(meet);
         s.decay = fall(clamp(17 - (midi - 48) * 0.3, 4, 20), rate);
         const side = clamp(((midi - 62) / 40) * 0.6, -0.5, 0.5);
         s.l = 1 - side * 0.7;
@@ -521,4 +529,21 @@ export class Piano implements Instrument {
     for (const v of this.voices) if (v.on && v.env > 1e-3) c++;
     return c;
   }
+}
+
+/** The phase of a recording's fundamental, around where its first stage is over. */
+function swinging(z: Zone, rate: number): { at: number; phase: number } {
+  const x = z.channels[0]!;
+  const at = Math.min(1.2, (x.length / rate) * 0.55);
+  const half = Math.floor(0.25 * rate);
+  const mid = Math.floor(at * rate);
+  const w = (2 * Math.PI * 440 * Math.pow(2, (z.root - 69) / 12)) / rate;
+  let re = 0;
+  let im = 0;
+  for (let i = -half; i <= half; i++) {
+    const v = (x[mid + i] ?? 0) * (0.5 + 0.5 * Math.cos((Math.PI * i) / half));
+    re += v * Math.cos(w * i);
+    im -= v * Math.sin(w * i);
+  }
+  return { at, phase: Math.atan2(im, re) };
 }

@@ -205,14 +205,14 @@ export class FeltComposer implements Composer {
     }
 
     const matters = this.matters(p, m);
-    let need = matters ? TIGHT * (1 + 1.6 * (1 - p.scene.near) + p.scene.tired) : Math.max(this.gap(p, s.total), p.breath);
+    const must = matters && (m.opens || m.stop === "question" || m.chars >= 110);
+    let need = must ? TIGHT : matters ? TIGHT * (1 + 1.6 * (1 - p.scene.near) + p.scene.tired) : Math.max(this.gap(p, s.total), p.breath);
     // The breath after a phrase belongs to the phrase, however fast the site is.
     if (matters) need = Math.max(need, p.breath * (m.opens || m.stop === "question" ? 0.45 : 0.85));
     if (m.place === "heading" && m.opens) need = Math.max(need, 0.2);
     if (m.place === "thinking") need = 0.95 + 0.5 * p.scene.tired + 0.45 * ((s.grain * 7) % 1) + 0.5 * (1 - p.scene.near);
     if (m.place === "tool") need = 0.55 + 0.4 * (1 - p.scene.near);
     if (m.place === "code") need = this.codeGap(p, m, s.total);
-    const must = matters && (m.opens || m.stop === "question" || m.chars >= 110);
     // Ordinary words leave one place a second free for something that can't wait.
     let open = Math.max(p.lastOnset + need, p.busy, p.onsets[(p.beat + (must ? 0 : 1)) % BUSY]! + 1);
     if (must) open = Math.max(p.lastOnset + SAME, Math.min(open, now + LATE));
