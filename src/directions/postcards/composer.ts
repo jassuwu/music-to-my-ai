@@ -585,7 +585,7 @@ export class Postcards implements Composer {
     const down = this.down(p, m, at);
     const heavy = m.chars > p.usual * 1.4;
     const lift = this.swell(m);
-    const wait = Math.max(-0.05, Math.min(0.07, ((at - p.last) / p.swing - 1) * 0.06));
+    const wait = Math.max(-0.08, Math.min(0.09, ((at - p.last) / p.swing - 1) * 0.1));
     let keep: number | null = null;
     // Between full stops the field only moves if it has sat a good while.
     const thin = 1 + 0.6 * (1 - p.scene.near) + 0.5 * p.scene.tired;
@@ -600,7 +600,7 @@ export class Postcards implements Composer {
     if (m.asking ? at - p.sung > 0.14 : this.sings(p, down, at)) {
       const to = m.asking ? this.climb(p) : this.sing(p);
       if (to !== null) {
-        this.tune(p, at, cause, to, (down ? 0.54 : 0.47) + lift + wait + (heavy ? 0.03 : 0));
+        this.tune(p, at, cause, to, (down ? 0.6 : 0.46) + lift + wait + (heavy ? 0.03 : 0));
         sang = true;
       }
     }
@@ -614,13 +614,13 @@ export class Postcards implements Composer {
       // Nobody singing, or a lot of words at once: a vibraphone bar under it.
       if ((!sang || heavy) && this.crowd(at) < 5) this.note(p, at + 0.012 + 0.01 * p.r(), cause, this.bar(p), 0.27 + lift, "inner", VIBES);
     } else if (!sang) {
-      this.note(p, at, cause, this.bar(p), 0.29 + lift + wait * 0.7, "inner", VIBES);
+      this.note(p, at, cause, this.bar(p), 0.25 + lift * 0.8 + wait * 0.6, "inner", VIBES);
       if (m.grain > 0.87 && at - p.spark > 5 && p.scene.near > 0.6 && !m.asking) this.sparkle(p, at + 0.02, cause);
     }
     // A handful of words is more than one tap: the other hand answers, once.
     if (keep === null && m.words >= 5 && m.grain > 0.4 && p.scene.near > 0.6 && p.scene.tired < 0.6 && this.crowd(at) < 4 && p.swing > 0.2) {
       t = at + Math.max(0.09, Math.min(0.17, p.swing * 0.42));
-      this.note(p, t, cause, this.bar(p), 0.22 + lift, "inner", VIBES);
+      this.note(p, t, cause, this.bar(p), 0.18 + lift * 0.8, "inner", VIBES);
     }
     if (down) {
       p.since = 0;
