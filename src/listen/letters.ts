@@ -43,7 +43,7 @@ function stain(c: Rgb): Rgb {
 }
 /** The colour of a note, as everywhere else, except that the ones round amber move over. That one's taken. */
 export function noteColour(midi: number): Rgb {
-  const hue = 104 + ((((hueOf(midi) - 104) % 360) + 360) % 360) * (304 / 360);
+  const hue = 114 + ((((hueOf(midi) - 114) % 360) + 360) % 360) * (264 / 360);
   return light(0.52 + 0.3 * Math.min(1, Math.max(0, (midi - 34) / 56)), 0.17, hue);
 }
 const REST: Record<Kind, Rgb> = {
@@ -51,7 +51,7 @@ const REST: Record<Kind, Rgb> = {
   busy: [0.52, 0.5, 0.65],
   helper: [0.46, 0.44, 0.58],
   stopped: [0.62, 0.35, 0.38],
-  done: [0.36, 0.35, 0.44],
+  done: [0.45, 0.44, 0.55],
   over: [0.47, 0.46, 0.6],
   nobody: [0.58, 0.55, 0.74],
   lost: [0.42, 0.42, 0.48],
@@ -283,7 +283,7 @@ export class Letters {
       else c = w.stains[i] && (text.kind === "busy" || text.kind === "helper" || text.kind === "nobody") ? stain(w.stains[i]!) : REST[text.kind];
       if (text.kind === "helper") c = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
       if (this.stark) c = atLeast(c, 0.46);
-      return up > 0 ? mix(c, [1, 1, 1], 0.28 * up) : c;
+      return up > 0 ? mix(c, [1, 1, 1], 0.14 * up) : c;
     });
   }
 
@@ -308,7 +308,7 @@ export class Letters {
   stroke(id: string, s: Stroke, at: number): void {
     const w = this.of(id);
     if (!w || w.spot.line.id !== id || (w.spot.line.kind !== "busy" && w.spot.line.kind !== "helper")) return;
-    const room = w.spot.spare / w.spot.size - 0.7;
+    const room = w.spot.spare / w.spot.size - 0.2;
     if (room < 2.4) return;
     if (at - w.spoke > PAUSE) this.drop(w);
     w.spoke = at;
@@ -404,6 +404,7 @@ export class Letters {
   step(dt: number, flow: number): boolean {
     let moving = false;
     let big = 0;
+    let little = Infinity;
     for (const [key, w] of this.all) {
       if (w.move(dt, this.still)) moving = this.stale = true;
       if (w.t < 1) {
@@ -441,13 +442,14 @@ export class Letters {
         p.tint = far < 0.012 ? p.want : mix(p.tint, p.want, 1 - Math.exp(-dt * 8));
         moving = this.stale = true;
       }
-      big = Math.max(big, w.size * (w.going ? 1 - w.t : 1));
+      if (!w.going) [big, little] = [Math.max(big, w.size), Math.min(little, w.size)];
       if (flow > 0 && !w.going) this.warm(w, flow);
     }
     this.push(dt);
     if (this.stale) {
       this.stale = false;
-      this.glass.size = Math.max(30, Math.min(132, big));
+      // There's one thickness of glass for all of it. Thick enough for the big ones is mud for the small ones, so: in between.
+      this.glass.size = Math.max(30, Math.min(132, big > 0 ? big * (0.6 + (0.4 * little) / big) : 60));
       this.draw();
     }
     return moving;
@@ -456,7 +458,7 @@ export class Letters {
   /** The light somebody waiting for you stands in. It doesn't fade, so it's topped up as it goes. */
   private warm(w: Words, flow: number): void {
     const { kind } = w.spot.line;
-    const level = kind === "yours" ? 0.55 : w.hover > 0 ? 0.3 : 0;
+    const level = kind === "yours" ? 0.3 : w.hover > 0 ? 0.12 : 0;
     if (level === 0 || !w.to) return;
     w.phase += flow;
     const n = w.to.glyphs.length;
@@ -467,7 +469,7 @@ export class Letters {
     for (let i = 0; i < many; i++) {
       // Round and round by a step that never quite repeats.
       const g = w.to.glyphs[this.still ? i : Math.floor(((w.phase * 7.3 + i * 0.5 + (w.phase * 43.7) % 0.21) % 1) * n)]!;
-      this.glow(w, g, c, k, 0.95, 0.3);
+      this.glow(w, g, c, k, 0.85, 0.34);
     }
   }
 
@@ -576,12 +578,14 @@ export class Letters {
 
   private trail(c: CanvasRenderingContext2D, w: Words, dpr: number, from: Text | null, t: number): void {
     if (w.pills.length + w.fading.length === 0 || !w.to) return;
-    const left = (from ? from.wide + (w.to.wide - from.wide) * t : w.to.wide) + 0.62;
-    c.setTransform(dpr * w.size, 0, 0, dpr * w.size, (w.x + left * w.size) * dpr, w.y * dpr);
+    const end = (text: Text): number => this.em(text.rows[text.rows.length - 1]!);
+    const left = (from ? end(from) + (end(w.to) - end(from)) * t : end(w.to)) + 0.62;
+    c.setTransform(dpr * w.size, 0, 0, dpr * w.size, (w.x + left * w.size) * dpr, (w.y + (w.to.rows.length - 1) * LEAD * w.size) * dpr);
+    const edge = this.glass.wide - w.x - left * w.size;
     const put = (p: Pill, up: number, alpha: number): void => {
       const row = p.row - up;
       const k = alpha * Math.min(1, Math.max(0, row + 1)) * Math.min(1, Math.max(0, p.grown));
-      if (k <= 0.01) return;
+      if (k <= 0.01 || (p.x + p.w + 0.3) * w.size > edge) return;
       c.globalAlpha = k;
       c.fillStyle = `rgb(${p.tint.map((x) => Math.round(x * 255)).join(" ")})`;
       c.beginPath();

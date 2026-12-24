@@ -22,13 +22,17 @@ export interface Spot {
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  /** What's left after its words, for what it's writing. */
+  /** What's left after the longest it could say, for what it's writing. */
   readonly spare: number;
 }
 
 /** How wide something is, in letter heights. */
 export type Em = (words: string) => number;
 
+/** Room to leave after the words for a few pills, in letter heights, where there's room for that. */
+const TRAIL = 3.4;
+/** A helper stands this far to the side of whoever it helps. */
+const LEAN = 0.9;
 /** Between the rows of one line, and from the top of a row down to where the letters stand. */
 export const LEAD = 1.02;
 export const STANDS = 0.86;
@@ -38,9 +42,12 @@ const GAP = 0.16;
 const MOST: Record<Kind, number> = { yours: 184, busy: 104, helper: 62, stopped: 78, done: 40, over: 128, nobody: 128, lost: 118 };
 /** While somebody's waiting for you, nobody else is this big. */
 const BESIDE: Partial<Record<Kind, number>> = { busy: 66, helper: 42, stopped: 54, done: 30 };
-const LEAST: Record<Kind, number> = { yours: 30, busy: 21, helper: 19, stopped: 20, done: 19, over: 24, nobody: 24, lost: 24 };
+const LEAST: Record<Kind, number> = { yours: 30, busy: 21, helper: 19, stopped: 20, done: 22, over: 24, nobody: 24, lost: 24 };
 /** How much it matters that a kind of line is big. */
 const WEIGHT: Record<Kind, number> = { yours: 1.35, busy: 1, helper: 0.4, stopped: 0.5, done: 0.15, over: 1.2, nobody: 1, lost: 1 };
+/** Working, and the only one there. Or the one you're sitting next to. */
+const ALONE = 124;
+const BESIDE_YOU = 112;
 const small = (k: Kind): boolean => k === "busy" || k === "helper" || k === "stopped";
 
 /** Cut into so many rows, as even as they'll go, and at a comma or a full stop if there's one about. */
@@ -70,28 +77,38 @@ export interface Laid {
   readonly least: number;
 }
 
-export function lay(lines: readonly Line[], space: Space, em: Em, picked: string | null = null): Laid {
+export function lay(lines: readonly Line[], space: Space, em: Em, picked: string | null = null, columns = 3): Laid {
   const across = space.wide - space.side * 2;
   const down = Math.max(40, space.tall - space.top - space.bottom);
+  const alone = lines.length === 1 && lines[0]!.kind === "busy";
   const waiting = lines.some((l) => l.kind === "yours");
   const someone = picked !== null && lines.some((l) => l.id === picked);
+  /** Big enough to be worth a second row. */
+  const grand = (l: Line): boolean => (small(l.kind) || l.kind === "done" ? alone || (l.kind !== "done" && l.id !== null && l.id === picked) : true);
   const most = (l: Line): number => {
+    if (alone) return ALONE;
+    if (small(l.kind) && grand(l)) return waiting ? 84 : BESIDE_YOU;
     const k = Math.min(MOST[l.kind], (waiting ? BESIDE[l.kind] : undefined) ?? Infinity);
-    return !someone || l.kind === "yours" ? k : l.id === picked ? Math.min(118, k * 1.4) : k * 0.6;
+    return !someone || l.kind === "yours" || l.kind === "done" ? k : k * 0.6;
   };
-  const big = lines.filter((l) => !small(l.kind) && l.kind !== "done").length;
+  const big = lines.filter((l) => grand(l) && !small(l.kind)).length;
+  const close = lines.some((l) => small(l.kind) && grand(l));
 
   let best: Laid | null = null;
   let worth = -Infinity;
-  for (const rows of big === 0 ? [1] : [1, 2, 3]) {
+  for (const rows of big > 0 ? [1, 2, 3] : close ? [1, 2] : [1]) {
     if (rows > 1 && big > 1 && across > 700) break;
     if (rows > 2 && !waiting && across > 420) break;
-    const cut = lines.map((l) => (small(l.kind) || l.kind === "done" ? [l.words] : rowsOf(l.words, rows, em)));
-    const ems = lines.map((l, i) => Math.max(...cut[i]!.map(em), small(l.kind) && l.longest ? em(l.longest) : 0, 0.1));
+    const cut = lines.map((l) => (grand(l) ? rowsOf(l.words, small(l.kind) ? Math.min(rows, 2) : rows, em) : [l.words]));
+    /** What each could come to, so nothing has to move when it does. */
+    const could = lines.map((l, i) => Math.max(...cut[i]!.map(em), ...(small(l.kind) && l.longest ? rowsOf(l.longest, cut[i]!.length, em).map(em) : []), 0.1));
     for (const cols of [1, 2, 3]) {
+      if (cols > columns) break;
+      const inside = (l: Line): boolean => small(l.kind) && !(cols > 1 && grand(l));
+      const ems = lines.map((l, i) => could[i]! + (cols === 1 && across > 560 && l.longest && (l.kind === "busy" || l.kind === "helper") ? TRAIL + (l.kind === "helper" ? LEAN : 0) : 0));
       if (cols > 1 && lines.filter((l) => small(l.kind)).length < cols * 2) break;
       const cell = (across - (cols - 1) * 26) / cols;
-      const free = (l: Line, i: number, k: number): number => Math.min((small(l.kind) ? cell : across) / ems[i]!, Math.max(LEAST[l.kind], most(l) * k));
+      const free = (l: Line, i: number, k: number): number => Math.min((inside(l) ? cell : across) / ems[i]!, Math.max(LEAST[l.kind], most(l) * k));
       const size = (l: Line, i: number, k: number): number => {
         const s = free(l, i, k);
         if (!waiting || l.kind === "yours") return s;
@@ -105,19 +122,18 @@ export function lay(lines: readonly Line[], space: Space, em: Em, picked: string
         let row = 0;
         lines.forEach((line, i) => {
           const s = size(line, i, k);
-          const inside = small(line.kind);
+          const beside = inside(line);
           const h = s * (DEEP + LEAD * (cut[i]!.length - 1));
-          if (!inside || col === cols) {
+          if (!beside || col === cols) {
             y += row;
             row = col = 0;
           }
-          // A helper stands a little to the side of whoever it helps.
-          const lean = line.kind === "helper" && cols === 1 && line.id ? s * 0.9 : 0;
-          const x = space.side + (inside ? col * (cell + 26) : 0) + Math.min(lean, Math.max(0, across - ems[i]! * s));
+          const lean = line.kind === "helper" && cols === 1 && line.id ? s * LEAN : 0;
+          const x = space.side + (beside ? col * (cell + 26) : 0) + Math.min(lean, Math.max(0, across - ems[i]! * s));
           const w = em(cut[i]!.reduce((a, b) => (em(a) > em(b) ? a : b))) * s;
-          spots.push({ line, rows: cut[i]!, size: s, x, y, w, h, spare: Math.max(0, (inside ? space.side + col * (cell + 26) + cell : space.wide - space.side) - x - w) });
+          spots.push({ line, rows: cut[i]!, size: s, x, y, w, h, spare: Math.max(0, (beside ? space.side + col * (cell + 26) + cell : space.wide - space.side) - x - could[i]! * s) });
           row = Math.max(row, h + s * GAP);
-          if (inside) col++;
+          if (beside) col++;
           else {
             y += row;
             row = col = 0;
@@ -157,11 +173,12 @@ export function lay(lines: readonly Line[], space: Space, em: Em, picked: string
 export function arrange(all: readonly Seen[], now: number, picked: string | null, up: ReadonlySet<string>, space: Space, em: Em): Laid {
   let laid: Laid | null = null;
   let count = 0;
-  for (const [fold, enough] of [[0, 40], [1, 34], [2, LEAST.busy]] as [Fold, number][]) {
+  for (const [fold, columns, enough] of [[0, 1, 40], [1, 1, 34], [2, 1, 28], [2, 3, LEAST.busy]] as [Fold, number, number][]) {
     const lines = sentence(all, now, picked, fold, Infinity, up);
     count = lines.length;
-    laid = lay(lines, space, em, picked);
-    if (laid.fits && laid.least >= enough) return laid;
+    laid = lay(lines, space, em, picked, columns);
+    // Past nine it's a list, not a sentence.
+    if (laid.fits && laid.least >= enough && (fold === 2 || count < 10)) return laid;
   }
   for (let most = count - 1; most > 0 && !laid!.fits; most--) laid = lay(sentence(all, now, picked, 2, most, up), space, em, picked);
   return laid!;

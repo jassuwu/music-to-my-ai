@@ -253,7 +253,8 @@ const pace = new Pace(({ dt, at, flow }) => {
     greeted = now;
     letters.greet(20 - hello--);
   }
-  const want = feedIs === "gone" ? 0.42 : 1;
+  // Finished is dark, for one line and for all of them.
+  const want = feedIs === "gone" ? 0.4 : laid.spots.some((s) => s.line.kind === "over") ? 0.62 : 1;
   const dimming = Math.abs(want - lamp) > 0.004;
   lamp = dimming ? lamp + (want - lamp) * (1 - Math.exp(-dt * (calm.matches ? 9 : 2.2))) : want;
   glass.lit = lamp;
@@ -289,13 +290,14 @@ function pour(): void {
 
 function space(): Space {
   const wide = innerWidth;
-  const under = hint.textContent ? 34 : 12;
+  const under = hint.textContent ? 50 : 12;
   return { wide, tall: innerHeight, top: document.querySelector("header")!.offsetHeight + 4, bottom: document.querySelector("footer")!.offsetHeight + under, side: Math.max(20, Math.min(120, wide * 0.075)) };
 }
 
 const TIMES = /, (just now|an? \w+ ago|\d+ \w+ ago)$/;
 let up = new Set<string>();
 let before = "";
+let amber = false;
 let laid: Laid = { spots: [], fits: true, least: 0 };
 let later = 0;
 
@@ -326,13 +328,17 @@ function arrange(why: "news" | "later" | "moved" = "news"): void {
   const same = says === before;
   before = says;
   const nobody = laid.spots[0]?.line.kind === "nobody";
+  // Somebody was waiting and now nobody is. The water runs until the last of the amber has gone out of it.
+  const waits = laid.spots.some((s) => s.line.kind === "yours");
+  if (amber && !waits) pace.wake(20);
+  amber = waits;
   if (!nobody) hello = 0;
   else if (!same) hello = 20;
   // A minute going by isn't news. It's written down without disturbing the water.
   letters.set(laid.spots, why === "moved" || (same && why === "later"));
   write(laid.spots);
   if (why === "later" && same) pace.once();
-  else pace.wake(why === "news" ? 3 : 1.5);
+  else pace.wake(laid.spots.some((s) => s.line.kind === "over") ? 14 : why === "news" ? 3 : 1.5);
   announce(all);
 }
 
@@ -351,7 +357,8 @@ function write(spots: readonly Spot[]): void {
       if (id !== null) {
         (face as HTMLButtonElement).type = "button";
         face.addEventListener("click", () => pick(picked === id ? null : id));
-        for (const on of ["pointerenter", "focus"]) face.addEventListener(on, () => point_(key));
+        face.addEventListener("pointermove", (e) => point_(key, (e as PointerEvent).clientX, (e as PointerEvent).clientY));
+        face.addEventListener("focus", () => face.matches(":focus-visible") && point_(key));
         for (const off of ["pointerleave", "blur"]) face.addEventListener(off, () => point_(null));
       }
       li.append(face);
@@ -375,7 +382,8 @@ function write(spots: readonly Spot[]): void {
   }
   const low = spots.reduce((a, s) => Math.max(a, s.y + s.h), 0);
   const left = spots.length > 0 ? Math.min(...spots.map((s) => s.x)) : 20;
-  hint.style.transform = `translate(${left + 3}px, ${low + 8}px)`;
+  hint.style.transform = `translate(${left - 4}px, ${low + 10}px)`;
+  hint.hidden = hint.textContent === "";
   if (over && !up.has(over)) point_(null);
 }
 
@@ -404,25 +412,26 @@ function point(all: readonly Seen[]): void {
 }
 
 let over: string | null = null;
-/** You're pointing at a line. It says what pressing it does. */
-function point_(key: string | null): void {
-  over = key;
-  letters?.hover(key);
-  const s = laid.spots.find((x) => x.line.key === key);
-  tag.hidden = !s;
-  if (s) {
-    tag.textContent = picked === s.line.id ? "get up" : "sit next to it";
-    const beside = s.x + s.w + 16 + tag.offsetWidth < innerWidth - 12;
-    tag.style.transform = `translate(${beside ? s.x + s.w + 16 : Math.max(12, Math.min(innerWidth - tag.offsetWidth - 12, s.x + s.w - tag.offsetWidth))}px, ${beside ? s.y + s.h / 2 - 16 : s.y + s.h - 10}px)`;
+/** You're pointing at a line. It says what pressing it does, next to your pointer, or at its end if you came by keyboard. */
+function point_(key: string | null, x = -1, y = -1): void {
+  if (key !== over) {
+    over = key;
+    letters?.hover(key);
+    pace.wake(3);
   }
-  pace.wake(3);
+  const s = laid.spots.find((l) => l.line.key === key);
+  tag.hidden = !s;
+  if (!s) return;
+  tag.textContent = picked === s.line.id ? "get up" : "sit next to it";
+  if (x < 0) [x, y] = [s.x + s.w, s.y + s.h / 2 - 30];
+  tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, x + 16)}px, ${Math.min(innerHeight - 40, y + 18)}px)`;
 }
 
 function pick(id: string | null): void {
   picked = id;
   if (id && !sat) store.set("sat", (sat = true));
   arrange();
-  point_(over);
+  if (over) tag.textContent = picked && laid.spots.some((s) => s.line.key === over && s.line.id === picked) ? "get up" : "sit next to it";
 }
 
 /** Said out loud, politely, and on the tab. Only what you'd want to be told. */
@@ -568,6 +577,9 @@ for (const m of [calm, stark])
     letters.stark = stark.matches;
     arrange("moved");
   });
+
+// For measuring: how many frames it has drawn, and where the letters are.
+Object.assign(window, { pace, paper: () => glass.paper });
 
 // Letters are measured before they're drawn, so the letters have to be here.
 void Promise.race([document.fonts.load("800 40px rounded"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).then(() => {
