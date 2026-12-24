@@ -120,6 +120,8 @@ class Player {
   stand = 9;
   at = 9;
   sung = -9;
+  /** And on which tine. */
+  tine = 0;
   /** When this phrase began, and how many strokes are in it. */
   began = -9;
   strokes = 0;
@@ -664,8 +666,12 @@ export class Postcards implements Composer {
     return t;
   }
 
-  private tune(p: Player, at: number, cause: number, to: number, vel: number, role: Role = "lead"): void {
-    this.note(p, at, cause, this.key.midi(to, this.field), Math.min(0.66, vel + Math.min(0, to - this.centre(p)) * 0.006), role, KALIMBA);
+  private tune(p: Player, at: number, cause: number, to: number, vel: number, role: Role = "lead", hold = Infinity): void {
+    const midi = this.key.midi(to, this.field);
+    // Two tines a half step apart buzz against each other for as long as both ring.
+    const hint = Math.abs(midi - p.tine) === 1 ? { off: p.tine } : undefined;
+    this.note(p, at, cause, midi, Math.min(0.66, vel + Math.min(0, to - this.centre(p)) * 0.006), role, KALIMBA, hint, hold);
+    p.tine = midi;
     p.at = to;
     p.high = to;
     p.sung = at;
@@ -1051,18 +1057,19 @@ export class Postcards implements Composer {
     const keep = this.move("V", at, to + 1);
     const v = 0.46 + carry;
     this.floor(p, at, at, v - 0.04, keep, 0.4);
-    let t = at;
+    const t = at + (way.length - 1) * 0.13 + (way.length > 1 ? 0.16 : 0.24);
+    const home = mask(key, FIELDS.I);
     way.forEach((s, i) => {
-      if (i) t += 0.13;
-      this.tune(p, t, at, to + s, v + 0.02);
+      // What isn't in the last chord is gone when it comes.
+      const stays = (home >> mod12(key.midi(to + s, this.field))) & 1;
+      this.tune(p, at + i * 0.13, at, to + s, v + 0.02, "lead", stays ? Infinity : t - at - i * 0.13);
     });
     this.note(p, at + 0.02, at, this.hand[1]!, v - 0.18, "inner", VIBES);
-    t += way.length > 1 ? 0.16 : 0.24;
     this.trace?.(t, "home");
     const low = key.do - (key.do > 61 ? 24 : 12);
     this.field = FIELDS.I;
     this.hand = hold(key, FIELDS.I, this.hand, 57, Math.max(68, Math.min(76, key.midi(to) - 2)));
-    this.note(p, t, at, low, v + 0.06, "bass", MARIMBA, { lift: 0.7, keep: mask(key, FIELDS.I) });
+    this.note(p, t, at, low, v + 0.06, "bass", MARIMBA, { lift: 0.7, keep: home });
     this.strum(p, t + 0.04, at, [0, 1, 2, 3], v - 0.1, 0.045, 0);
     this.tune(p, t + 0.012, at, to, v + 0.08);
     // The vibraphone says the last note too, an octave down, and keeps it.

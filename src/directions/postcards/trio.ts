@@ -125,6 +125,11 @@ export class Trio implements Instrument {
       const keep = g.hint?.keep ?? 0;
       const drop = fall(lift, this.rate);
       for (const v of this.bars) if (v.on && v.who === VIBES && v.start < at && ((keep >> mod12(v.midi)) & 1) === 0) this.let(v, at, drop);
+      // The marimba has no pedal, but a low bar left over a half step from the
+      // new chord gets a hand on it.
+      const grinds = (midi: number): boolean => ((keep >> mod12(midi)) & 1) === 0 && ((keep >> mod12(midi + 1)) & 1 || (keep >> mod12(midi - 1)) & 1) === 1;
+      const hand = fall(0.35, this.rate);
+      for (const v of this.bars) if (v.on && v.who === MARIMBA && v.midi < 62 && v.start < at && grinds(v.midi)) this.let(v, at, hand);
     }
     if (g.hint?.who === KALIMBA) this.pluck(g, at);
     else this.strike(g, at, g.hint?.who === MARIMBA ? MARIMBA : VIBES);
@@ -208,6 +213,8 @@ export class Trio implements Instrument {
     let least = Infinity;
     for (const o of this.tines) {
       if (o.on && o.midi === g.midi && o.stream === g.stream && o.start < at) this.let(o, at, fall(0.05, rate));
+      // The other thumb comes down on the tine it leaned on.
+      if (o.on && o.midi === g.hint?.off && o.stream === g.stream && o.start < at) this.let(o, at, fall(0.2, rate));
       const e = o.on ? Math.hypot(o.re[0]!, o.im[0]!) * (o.gl + o.gr) * o.env : -1;
       if (e < least) [least, v] = [e, o];
     }
