@@ -134,6 +134,13 @@ export interface Scene {
 
 export const AT_HAND: Scene = { near: 1, tired: 0, voices: 1, seat: 0, hour: 10 };
 
+/** Who's in the orchestra. */
+export type Player =
+  | "violins" | "violas" | "celli" | "basses"
+  | "flute" | "oboe" | "clarinet" | "bassoon"
+  | "horn" | "trumpet" | "trombone" | "tuba"
+  | "harp" | "timpani" | "cymbal" | "glock";
+
 /** What part a note plays. Instruments may voice them differently. */
 export type Role = "lead" | "inner" | "bass" | "color";
 
@@ -149,6 +156,10 @@ export interface Note {
   /** Seconds until it's let go. Infinity: until a Damp. */
   readonly hold: number;
   readonly role: Role;
+  /** Whose note it is, when there's more than one instrument. */
+  readonly who?: Player;
+  /** How it's played: sus, spic, pizz, stac, pluck, hit, roll, swell. */
+  readonly art?: string;
   /** -1 left, 1 right. */
   readonly pan: number;
   /** 1 close, 0 next room. Copied from the scene. */
@@ -227,6 +238,15 @@ export interface Zone {
   readonly kind: "note" | "release" | "noise";
   /** One or two channels, trimmed so the attack is at 0. */
   readonly channels: readonly Float32Array[];
-  /** Loudness of the first 400 ms, dBFS RMS, so instruments can level themselves. */
+  /** dBFS RMS, so instruments can level themselves: the first 400 ms, or the loop of a note that has one. */
   readonly level: number;
+  /** In a pack of many instruments. */
+  readonly inst?: string;
+  readonly art?: string;
+  /** Seconds into the file. A note held longer goes round this. */
+  readonly loop?: readonly [number, number];
+  /** Seconds until it speaks: 6 dB under where it settles. */
+  readonly ready?: number;
+  /** Seconds until a swell gets to the top. */
+  readonly peak?: number;
 }

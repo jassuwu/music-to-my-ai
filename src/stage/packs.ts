@@ -4,14 +4,14 @@ import type { Pack, Zone } from "../core/types";
 export async function fetchPack(id: string, url: (path: string) => string, ctx: BaseAudioContext): Promise<Pack> {
   const at = (file: string): string => url(`packs/${id}/${file}`);
   const json = (await (await fetch(at("pack.json"))).json()) as {
-    zones: { file: string; root: number; vel: number; take?: number; kind?: Zone["kind"]; level: number }[];
+    zones: (Omit<Zone, "channels" | "take" | "kind"> & { file: string; take?: number; kind?: Zone["kind"] })[];
   };
   const zones = await Promise.all(
     json.zones.map(async (z): Promise<Zone | null> => {
       try {
         const audio = await ctx.decodeAudioData(await (await fetch(at(z.file))).arrayBuffer());
         const channels = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c).slice());
-        return { root: z.root, vel: z.vel, take: z.take ?? 0, kind: z.kind ?? "note", channels, level: z.level };
+        return { ...z, take: z.take ?? 0, kind: z.kind ?? "note", channels };
       } catch {
         return null; // One missing note: its neighbour covers for it.
       }
