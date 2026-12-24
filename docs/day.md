@@ -6,13 +6,13 @@ Seed 1: 182 replies, 63 minutes of writing.
 
 | | felt | nylon | postcards | breath | raga | the old one |
 |---|---|---|---|---|---|---|
-| openings heard before, % | 12 | 7 | 4 | 15 | 6 | 57 |
-| endings heard before, % | 19 | 3 | 23 | 9 | 19 | 80 |
-| six-note tunes heard before, % | 16 | 6 | 8 | 10 | 10 | 89 |
+| openings heard before, % | 12 | 7 | 7 | 13 | 7 | 57 |
+| endings heard before, % | 17 | 3 | 21 | 9 | 19 | 80 |
+| six-note tunes heard before, % | 15 | 6 | 8 | 9 | 11 | 89 |
 | onsets a second, first ten replies | 2.8 | 2.4 | 2.9 | 2.4 | 2.0 | 2.8 |
 | onsets a second, last ten | 2.4 | 1.9 | 2.5 | 1.9 | 1.5 | 2.6 |
 | notes over someone else's sound | 0 | 0 | 0 | 0 | 0 | 0 |
-| minutes of sound | 37 | 36 | 36 | 35 | 36 | 36 |
+| minutes of sound | 36 | 35 | 36 | 35 | 35 | 36 |
 
 "Heard before" ignores the key: the same tune a tone higher is the same tune.
 
@@ -28,4 +28,4 @@ Seed 1: 182 replies, 63 minutes of writing.
 
 Whether any of it is nice. It counts.
 
-The raga repeats 90 % of its bass lines. That's its drone string and is meant, but if one of these gets on your nerves by Thursday, look there first.
+The raga repeats 89 % of its bass lines. That's its drone string and is meant, but if one of these gets on your nerves by Thursday, look there first.

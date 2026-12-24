@@ -14,6 +14,7 @@ export interface Surface {
   down: number;
   lit: number;
   ripple: number;
+  sharp: number;
   resize(): boolean;
   written(): void;
   slide(by: number): void;
@@ -47,6 +48,7 @@ class Paint implements Surface {
   down = 0;
   lit = 1;
   ripple = 1;
+  sharp = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.out = canvas.getContext("2d")!;
@@ -55,7 +57,7 @@ class Paint implements Surface {
   resize(): boolean {
     this.wide = this.canvas.clientWidth;
     this.tall = this.canvas.clientHeight;
-    this.dpr = Math.min(devicePixelRatio || 1, 2);
+    this.dpr = this.sharp * Math.min(devicePixelRatio || 1, 2);
     const [w, h] = [Math.round(this.wide * this.dpr), Math.round(this.tall * this.dpr)];
     if (w === this.canvas.width && h === this.canvas.height) return false;
     this.canvas.width = this.paper.width = w;

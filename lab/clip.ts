@@ -76,6 +76,7 @@ try {
     document.querySelector(".desk").style.display = "none";
     ${o.still ? 'document.querySelector(".top p").style.display = "none";' : ""}
     show.stop();
+    show.sharp = null;
     show.room = () => [${Math.round((h / scale) * 0.2)}, ${Math.round((w / scale) * 0.09)}, ${Math.round((h / scale) * 0.1)}];
     show.onNote = () => {};
     for (let i = 0; i < 90; i++) step(16.667);
