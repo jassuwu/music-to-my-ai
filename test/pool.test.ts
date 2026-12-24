@@ -150,6 +150,21 @@ describe("the popup's water", () => {
     expect(g.pills.length).toBe(0);
   });
 
+  test("starting again doesn't shake the water", async () => {
+    const { strokes, notes } = await said("long");
+    const g = page();
+    const pool = new Pool(pane(), () => 0, false, g as unknown as Surface);
+    for (const s of strokes) pool.stroke(s, 0);
+    run(3);
+    const down = g.down;
+    expect(down).toBeGreaterThan(100);
+    pool.clear();
+    run(0.1);
+    expect(g.down).toBe(down);
+    pool.lay(strokes, notes);
+    expect(g.down).toBe(down);
+  });
+
   test("reduced motion: the lights come and go, and nothing drifts or slides", async () => {
     const { strokes } = await said("long");
     const g = page();

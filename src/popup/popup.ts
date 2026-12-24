@@ -95,7 +95,7 @@ function state(): string {
 const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
 /** More than fits in the picture. No need to work out the notes for what's gone off the top. */
-const IN_SIGHT = 220;
+const IN_SIGHT = 120;
 let drawn = "";
 /** One that's already been written, or some of one. Its colours are the notes "save it" would give it. */
 function draw(events: readonly ReplyEvent[]): void {
@@ -233,6 +233,8 @@ async function main(): Promise<void> {
   last = kept ?? null;
   if (last) draw(last.events);
   show();
+  // It opens the way it is. From here on it can take its time changing.
+  requestAnimationFrame(() => document.body.classList.add("known"));
   for (const a of asked) void a.then(show, show);
   void reach();
 

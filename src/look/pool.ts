@@ -25,6 +25,8 @@ export class Pool {
   /** Booked ahead, for a reply that's played again. Each lies down when it's its turn. */
   private coming: { readonly s: Stroke; readonly at: number }[] = [];
   private up = 0;
+  /** How far the bottom has gone by. It never jumps back, so starting again doesn't shake the water. */
+  private gone = 0;
   private frame = 0;
   /** The water's own time. It runs slower than ours when nothing happens. */
   private time = 60 + Math.random() * 600;
@@ -51,6 +53,8 @@ export class Pool {
     // It was swapped for one that can't bend light. The painted water behind it shows through.
     this.plain = !canvas.isConnected;
     pane.classList.toggle("plain", this.plain);
+    // The graphics card went away. The painted one is still there.
+    canvas.addEventListener("webglcontextlost", () => (canvas.hidden = true));
     this.glass.still = calm;
     this.glass.size = 34;
     this.glass.ripple = 1.9;
@@ -240,10 +244,11 @@ export class Pool {
     this.up = this.calm || Math.abs(want - this.up) < 0.3 ? want : this.up + (want - this.up) * (1 - Math.exp(-dt * 7));
     if (this.up !== before) {
       glass.slide(this.up - before);
+      this.gone += this.up - before;
       this.stale = true;
     }
     if (this.stale) this.write();
-    glass.down = this.up;
+    glass.down = this.gone;
     glass.frame(this.time, 0.36);
   }
 
