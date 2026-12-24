@@ -350,7 +350,7 @@ export class RagaInstrument implements Instrument {
     } else {
       const open = string === KHARAJ || string === OPEN;
       const side = string === CHIKARI || string === CHIKARI_HIGH;
-      s.ring(open ? 7.5 : side ? 4.5 : 6.5, (open ? 2.2 : side ? 1.5 : 2.6) * (1 - 0.5 * cover), f, asleep);
+      s.ring(open ? 5 : side ? 4.5 : 6.5, (open ? 2.2 : side ? 1.5 : 2.6) * (1 - 0.5 * cover), f, asleep);
     }
     s.pluck(size, spot, mute > 0 ? soft * 0.55 : soft, 0.22, f);
     p.tick = this.v.tick * size * (300 / (this.rate / f)) * (1 - 0.8 * cover) * (mute > 0 ? 1.7 : 1) * (string === BAJ || string === JOR ? 1 : 0.4);

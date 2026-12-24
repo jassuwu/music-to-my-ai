@@ -8,7 +8,8 @@
 import { parseArgs } from "node:util";
 import { AT_HAND, type Note, type Scene } from "../../../core/types";
 import { compose } from "../../../stage/perform";
-import { events, recording } from "../../../../lab/streams";
+import { join } from "node:path";
+import { events, PACES, recording, stream, type Recording } from "../../../../lab/streams";
 import { BAJ, JOR, RagaComposer, TARAF } from "../composer";
 import { RAGAS, spell, tune } from "../ragas";
 
@@ -41,15 +42,22 @@ export function word(n: Note, until = Infinity): string {
   return w;
 }
 
+/** The same reply several times over: what a long one sounds like. */
+export async function over(id: string, times: number, site = "claude"): Promise<Recording> {
+  const text = (await Bun.file(join(import.meta.dir, `../../../../lab/replies/${id}.md`)).text()).split("---\n").slice(2).join("---\n");
+  const { pieces, last } = stream(Array(times).fill(text).join("\n\n"), PACES[site]!, 9);
+  return { id: `${id} x${times}`, title: "", site, pieces, end: { at: last + PACES[site]!.tell, how: "done" } };
+}
+
 if (import.meta.main) {
   const { values: o, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       hour: { type: "string", default: "10" }, seed: { type: "string", default: "1" }, site: { type: "string" },
-      near: { type: "string", default: "1" }, tired: { type: "string", default: "0" }, long: { type: "boolean" },
+      near: { type: "string", default: "1" }, times: { type: "string", default: "1" }, tired: { type: "string", default: "0" }, long: { type: "boolean" },
     },
   });
-  const rec = await recording(positionals[0] ?? "question", o.site ? { site: o.site } : {});
+  const rec = Number(o.times) > 1 ? await over(positionals[0] ?? "essay", Number(o.times), o.site) : await recording(positionals[0] ?? "question", o.site ? { site: o.site } : {});
   const scene: Scene = { ...AT_HAND, hour: Number(o.hour), near: Number(o.near), tired: Number(o.tired) };
   const heard = events(rec, 0.5);
   const seed = Number(o.seed);

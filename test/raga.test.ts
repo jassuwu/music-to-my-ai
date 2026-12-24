@@ -193,7 +193,7 @@ describe("the notes", () => {
       expect(damp.at - end.at).toBeGreaterThan(2);
       // What was being said just before isn't already home.
       const sentences = t.ev.filter((e) => e.type === "stroke" && e.stop === "sentence" && e.place === "prose").map((e) => e.at);
-      const rests = line.filter((n) => sentences.includes(n.cause) && !n.hint!.pull);
+      const rests = line.filter((n) => sentences.includes(n.cause) && !n.hint!.pull && !n.hint!.mute);
       const home = rests.filter((n) => mod12(pitch(n)) === 0).length;
       expect(home / Math.max(1, rests.length), where(t)).toBeLessThan(0.34);
     }
@@ -233,8 +233,9 @@ describe("the notes", () => {
   test("each item of a list says the same thing a step further along", () => {
     for (const t of takes) {
       if (t.id !== "list") continue;
-      const opens = t.ev.filter((e) => e.type === "stroke" && e.place === "list" && e.opens).map((e) => e.at);
-      const firsts = opens.map((at) => leads(t.n).find((n) => n.cause === at && n.hint!.to0 !== undefined)).filter((n) => n !== undefined);
+      const opens = [...new Set(t.ev.filter((e) => e.type === "stroke" && e.place === "list" && e.opens).map((e) => e.at))];
+      const firsts = opens.map((at) => leads(t.n).findLast((n) => n.cause === at && n.hint!.to1 !== undefined)).filter((n) => n !== undefined);
+      // Two items that land together are one figure.
       expect(firsts.length, where(t)).toBeGreaterThanOrEqual(3);
       for (let i = 1; i < firsts.length; i++) expect(pitch(firsts[i]!), where(t)).toBeGreaterThan(pitch(firsts[i - 1]!));
     }

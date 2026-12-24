@@ -68,6 +68,11 @@ class Voice {
   recent: Phrase[] = [];
   mukhra: Phrase = [];
   since = 0;
+  /** Strokes since the last full stop, and since the last time the mukhra began. */
+  struck = 0;
+  run = 99;
+  /** It arrived in one great piece, rather than being gathered into one. */
+  big = false;
   house = 0;
   paragraphs = 0;
   asking = false;
@@ -186,7 +191,8 @@ export class RagaComposer implements Composer {
     const dt = e.at - v.lastOn;
     const heading = s.place === "heading" && s.opens;
     const lands = (s.stop === "sentence" && this.ripe(v)) || s.stop === "question";
-    const lump = s.chars > 240;
+    if (e.chars > 240) v.big = true;
+    const lump = v.big;
     const news = lands || heading || lump || (s.opens && s.place !== "prose" && s.place !== "quote" && s.place !== "thinking");
 
     if (stalled) {
@@ -196,6 +202,8 @@ export class RagaComposer implements Composer {
     // A heading that arrives with the end of the last paragraph is one strum.
     if (heading && dt < 0.06) return this.sound(v, e.at);
     if (owed && dt < v.due - v.lastOn) return [];
+    // An item that has said its figure ends quietly. The next one is the news.
+    if (s.place === "list" && !s.opens && v.item > 0 && v.figure.length === 0 && s.stop === "sentence") return [];
     const want = lands ? Math.max(FLOOR, v.gap * 0.55) : news ? FLOOR : v.gap;
     if (dt >= want && !this.crowded(e.at, v)) return this.sound(v, e.at);
     if (news) v.due = Math.max(e.at, v.lastOn + Math.max(FLOOR, Math.min(want, 0.24)));
@@ -204,7 +212,7 @@ export class RagaComposer implements Composer {
 
   /** Enough has been said since the last full stop for another to mean something. */
   private ripe(v: Voice): boolean {
-    return v.since >= 3;
+    return v.since >= 3 && v.struck >= Math.min(4, 2 + v.gap * 2);
   }
 
   private crowded(at: number, v: Voice): boolean {
@@ -251,14 +259,17 @@ export class RagaComposer implements Composer {
     else {
       const first = !v.answered;
       v.answered = true;
-      if (s.chars > 240) out = this.lump(v, s, at, cause);
+      if (v.big) out = this.lump(v, s, at, cause);
       else if (s.place === "heading") out = this.heading(v, s, at, cause);
       else if (s.place === "list") out = this.list(v, s, at, cause);
       else if (s.place === "table") out = this.table(v, s, at, cause);
       else out = this.prose(v, s, at, cause);
       if (first && s.place !== "list" && s.place !== "table") out.push(...this.lid(v, at, cause));
     }
+    v.big = false;
     v.lastOn = at;
+    v.struck += 1;
+    v.run += 1;
     this.onsets.push(at);
     return out;
   }
@@ -281,7 +292,9 @@ export class RagaComposer implements Composer {
   private prose(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
     const { r } = v;
     v.item = v.row = -1;
-    if (s.opens || v.phrase.length === 0) this.open(v, s);
+    // Once a note stands for a whole clause, paragraphs go by faster than tunes do.
+    const fresh = s.opens && v.run >= Math.min(9, 1 + v.gap * 9);
+    if (fresh || v.phrase.length === 0) this.open(v, s);
     if (s.asking && !v.asking && s.sofar < 60) {
       v.asking = true;
       this.take(v, this.choose(v, this.r.rise, v.at));
@@ -312,11 +325,12 @@ export class RagaComposer implements Composer {
       follow: !lands, rest: note.rest,
     }));
     v.since = lands ? 0 : v.since + 1;
+    if (lands) v.struck = -1;
     v.canPull = !lands && v.coming.length === 0 && (this.peek(v)?.pulled === true || r() < 0.3);
 
     const quiet = this.follows(v);
-    if ((s.opens || (lands && r() < 0.55)) && at - v.lastBass > (s.opens ? 1.4 : 2.4) && !quiet) {
-      out.push(this.bass(v, at + 0.018 + r() * 0.012, cause, vel - 0.16));
+    if ((fresh || (lands && r() < 0.55)) && at - v.lastBass > (fresh ? 1.4 : Math.max(2.4, v.gap * 4)) && !quiet) {
+      out.push(this.bass(v, at + 0.018 + r() * 0.012, cause, vel - 0.2));
     }
     // Alone on a resting note, the hand falls on the side strings.
     if (lands && v.gap > 0.5 && !quiet && r() < 0.7) this.touch(v, at + 0.3 + r() * 0.06, cause, 0.2);
@@ -326,6 +340,7 @@ export class RagaComposer implements Composer {
   /** The start of a paragraph: the mukhra, or a new place to say it from. */
   private open(v: Voice, s: Stroke): void {
     v.paragraphs += 1;
+    v.run = 0;
     v.nth = 0;
     v.since = 0;
     v.asking = false;
@@ -547,7 +562,7 @@ export class RagaComposer implements Composer {
     if (v.figure.length === 0) {
       // The figure is said. Whatever is left of the item is a hand on the side strings.
       out.push(this.side(v, at, cause, 0.2));
-      this.wait(v, s, 1.6);
+      this.wait(v, s, 1.2);
       return out;
     }
     // One stroke and two pulls, the same every time but for where it stands.
@@ -598,7 +613,7 @@ export class RagaComposer implements Composer {
   }
 
   private lump(v: Voice, s: Stroke, at: number, cause: number): Gesture[] {
-    if (s.opens) this.open(v, s);
+    if (s.opens || v.phrase.length === 0) this.open(v, s);
     const p = this.landing(v).p;
     const out: Gesture[] = [
       this.note(v, at, cause, -12, 0.55, "bass", KHARAJ),
@@ -761,15 +776,17 @@ export class RagaComposer implements Composer {
 
     // One stroke can carry two or three notes when there's time for them.
     const room = how.cover ? v.gap : Math.max(v.gap, v.onset * 0.9);
-    const each = how.cover ? 0.34 : 0.19;
+    // The more room, the more of the tune is in the left hand, and the slower it moves.
+    const ease = Math.max(0, Math.min(1, (room - 0.45) / 0.75));
+    const each = how.cover ? 0.34 : 0.19 + 0.13 * ease;
     let t = how.cover ? Math.min(0.6, v.gap * 0.42) : Math.max(each, Math.min(0.4, room * 0.42));
     let from = p;
     while (how.follow && v.coming.length < 3) {
       const next = this.peek(v);
       if (!next || next.p === from || Math.abs(next.p - from) > 5 || !goes(this.r, from, next.p)) break;
-      const glide = (how.cover ? 0.2 : 0.08) + Math.abs(next.p - from) * 0.012;
+      const glide = (how.cover ? 0.2 : 0.08 + 0.09 * ease) + Math.abs(next.p - from) * 0.012;
       if (t + glide > room - 0.04) break;
-      if (!next.pulled && !how.cover && v.r() > (next.long < 1 ? 0.6 : 0.3)) break;
+      if (!next.pulled && !how.cover && v.r() > (next.long < 1 ? 0.6 : 0.3) + 0.45 * ease) break;
       const k = v.coming.length;
       hint[`to${k}`] = tune(this.r, next.p) - here;
       hint[`at${k}`] = t;
