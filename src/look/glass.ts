@@ -82,7 +82,7 @@ void main(){
  * itself. Cells that drift, and the seams between them, twice.
  */
 const WEB = `${HEAD}
-uniform float now, ratio, down;
+uniform float now, ratio, down, ripple;
 vec2 two(vec2 q){ return fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453); }
 float seam(vec2 q, float t){
   vec2 i = floor(q), f = fract(q);
@@ -98,7 +98,7 @@ float seam(vec2 q, float t){
 }
 void main(){
   // The bottom is further away than the words, so it goes by slower.
-  vec2 q = uv*vec2(ratio,1.) - vec2(0.,down*.55);
+  vec2 q = (uv*vec2(ratio,1.) - vec2(0.,down*.55))/ripple;
   float t = now*.55;
   // Bend it first, or it looks like tiles.
   q += .035*vec2(sin(q.y*9.+t*.7)+sin(q.y*17.-t), cos(q.x*8.-t*.6)+sin(q.x*15.+t*.9));
@@ -215,6 +215,8 @@ export class Glass {
   /** How far down the page we are, in CSS px, and how light it is there, 0-1. */
   down = 0;
   lit = 1;
+  /** How big the ripples are, against the height of it. Something small wants bigger ones. */
+  ripple = 1;
   private slid = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -397,7 +399,7 @@ export class Glass {
     const at = this.still ? 3 : now % 1000;
     // Small letters haven't the pixels for a sharp glint.
     const k = Math.min(1, Math.max(0, (this.size * this.dpr - 34) / 50));
-    this.run("web", this.web, { now: at, ratio, down: this.down / this.tall });
+    this.run("web", this.web, { now: at, ratio, down: this.down / this.tall, ripple: this.ripple });
     this.run("show", null, { ink: ink[0].t, glow: glow[1].t, web: this.web.t, text: this.textTex, high: high[1].t, sway: sway[0].t, px: [1 / this.wide, 1 / this.tall], now: at, size: this.size, ratio, lit: this.lit, big: k * k * (3 - 2 * k) });
   }
 }

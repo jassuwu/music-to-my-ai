@@ -13,6 +13,7 @@ export interface Surface {
   still: boolean;
   down: number;
   lit: number;
+  ripple: number;
   resize(): boolean;
   written(): void;
   slide(by: number): void;
@@ -45,6 +46,7 @@ class Paint implements Surface {
   still = true;
   down = 0;
   lit = 1;
+  ripple = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.out = canvas.getContext("2d")!;

@@ -53,6 +53,7 @@ export class Pool {
     pane.classList.toggle("plain", this.plain);
     this.glass.still = calm;
     this.glass.size = 34;
+    this.glass.ripple = 1.9;
     this.bars = new Bars(SIZES, (y) => this.glass.wide - SIZES.pad - (y < SWITCH.tall ? SWITCH.wide : 0), 400);
     pane.addEventListener("pointermove", (e) => this.stir(e));
     window.addEventListener("resize", () => this.wake());
@@ -98,6 +99,12 @@ export class Pool {
     });
     this.up = this.want();
     this.stale = true;
+    // It's over, but the water under it is still warm.
+    for (const p of this.bars.pieces) {
+      const b = p.bars[p.bars.length >> 1]!;
+      const c = this.stains.get(p)?.colours[p.bars.length >> 1];
+      if (c && b.y > this.up - 10) this.glass.light(b.x + b.w / 2, b.y - this.up + 8, times(c, 0.09), 24);
+    }
     this.paint();
   }
 
@@ -142,7 +149,7 @@ export class Pool {
     if (!bar || late > 0.4) return;
     const low = n.role === "bass";
     const soft = n.role === "inner";
-    const power = (low ? 0.6 : soft ? 0.8 : 1.9) * (0.25 + n.vel) * (0.35 + 0.65 * n.near);
+    const power = (low ? 0.4 : soft ? 0.55 : 1.15) * (0.25 + n.vel) * (0.35 + 0.65 * n.near);
     const rise = Math.max(-1, Math.min(1, (n.midi - 62) / 18));
     const lean = ((n.midi * 37) % 7) / 3 - 1;
     this.glass.light(bar.x + bar.w / 2, bar.y - this.up + bar.h / 2 + (low ? 9 : 2), times(noteLight(n.midi), power), low ? 42 : soft ? 13 : 17, [lean * 34, -rise * 70 * (0.4 + n.vel)]);
@@ -180,7 +187,7 @@ export class Pool {
       const a = this.time * (0.05 + i * 0.013) + i * 1.9;
       const x = wide * (0.5 + 0.46 * Math.sin(a + i));
       const y = tall * (0.5 + 0.5 * Math.cos(a * 1.3 + i * 2));
-      this.glass.light(x, y, times(light(0.62, 0.15, 262 + i * 24 + 14 * Math.sin(a * 0.7)), 0.05 * k), 120);
+      this.glass.light(x, y, times(light(0.62, 0.16, 236 + i * 34 + 14 * Math.sin(a * 0.7)), (i % 2 ? 0.05 : 0.075) * k), i % 2 ? 120 : 70);
     }
   }
 
@@ -230,7 +237,7 @@ export class Pool {
     if (this.time - this.poured > 0.2) this.pour(Math.min(1, (this.time - this.poured) * 0.105));
     const want = this.want();
     const before = this.up;
-    this.up = this.calm || Math.abs(want - this.up) < 0.3 ? want : this.up + (want - this.up) * (1 - Math.exp(-dt * 5));
+    this.up = this.calm || Math.abs(want - this.up) < 0.3 ? want : this.up + (want - this.up) * (1 - Math.exp(-dt * 7));
     if (this.up !== before) {
       glass.slide(this.up - before);
       this.stale = true;
