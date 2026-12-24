@@ -221,7 +221,10 @@ export class Fingers implements Composer {
     const keep: Gesture[] = [];
     for (const g of p.queue) {
       if (g.at <= at) keep.push(g);
-      else if (g.type === "note") p.neck.undo(g.hint!.string!, g.hint!.lift!);
+      else if (g.type === "note") {
+        p.neck.undo(g.hint!.string!, g.hint!.lift!);
+        if (g.hint!.chord) this.told = null;
+      }
     }
     p.queue = keep;
   }
@@ -248,6 +251,10 @@ export class Fingers implements Composer {
     return Math.max(p.recent.length, company) < 5;
   }
   private gapNow = 0.2;
+  /** The chord everyone has heard. */
+  private told: Degree | null = null;
+  /** When somebody last finished: their chord rings on after they've gone. */
+  private over = -99;
   /** The moment being played: when, and what text it answers. */
   private beat = 0;
   private why = 0;
@@ -281,7 +288,15 @@ export class Fingers implements Composer {
         if (s !== string && apart > 0 && apart < 3 && neck.pitch[string]! < 57 && neck.since[s]! > at - 4) lift |= 1 << s;
       }
     }
-    const r = this.song!.r;
+    const song = this.song!;
+    // The others are still ringing the last chord. This is how they hear it's gone.
+    if (this.told !== song.chord) {
+      this.told = song.chord;
+      let others = at - this.over < 7;
+      for (const q of this.parts.values()) others ||= q !== p;
+      if (others) more = { ...more, chord: song.harmony.tones.reduce((m, t) => m | (1 << ((t + song.pc(0) * 11) % 12)), 0) };
+    }
+    const r = song.r;
     // Bass a touch left, tune a touch right, the way it sits in a lap.
     const spread = (string - 2.5) * 0.07;
     const chair = scene.voices > 1 ? (scene.seat % 2 ? 0.42 : -0.42) * (1 - 0.5 / (1 + (scene.seat >> 1))) * 1.3 : 0;
@@ -1059,6 +1074,7 @@ export class Fingers implements Composer {
       else if (e.how === "lost") p.queue.push(this.damp(p, e, e.at, 1.4));
       else if (e.asked) this.ask(p, e, lead, roof);
       else this.home(p, e, lead, roof);
+      this.over = e.at;
     }
     if (p.queue.length) this.leaving.set(e.stream, p);
     return this.due(p, e.at);

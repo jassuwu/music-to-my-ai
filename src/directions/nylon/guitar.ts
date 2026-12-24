@@ -40,6 +40,7 @@ class Voice {
   on = false;
   seat = 0;
   string = 0;
+  midi = 0;
   data: Float32Array = new Float32Array(4);
   /** Read heads. One for a plain note; a harmonic is the string heard from two or three points at once. */
   heads = 1;
@@ -145,6 +146,20 @@ export class Guitar implements Instrument {
     const lift = h.lift ?? 0;
     const at = Math.max(this.frame, Math.round(g.at * this.rate));
     for (let i = 0; i < STRINGS; i++) if ((lift >> i) & 1 && i !== string) this.quash(s, i, 0.11, at);
+    // Someone has moved the harmony. On the other guitars, whatever would grind
+    // against the new chord comes off; the rest can ring.
+    const chord = h.chord ?? 0;
+    if (chord) {
+      const has = (midi: number): boolean => ((chord >> (((Math.round(midi) % 12) + 12) % 12)) & 1) === 1;
+      for (const o of this.seats) {
+        if (o === s) continue;
+        for (let i = 0; i < STRINGS; i++) {
+          const v = o.now[i];
+          // Low down, a whole step grinds as well.
+          if (v?.on && !has(v.midi) && (v.midi < 52 || has(v.midi + 1) || has(v.midi - 1))) this.quash(o, i, 0.3, at);
+        }
+      }
+    }
     if (h.how === HOW.hush || h.how === HOW.touch) {
       this.knock(s, g, at, h.how === HOW.touch ? 1 : 0);
       return;
@@ -219,6 +234,7 @@ export class Guitar implements Instrument {
 
     const v = this.free();
     v.on = true;
+    v.midi = g.midi;
     v.seat = this.seats.indexOf(s);
     v.string = string;
     v.data = zone.channels[0]!;
