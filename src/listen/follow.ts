@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { codexOwner, folderIn, madeAt, read, type Happening, type Tool } from "./transcripts";
@@ -35,6 +36,8 @@ interface Followed {
   at: number;
   /** Last time it grew, wall clock, ms. */
   grew: number;
+  /** Which file this is, whatever it's called. */
+  file: number;
 }
 
 /** A resumed session starts with a copy of the old one. Lines this old aren't news. */
@@ -67,6 +70,16 @@ export function running(pid: number): boolean {
   }
 }
 
+/**
+ * When did it start, ms? Process numbers get used again, and a note that's older
+ * than its process was somebody else's. Asked once a process, since it means
+ * running `ps`. NaN: it wouldn't say, so give it the benefit of the doubt.
+ */
+export function started(pid: number): number {
+  const { stdout } = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { env: { ...process.env, LC_ALL: "C", TZ: "UTC" }, encoding: "utf8", timeout: 2000 });
+  return Date.parse(`${(stdout ?? "").trim()} UTC`);
+}
+
 /** A folder transcripts turn up in. It's only read again when something was added to it. */
 interface Folder {
   readonly path: string;
@@ -84,6 +97,8 @@ export class Follow {
   private readonly folders = new Map<string, Folder>();
   /** Session files of running claude processes: when last read, and what it said. */
   private readonly running = new Map<string, { at: number; key: string; status: Status }>();
+  /** Notes whose number is something else's now, and when they were written. */
+  private readonly strangers = new Map<string, number>();
   /** Folder names, for `where`. They go no further than this process. */
   private readonly places = new Map<string, string>();
   private first = true;
@@ -95,6 +110,7 @@ export class Follow {
     /** Wall clock, ms. */
     private readonly now: () => number = Date.now,
     private readonly alive: (pid: number) => boolean = running,
+    private readonly born: (pid: number) => number = started,
   ) {
     this.folder(join(roots.claude, "projects"), "claude", 1, null);
     this.folder(join(roots.codex, "sessions"), "codex", 4, null);
@@ -139,10 +155,14 @@ export class Follow {
       if (!/^\d+\.json$/.test(name)) continue;
       // One that crashed leaves its note behind, and the note says it's waiting for you.
       if (!this.alive(parseInt(name))) continue;
-      seen.add(name);
       try {
         const at = statSync(join(dir, name)).mtimeMs;
         const was = this.running.get(name);
+        if (!was && (this.strangers.get(name) === at || this.born(parseInt(name)) > at + 2000)) {
+          this.strangers.set(name, at);
+          continue;
+        }
+        seen.add(name);
         if (was?.at === at) continue;
         const o = JSON.parse(readFileSync(join(dir, name), "utf8")) as { sessionId?: unknown; status?: unknown; waitingFor?: unknown };
         if (typeof o.sessionId !== "string") continue;
@@ -199,17 +219,19 @@ export class Follow {
   private meet(path: string, tool: Tool): void {
     let size: number;
     let grew: number;
+    let file: number;
     try {
       const s = statSync(path);
       size = s.size;
       grew = s.mtimeMs;
+      file = s.ino;
     } catch {
       return;
     }
     const parts = path.split("/");
     const name = parts[parts.length - 1]!.slice(0, -6);
     const under = parts.indexOf("subagents");
-    const f: Followed = { path, tool, key: name, parent: under > 0 ? parts[under - 1]! : "", at: size, grew };
+    const f: Followed = { path, tool, key: name, parent: under > 0 ? parts[under - 1]! : "", at: size, grew, file };
     this.known.set(path, f);
     if (tool === "codex") this.introduce(f);
     if (!f.parent) this.byKey.set(f.key, f);
@@ -234,12 +256,15 @@ export class Follow {
 
   private catchUp(f: Followed): void {
     let size: number;
+    let file: number;
     try {
-      size = statSync(f.path).size;
+      ({ size, ino: file } = statSync(f.path));
     } catch {
       return;
     }
-    if (size < f.at) f.at = size; // Rewritten. Carry on from its end.
+    // Shorter than it was. A new file under the old name is read from its top, a rewritten one from its end.
+    if (size < f.at) f.at = file === f.file ? size : 0;
+    f.file = file;
     if (size === f.at) return;
     const got = this.bytes(f.path, f.at, Math.min(GULP, size - f.at));
     if (!got) return;

@@ -109,9 +109,9 @@ Then tick all three promises: not sold, not used for anything else, not for cred
 ```
 music to my ai reads the replies on nine ai chat sites, in your browser, while they're being written. it does that to know what to play. the sites are claude.ai, chatgpt.com, gemini.google.com, chat.deepseek.com, grok.com, www.perplexity.ai, chat.mistral.ai, t3.chat and chatjimmy.ai.
 
-the words stay in the tab. what the rest of the extension gets is how long each piece was, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on.
+the words stay in the tab. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on.
 
-it keeps two things. your settings, on your computer, until you remove it. and the rhythm of the last reply, in memory, until you close the browser. it doesn't keep that one from a private window, or from a site you told it to leave alone.
+it keeps your settings on your computer, until you remove it. the rest is in memory, until you close the browser. that's the rhythm of the last reply: which site, how long each piece was and when it came, how it ended, whether you were asked something, and one of 256 numbers, so a chat sounds like itself when you come back to it. it's also how many minutes it has played, so it can get quieter, and when another tab last made a sound, so it can stay out of the way. the rhythm and the minutes are never kept from a private window, and the rhythm never from a site you told it to leave alone. a sound from a private window does count as a sound, if you've let it into those.
 
 it sends nothing. there's no server, no account and no tracking. i can't see any of it, so i can't share it or sell it.
 
@@ -122,7 +122,7 @@ it follows the chrome web store user data policy, including the limited use requ
 questions: https://github.com/jassuwu/music-to-my-ai/issues
 ```
 
-The website counts visits with Vercel's analytics. The extension doesn't. If the policy sits on that site, a line saying so would be fair, and `site/privacy.html` has one.
+The website counts visits, where they came from and presses of the download link, with Vercel's analytics. The extension doesn't. If the policy sits on that site, a line saying so would be fair, and `site/privacy.html` has one.
 
 ## distribution
 

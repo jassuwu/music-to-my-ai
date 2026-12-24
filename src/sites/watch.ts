@@ -1,5 +1,5 @@
 import type { Arrival, End } from "../core/types";
-import { CONTROL, whereIs } from "./place";
+import { CONTROL, isStop, whereIs } from "./place";
 
 /**
  * Watches one page for text arriving. Everything the sites taught us
@@ -96,8 +96,8 @@ export class Watcher {
   private lastScan = -1;
   private scanCost = 0;
   private lookCost = 0;
-  /** Replies that went away unfinished, and how much of each had been played. */
-  private unfinished: { opening: string; length: number; at: number }[] = [];
+  /** Replies that went away, and how much of each is old news. */
+  private before: { opening: string; length: number; at: number }[] = [];
   private goneAt = 0;
   private stopped = 0;
   private wrote = false;
@@ -134,7 +134,7 @@ export class Watcher {
     const click = (e: Event): void =>
       this.safely(() => {
         const b = e.target instanceof Element ? e.target.closest("button, [role=button]") : null;
-        if (b && /\bstop\b/i.test(`${b.getAttribute("aria-label")} ${b.getAttribute("data-testid")}`)) this.stopped = this.now();
+        if (b && isStop(b)) this.stopped = this.now();
       });
     // On claude, esc stops it too. That one sounds finished: knowing better would mean listening to what you type.
     const leave = (): void => this.finish("lost");
@@ -216,6 +216,8 @@ export class Watcher {
       this.proof = [];
       this.held = [];
       this.shrunk ??= { at, from: this.length };
+      // Whatever goes back into it is new.
+      for (const n of this.changedNodes) if (n.nodeType === TEXT) this.told.set(n, Math.min(this.told.get(n) ?? 0, n.textContent?.length ?? 0));
       // Markers being swallowed, or a node on its way back. If it stays short, it is short.
       if (at - this.shrunk.at > 0.3 || length < this.length * 0.2) this.length = length;
     } else if (length > this.length) {
@@ -246,14 +248,16 @@ export class Watcher {
     this.lastScan = this.now();
     this.scanCost = this.lastScan - at;
     const last = all[all.length - 1] ?? null;
-    if (this.live && !here) {
-      this.goneAt ||= at;
+    if (this.reply && !here) {
       const back = last !== null && !this.met.has(last) && this.same(last) && lengthOf(last) >= this.length * 0.8;
       if (back) {
         this.reply = last;
         this.changedNodes = new Set([last!]);
         this.goneAt = 0;
-      } else if (at - this.goneAt < GRACE) return;
+      } else if (this.live) {
+        this.goneAt ||= at;
+        if (at - this.goneAt < GRACE) return;
+      }
     }
     this.elsewhere = false;
     if (last && last !== this.reply) this.meet(last, true);
@@ -270,10 +274,11 @@ export class Watcher {
 
   private meet(reply: Element, arriving: boolean): void {
     // Something newer has begun, so this one is over, whatever its page says.
-    if (this.live && !this.reply?.isConnected && this.opening.length >= OPENING) this.unfinished = [...this.unfinished.slice(-3), { opening: this.opening, length: this.length, at: this.now() }];
+    if (this.reply && !this.reply.isConnected && this.opening) this.before = [...this.before.slice(-7), { opening: this.opening, length: this.length, at: this.now() }];
     this.finish(this.reply?.isConnected ? "done" : "lost");
     this.forget();
     this.reply = reply;
+    this.opening = (reply.textContent ?? "").slice(0, OPENING);
     const length = lengthOf(reply);
     const state = arriving ? this.page.state(reply) : "done";
     const first = !this.met.has(reply) && length < (state === "writing" && this.page.sure ? FRESH_SURE : FRESH);
@@ -282,12 +287,12 @@ export class Watcher {
     if (state !== "done") this.on.soon?.();
   }
 
-  /** How much of this one has been heard already: some, if a page that only keeps what's on screen has brought it back. */
+  /** How much of this one has been heard already: some, if it was here a while ago and the page has brought it back. */
   private played(reply: Element, length: number): number {
     const text = reply.textContent ?? "";
-    const was = this.unfinished.find((a) => this.now() - a.at < ABSENT && text.startsWith(a.opening));
+    const was = this.before.findLast((a) => this.now() - a.at < ABSENT && text.startsWith(a.opening));
     if (!was) return 0;
-    this.unfinished = this.unfinished.filter((a) => a !== was);
+    this.before = this.before.filter((a) => a !== was);
     return Math.min(length, was.length);
   }
 

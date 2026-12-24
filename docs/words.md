@@ -78,7 +78,7 @@ The whole page. It's also in `docs/store.md`, with everything the store's form a
 - on and off: ⌥⇧M · on and off: no shortcut yet
 - when you rest on them: the last one, as a wav file · change the shortcut
 - claude.ai is talking. (or thinking, making a list, quoting, drawing a table, writing code, using a tool) · claude.ai, chatgpt.com, all at once.
-- claude.ai is talking. you're looking at it, so i'm not playing. (or at me)
+- claude.ai is talking. you're looking at it, so i'm not playing.
 - waiting for claude.ai to say something.
 - after any of those, if it's turned all the way down: the volume's at nothing.
 - off. nothing is being read.

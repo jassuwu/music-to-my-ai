@@ -1,5 +1,5 @@
 import type { Begin, ReplyEvent, Scene } from "../core/types";
-import { freeAt, noise, QUIET, type Noise } from "./manners";
+import { left, noise, QUIET, type Noise } from "./manners";
 
 /**
  * Front of house. Decides who is heard, from how far away, how loud, and when
@@ -115,7 +115,12 @@ export class House {
 
   /** True while something other than the reply has the floor. */
   quiet(now: number): boolean {
-    return !this.wishes.over && now < freeAt(this.others);
+    return !this.wishes.over && this.left(now) > 0;
+  }
+
+  /** Seconds until the floor is free, if nobody else makes a sound. */
+  left(now: number): number {
+    return left(this.others, now);
   }
 
   /** The stage reports how long it has just been sounding. */
@@ -258,6 +263,6 @@ export class House {
   private rest(now: number): void {
     if (now - this.lastSound > REST) this.today = 0;
     this.lately *= Math.exp(-Math.max(0, now - this.counted) / LATELY);
-    this.counted = Math.max(this.counted, now);
+    this.counted = now;
   }
 }

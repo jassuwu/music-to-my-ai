@@ -68,7 +68,9 @@ export type FromTab =
 /** player → content. A hidden tab's own timers can be a minute late. This isn't. */
 export type ToTab = { t: "nudge" };
 
-/** player → popup, down the port named "popup". */
+/** popup → player, down the port named "popup": the tab it's open over. */
+export type FromPopup = { t: "over"; tab: number | undefined };
+/** player → popup, down the same one. */
 export type ToPopup =
   /** Everything there is to draw right now: a reply under way, or the last one. */
   | { t: "sofar"; events: readonly ReplyEvent[] }

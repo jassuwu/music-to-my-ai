@@ -1,12 +1,12 @@
 import type { Page, State } from "./watch";
 import type { Site } from "./index";
-import { CONTROL } from "./place";
+import { CONTROL, isStop } from "./place";
 
 const all = (sel: string): Element[] => [...document.querySelectorAll(sel)];
 
 /** The button that stops it. While it's there, it's writing. */
 const STOP = '[data-testid="stop-button"], button[aria-label*="stop" i], [role="button"][aria-label*="stop" i]';
-const busy = (): boolean => document.querySelector(STOP) !== null;
+const busy = (): boolean => all(STOP).some(isStop);
 const stoppable = (): State => (busy() ? "writing" : "unknown");
 
 /** claude.ai says so itself: `data-is-streaming` flips to "false" once, at the true end. */

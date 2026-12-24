@@ -38,6 +38,7 @@ if (import.meta.main) {
   await cp("src/popup/popup.html", `${OUT}/popup.html`);
   await cp("src/popup/popup.css", `${OUT}/popup.css`);
   await cp("assets/icons", `${OUT}/icons`, { recursive: true, filter: (f) => !f.endsWith(".svg") });
+  await cp("LICENSE", `${OUT}/LICENSE`);
   await copyPacks(CHOICES, OUT);
   console.log(`built ${OUT}/  (chrome://extensions, developer mode, load unpacked, pick ${OUT})`);
 }

@@ -158,9 +158,9 @@ describe("a day in chrome", () => {
     const { from, events } = w.kept()!;
     expect(from).toBe("claude");
     expect(events[0].type).toBe("begin");
-    // All of it, both sides of the gap, with the gap in it.
+    // All of it, both sides of the gap. The gap was the model's, so it isn't kept.
     expect(events.reduce((n, e) => n + (e.chars ?? 0), 0)).toBe(SECRET.length * 2);
-    expect(events.at(-1).at).toBeGreaterThan(60);
+    expect(events.at(-1).at).toBeLessThan(10);
   });
 
   test("the line to the player goes dead mid-reply: it's picked up again, and remembered as one reply", async () => {

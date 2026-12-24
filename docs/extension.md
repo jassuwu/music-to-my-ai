@@ -53,7 +53,9 @@ Again with `bun bench/latency.ts` and `bun bench/cost.ts`. `bun bench/stills.ts`
 
 ## when it gets out of the way
 
-Another tab makes sound and it stops. A ping, and it's back four seconds later. More than five seconds of sound lately and it waits a minute and a half, because a call's tab is silent while you're the one talking. If it comes back too early it waits twice as long next time, up to ten minutes. `src/stage/manners.ts`.
+Another tab makes sound and it stops. A ping, and it's back four seconds later, however many of them there are. Anything longer than a ping might be a call, and a call's tab is silent while you're the one talking, so it waits: a minute after a "hello", a minute and a half after more than that. If it comes back in the middle of a conversation it waits twice as long next time, up to ten minutes. `src/stage/manners.ts`.
+
+A tab you're not looking at plays from the next room. Opening the popup takes the keyboard from the page, but the page under it still counts as the one you're looking at, so nothing moves.
 
 It can't hear a call in a desktop app. That's what the shortcut's for.
 

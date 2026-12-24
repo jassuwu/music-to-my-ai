@@ -2,7 +2,7 @@ import type { Pack, Place, ReplyEvent, Stroke } from "../core/types";
 import { CHOICES, direction } from "../directions";
 import { change, onSettings, settings } from "../extension/settings";
 import { soundOf } from "../extension/sound";
-import { send, WHERE, type Kept, type Settings, type ToPopup } from "../extension/wire";
+import { isFor, send, WHERE, type FromPopup, type Kept, type Settings, type ToPopup } from "../extension/wire";
 import { noteLight, shown } from "../look/colour";
 import { Pool } from "../look/pool";
 import { SITES } from "../sites";
@@ -90,7 +90,7 @@ function state(): string {
   if (playing.length > 0) {
     const what = playing.length > 1 ? `${playing.map((p) => p.from).join(", ")}, all at once.` : `${playing[0]!.from} is ${DOING[playing[0]!.place]}.`;
     // The player has the last word on who's looking at what, so go by what comes of it.
-    if (now.away && textAt - noteAt > 2500) return `${what} you're looking at ${playing.every((p) => p.from === here) ? "it" : "me"}, so i'm not playing.`;
+    if (now.away && textAt - noteAt > 2500) return `${what} you're looking at it, so i'm not playing.`;
     return what + nothing;
   }
   if (here && now.skip.includes(here)) return `not playing ${here}. you said.`;
@@ -143,7 +143,14 @@ async function reach(): Promise<void> {
   if (port || !now.on || !able) return;
   if (!(await send<boolean>({ to: "background", t: "wake" }))) return;
   if (port) return;
-  port = chrome.runtime.connect({ name: "popup" });
+  join();
+}
+
+function join(): void {
+  if (port) return;
+  const p = (port = chrome.runtime.connect({ name: "popup" }));
+  // So it knows that this page is still the one you're looking at.
+  void tab.then((t) => port === p && p.postMessage({ t: "over", tab: t?.id } satisfies FromPopup)).catch(() => {});
   port.onMessage.addListener(told);
   port.onDisconnect.addListener(() => {
     port = null;
@@ -193,10 +200,12 @@ async function save(): Promise<void> {
   setTimeout(() => (saveButton.textContent = "save it"), 1800);
 }
 
+/** The tab this is open over. */
+const tab = chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => t);
 /** Where are we, and is it one of ours? A busy page takes a moment to say. */
 async function where(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  here = (tab?.id !== undefined && (await chrome.tabs.sendMessage(tab.id, WHERE).catch(() => null))) || null;
+  const id = (await tab)?.id;
+  here = (id !== undefined && (await chrome.tabs.sendMessage(id, WHERE).catch(() => null))) || null;
 }
 
 /** Chrome gives a shortcut only if nobody else has it. Then it's theirs to pick. */
@@ -256,6 +265,10 @@ async function main(): Promise<void> {
   over.addEventListener("change", () => set({ over: over.checked }));
   skip.addEventListener("change", () => {
     if (here) set({ skip: skip.checked ? [...now.skip, here] : now.skip.filter((s) => s !== here) });
+  });
+  // Chrome closes the player when it's been quiet for a while, and the next reply opens it again. It says hello to the background, and that's heard in here too.
+  chrome.runtime.onMessage.addListener((m: unknown) => {
+    if (isFor("background", m) && m.t === "hello") join();
   });
   againButton.addEventListener("click", () =>
     void (live?.again ? send({ to: "player", t: "hush" }) : again(soundOf(now))),

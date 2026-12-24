@@ -3,7 +3,15 @@ import type { Place } from "../core/types";
 /** Never the reply: buttons, menus, anything you type into, the page's furniture. */
 export const CONTROL =
   'button, [role="button"], [role="menu"], [role="toolbar"], [role="tooltip"], [role="status"], [data-testid*="action"],' +
-  'textarea, input, select, [contenteditable="true"], [role="textbox"], nav, aside, header, footer, style, script, svg, .sr-only';
+  'textarea, input, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], nav, aside, header, footer, style, script, svg, .sr-only';
+
+/** Stop. Not the menu of a chat called "how to stop snoring", and not the button that stops it reading aloud. */
+export function isStop(b: Element): boolean {
+  if (b.closest("nav, aside")) return false;
+  if (b.getAttribute("data-testid") === "stop-button") return true;
+  const says = b.getAttribute("aria-label") ?? "";
+  return /^\s*stop\b/i.test(says) && !/\b(record|dictat|read|speak|listen|play|voice|audio|shar)/i.test(says);
+}
 
 const THINKING =
   '[data-testid*="thinking" i], [class*="thinking" i], [class*="reasoning" i], [class*="thought" i], [data-thinking], model-thoughts';
