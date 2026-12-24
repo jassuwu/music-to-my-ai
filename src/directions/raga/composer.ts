@@ -28,6 +28,8 @@ export const CHIKARI_HIGH = 5;
 export const TARAF = 10;
 
 const FLOOR = 0.16;
+/** The most a note can wait for its place in the line. */
+const LATEST = 0.11;
 /** No breath of text can put more than this many onsets in one second. */
 const CROWD = 5;
 
@@ -206,7 +208,8 @@ export class RagaComposer implements Composer {
     if (s.place === "list" && !s.opens && v.item > 0 && v.figure.length === 0 && s.stop === "sentence") return [];
     const want = lands ? Math.max(FLOOR, v.gap * 0.55) : news ? FLOOR : v.gap;
     if (dt >= want && !this.crowded(e.at, v)) return this.sound(v, e.at);
-    if (news) v.due = Math.max(e.at, v.lastOn + Math.max(FLOOR, Math.min(want, 0.24)));
+    // Room if there is any, but never so much that the note has come loose from its text.
+    if (news) v.due = Math.max(e.at, Math.min(e.at + LATEST, v.lastOn + Math.max(FLOOR, Math.min(want, 0.24))));
     return this.pull(v, e.at);
   }
 

@@ -50,7 +50,7 @@ export interface Voicing {
 }
 
 export const VOICING: Voicing = {
-  loud: 10, range: 24, glow: 0.003, shake: 0.0035, halo: 0.9, top: 6200, wetNear: 0.16, wetFar: 0.42, far: 10, tick: 0.02,
+  loud: 10, range: 24, glow: 0.003, shake: 0.0035, halo: 0.9, top: 6200, wetNear: 0.16, wetFar: 0.42, far: 9, tick: 0.02,
   plain: 0.1, spot: 0.18, blunt: 1100, sharp: 2600,
 };
 
