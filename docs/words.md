@@ -49,7 +49,7 @@ The long ones on /choose are in `lab/replies/`, made up too.
 
 ## the clip and the picture, `site/replies/clip.md` and `promo.md`
 
-- what am i listening to? / me, talking. every word or so plays a note. / `while (typing) { keep(it, dry); }` / and when i'm done, you can tell.
+- what am i listening to? / me, talking. every word or so plays a note. / `while (typing) play(this);` / when i'm done, you can tell.
 - what's that sound? / your ai, talking.
 
 ## the sounds, `src/directions/*/index.ts`

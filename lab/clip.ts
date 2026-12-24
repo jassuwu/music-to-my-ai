@@ -73,11 +73,12 @@ try {
   await ask("Page.navigate", { url: `${o.at}/?clip` });
   for (let i = 0; i < 100 && !(await run("!!window.show")); i++) await Bun.sleep(50);
   await run(`(() => {
-    document.querySelector(".desk").style.display = "none";
+    // Nothing in a film can be pressed.
+    for (const what of [".desk", ".top a"]) document.querySelector(what).style.display = "none";
     ${o.still ? 'document.querySelector(".top p").style.display = "none";' : ""}
     show.stop();
     show.sharp = null;
-    show.room = () => [${Math.round((h / scale) * 0.2)}, ${Math.round((w / scale) * 0.09)}, ${Math.round((h / scale) * 0.1)}];
+    show.room = () => [${Math.round((h / scale) * (o.still ? 0.2 : 0.18))}, ${Math.round((w / scale) * 0.08)}, ${Math.round((h / scale) * 0.06)}];
     show.onNote = () => {};
     for (let i = 0; i < 90; i++) step(16.667);
   })()`);
@@ -98,14 +99,14 @@ try {
     console.log(out);
   } else {
     const d = direction(o.sound!);
-    const { l, r } = render(d.build(48000, await loadPacks(d.packs), 1), gestures, { rate: 48000, from: 0, seconds, volume: 2.2 });
+    const { l, r } = render(d.build(48000, await loadPacks(d.packs), 1), gestures, { rate: 48000, from: 0, seconds, volume: 3.6 });
     const fade = Math.round(0.8 * 48000);
     for (let i = 0; i < fade; i++) for (const c of [l, r]) c[c.length - 1 - i]! *= i / fade;
     await Bun.write(`${dir}/sound.wav`, wav(l, r, 48000));
 
     const enc = Bun.spawn(
       ["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-", "-i", `${dir}/sound.wav`, "-vf", `scale=${w}:${h}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p`,
-        "-c:v", "libx264", "-threads", "4", "-preset", "medium", "-crf", "17", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out],
+        "-c:v", "libx264", "-threads", "4", "-preset", "medium", "-crf", "19", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out],
       { stdin: "pipe", stdout: "inherit", stderr: "inherit" },
     );
     for (let f = 0; f < seconds * fps; f++) {
