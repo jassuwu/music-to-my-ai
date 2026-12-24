@@ -138,6 +138,8 @@ export interface Frame {
   readonly low: number;
   readonly high: number;
   readonly count: number;
+  /** What the tune sings next, so no finger is down a half step under it. */
+  readonly ahead?: readonly number[];
 }
 
 /**
@@ -165,14 +167,15 @@ export function voice(key: Key, chord: Chord, from: readonly number[], f: Frame)
       const gap = ((f.tune - p) % 12 + 12) % 12;
       if (gap === 1) v += 14;
       if (gap === 11) v += f.tune - p < 12 ? 6 : 2;
+      if (f.ahead) for (const q of f.ahead) if (((q - p) % 12 + 12) % 12 === 1) v += 7;
       for (let j = 0; j < i; j++) if (hand[j]!.deg === deg) v += deg === chord.want[0] ? 9 : 5;
       if (i === 0) {
         if (f.bass < 48 && p - f.bass < 7) v += 7;
         continue;
       }
       const apart = p - hand[i - 1]!.p;
-      // A half step is a colour above middle C and a growl an octave under it.
-      if (apart === 1) v += p < 58 ? 30 : 8;
+      // A half step is a colour above middle C, thick round it, and a growl under it.
+      if (apart === 1) v += p < 58 ? 30 : p < 61 ? 26 : 12;
       else if (apart < 3 && p < 60) v += p < 55 ? 16 : 6;
       else if (apart > 8) v += (apart - 8) * 1.5;
     }
@@ -219,26 +222,3 @@ export function ground(key: Key, chord: Chord, last: number, low = 33, high = 49
   }
   return best;
 }
-
-/**
- * Every four-note idea worth remembering: starts with a small move, has exactly
- * one leap, comes back from the leap by step, and doesn't end where it began.
- * As steps from its first note.
- */
-export const IDEAS: readonly (readonly number[])[] = (() => {
-  const out: number[][] = [];
-  const moves = [-3, -2, -1, 1, 2, 3, 4];
-  for (const a of moves) for (const b of moves) for (const d of moves) {
-    const leaps = [a, b, d].filter((m) => Math.abs(m) >= 3);
-    const steps = [a, b, d].filter((m) => Math.abs(m) === 1);
-    if (leaps.length !== 1 || steps.length < 1) continue;
-    if (Math.abs(b) >= 3 && Math.sign(d) === Math.sign(b)) continue;
-    if (Math.abs(a) >= 3 && (Math.sign(b) === Math.sign(a) || Math.abs(b) > 2)) continue;
-    if (Math.abs(d) >= 3) continue;
-    const line = [0, a, a + b, a + b + d];
-    if (line[3] === 0 || new Set(line).size < 4) continue;
-    if (Math.max(...line) - Math.min(...line) > 5) continue;
-    out.push(line);
-  }
-  return out;
-})();

@@ -31,6 +31,8 @@ export const SHAPE = {
   halo: 0.0022,
 };
 
+/** dB on a thinking note: level, not brightness. It belongs about 10 dB under prose. At 15 it sounds stuck. */
+const LID = -2.8;
 const VOICES = 40;
 const SEATS = 4;
 const BLOCK = 512;
@@ -258,7 +260,10 @@ export class Guitar implements Instrument {
     // Touching a string to ring it throws most of the pluck away. Give it back.
     if (bell) level += h.node === 12 ? 6 : h.node === 7 ? 11 : 13;
     let open = SHAPE.dark * Math.pow(SHAPE.bright / SHAPE.dark, vel);
-    if (h.cover) open = 620 + 500 * vel;
+    if (h.cover) {
+      open = 620 + 500 * vel;
+      level += LID;
+    }
     if (legato) open *= 0.7;
     open *= SHAPE.shut + (1 - SHAPE.shut) * near;
     v.a = v.aEnd = pole(open, rate);

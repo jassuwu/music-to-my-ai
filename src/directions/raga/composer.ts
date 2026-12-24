@@ -83,6 +83,8 @@ class Voice {
   twice = false;
   ended = false;
   endedAt = Infinity;
+  /** It ended on Sa. */
+  home = false;
 
   item = -1;
   figure: number[] = [];
@@ -327,7 +329,7 @@ export class RagaComposer implements Composer {
     }
 
     const lands = s.stop === "sentence" && this.ripe(v);
-    let note = lands ? this.landing(v) : this.step(v, s);
+    const note = this.aside(v, lands ? this.landing(v) : this.step(v, s));
     if (lands) v.asking = false;
     // A phrase leans into its top and its resting notes, and passes lightly over the rest.
     const along = v.phrase.length > 1 ? Math.min(1, v.next / v.phrase.length) : 1;
@@ -530,6 +532,29 @@ export class RagaComposer implements Composer {
       }
     }
     return best;
+  }
+
+  /** Would this be a half step from what another player is holding? */
+  private rubs(v: Voice, p: number): boolean {
+    for (const o of this.voices.values()) {
+      if (o === v || o.ended || this.now - o.lastOn > 2.5) continue;
+      const d = Math.abs(p + v.shift - o.at - o.shift);
+      if (d === 1 || d === 11 || d === 13) return true;
+    }
+    return false;
+  }
+
+  /** Someone else has the note next door: the next one of the phrase, then, or the nearest that can rest. */
+  private aside(v: Voice, n: Swara): Swara {
+    if (!this.rubs(v, n.p)) return n;
+    for (let i = v.next; i < Math.min(v.phrase.length, v.next + 3); i++) {
+      const on = v.phrase[i]!;
+      if (this.rubs(v, on.p) || !goes(this.r, v.at, on.p)) continue;
+      v.next = i + 1;
+      return on;
+    }
+    const p = this.nearest(v, this.r.rests, v.at);
+    return this.rubs(v, p) ? n : { p, long: 1.7, rest: true, shake: false, pulled: false, kan: NaN };
   }
 
   /** A note to touch on the way, when the raga won't go straight there. */
@@ -753,6 +778,7 @@ export class RagaComposer implements Composer {
 
   private home(v: Voice, at: number): Gesture[] {
     const { r } = v;
+    v.home = true;
     const weights = this.r.home.map((p) => {
       const d = Math.abs(p[0]!.p - v.at);
       return (goes(this.r, v.at, p[0]!.p) ? 1 : 0.3) / (1 + (d / 3) ** 4) * (d === 0 ? 0.5 : 1) * (p === this.cadence ? 0.25 : 1);
@@ -775,16 +801,22 @@ export class RagaComposer implements Composer {
     return out;
   }
 
-  /** Reaches for Sa, and doesn't. */
+  /** Touches Sa, to the note under it, and stays there. */
   private doorstep(v: Voice, at: number): Gesture[] {
-    const door = this.nearest(v, [this.r.door], v.at);
+    // If the one next to it has just come home, its Sa is still ringing, and the note under Sa would
+    // grind on it. This one waits on a note further off.
+    const met = [...this.voices.values()].some((o) => o !== v && o.home && at - o.endedAt < 2.5);
+    const door = this.nearest(v, met ? this.r.rests.filter((p) => p > 1 && p < 11) : [this.r.door], v.at);
+    const over = met ? this.neighbour(door, 1) : door + 12 - mod12(door);
     const below = this.neighbour(door, -1);
     const from = goes(this.r, below, door) ? below : NaN;
     v.at = door;
+    // All the way up and all the way back: a slide that stops between two notes is only out of tune.
     return [
       this.note(v, at, at, door, 0.42, "lead", BAJ, {
         ...(from === from ? { from: tune(this.r, from) - tune(this.r, door), grace: 0.1, glide: 0.16 } : {}),
-        to0: (tune(this.r, door + 12 - mod12(door)) - tune(this.r, door)) * 0.62, at0: 0.42, for0: 0.55,
+        to0: tune(this.r, over) - tune(this.r, door), at0: 0.42, for0: 0.18,
+        to1: 0, at1: 0.76, for1: 0.26,
       }),
       this.note(v, at + 0.3, at, this.r.open, 0.24, "inner", OPEN),
     ];
@@ -825,7 +857,7 @@ export class RagaComposer implements Composer {
     let from = p;
     while (how.follow && v.coming.length < 3) {
       const next = this.peek(v);
-      if (!next || next.p === from || Math.abs(next.p - from) > 5 || !goes(this.r, from, next.p)) break;
+      if (!next || next.p === from || Math.abs(next.p - from) > 5 || !goes(this.r, from, next.p) || this.rubs(v, next.p)) break;
       // A note that swings is struck, so there's something to swing.
       if (next.shake && this.r.shakes.has(mod12(next.p))) break;
       const glide = (how.cover ? 0.2 : 0.08 + 0.09 * ease) + Math.abs(next.p - from) * 0.012;
@@ -847,7 +879,7 @@ export class RagaComposer implements Composer {
       const last = v.coming.length > 0 ? v.phrase[v.next - 1]! : how;
       const i = v.phrase.findIndex((n, k) => k >= back && k < back + 3 && n.rest);
       const to = i >= 0 ? v.phrase[i]!.p : NaN;
-      if (!last.rest && to === to && to !== from && Math.abs(to - from) <= 4 && goes(this.r, from, to)) {
+      if (!last.rest && to === to && to !== from && Math.abs(to - from) <= 4 && goes(this.r, from, to) && !this.rubs(v, to)) {
         const k = v.coming.length;
         const glide = (how.cover ? 0.24 : 0.12) + Math.abs(to - from) * 0.014;
         t = Math.max(t, how.cover ? 0.5 : 0.4);
@@ -859,9 +891,13 @@ export class RagaComposer implements Composer {
       }
     }
     if (how.lean) {
-      hint.to0 = 0.38;
-      hint.at0 = 0.3;
-      hint.for0 = 0.6;
+      // Asking: a long slide up from the note below, onto this one, and there it stays.
+      const below = this.neighbour(p, -1);
+      if (below !== p) {
+        hint.from = tune(this.r, below) - here;
+        hint.grace = 0.09;
+        hint.glide = 0.26;
+      }
     }
     const sh = how.shake ? this.r.shakes.get(mod12(p)) : undefined;
     if (sh) {
@@ -881,7 +917,7 @@ export class RagaComposer implements Composer {
     if (!v.canPull || v.due < Infinity || !next || v.coming.length > 0 || s.place !== "prose" || s.opens) return [];
     if (dt < Math.max(0.12, v.gap * 0.4) || this.crowded(at, v)) return [];
     const far = Math.abs(next.p - v.at);
-    if (far === 0 || far > 5 || !goes(this.r, v.at, next.p)) return [];
+    if (far === 0 || far > 5 || !goes(this.r, v.at, next.p) || this.rubs(v, next.p)) return [];
     v.canPull = false;
     v.held = null;
     v.next += 1;
