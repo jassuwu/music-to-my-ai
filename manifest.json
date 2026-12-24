@@ -6,6 +6,9 @@
   "homepage_url": "https://music-to-my-ai.jass.gg",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "offscreen"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+  },
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "action": {
     "default_popup": "popup.html",
@@ -15,7 +18,7 @@
   "background": { "service_worker": "background.js" },
   "commands": {
     "toggle": {
-      "suggested_key": { "default": "Ctrl+Shift+M", "mac": "Command+Shift+M" },
+      "suggested_key": { "default": "Alt+Shift+M" },
       "description": "turn the music on or off"
     }
   }

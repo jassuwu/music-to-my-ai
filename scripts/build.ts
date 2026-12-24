@@ -22,7 +22,7 @@ export async function bundle(entrypoints: string[], outdir: string, minify = fal
 /** manifest.json has everything except the list of sites, which lives in src/sites. */
 export async function manifest(): Promise<Record<string, unknown>> {
   const m = await Bun.file("manifest.json").json();
-  const matches = SITES.flatMap((s) => [`https://${s.host}/*`, ...(s.host.split(".").length === 2 ? [`https://*.${s.host}/*`] : [])]);
+  const matches = SITES.map((s) => `https://${s.host}/*`);
   return { ...m, content_scripts: [{ matches, js: ["content.js"], run_at: "document_idle" }] };
 }
 
