@@ -130,7 +130,8 @@ class Player {
 export class RagaInstrument implements Instrument {
   private readonly players: Player[] = [];
   private readonly taraf: PluckedString[] = [];
-  private readonly tarafPan = new Float64Array(SYMPATHETIC);
+  private readonly tarafL = new Float64Array(SYMPATHETIC);
+  private readonly tarafR = new Float64Array(SYMPATHETIC);
   private readonly tarafAt = new Float64Array(SYMPATHETIC).fill(60);
   private readonly tarafAwake = new Uint8Array(SYMPATHETIC);
   private readonly queue: (Note | null)[] = new Array<Note | null>(QUEUE).fill(null);
@@ -149,6 +150,8 @@ export class RagaInstrument implements Instrument {
   private readonly br = new Float32Array(STEP);
   private readonly wl = new Float32Array(STEP);
   private readonly wr = new Float32Array(STEP);
+  private readonly tl = new Float32Array(STEP);
+  private readonly tr = new Float32Array(STEP);
   /** Rendered but not asked for yet, when a block isn't a multiple of STEP. */
   private readonly outL = new Float32Array(STEP);
   private readonly outR = new Float32Array(STEP);
@@ -168,7 +171,9 @@ export class RagaInstrument implements Instrument {
       s.shape(v.glow * 0.6);
       this.taraf.push(s);
       // Laid out across the neck, low on one side and high on the other, never far.
-      this.tarafPan[i] = 0.42 * ((i % 2 ? 1 : -1) * (0.35 + (0.65 * i) / SYMPATHETIC));
+      const th = (0.42 * (i % 2 ? 1 : -1) * (0.35 + (0.65 * i) / SYMPATHETIC) + 1) * (Math.PI / 4);
+      this.tarafL[i] = Math.cos(th) * v.halo;
+      this.tarafR[i] = Math.sin(th) * v.halo;
     }
     this.bodyL = new Body(rate, 0, v.plain, v.top);
     this.bodyR = new Body(rate, 1, v.plain, v.top);
@@ -375,7 +380,7 @@ export class RagaInstrument implements Instrument {
   }
 
   private block(): void {
-    const { rate, v, drive, one, bl, br, wl, wr, outL, outR } = this;
+    const { rate, v, drive, one, bl, br, wl, wr, tl, tr, outL, outR } = this;
     const end = this.frame + STEP;
     if (this.waiting > 0) {
       for (let q = 0; q < QUEUE; q++) {
@@ -464,6 +469,8 @@ export class RagaInstrument implements Instrument {
     }
 
     if (this.raga >= 0) {
+      tl.fill(0);
+      tr.fill(0);
       let shaking = 0;
       for (let s = 0; s < STEP; s++) shaking = Math.max(shaking, Math.abs(drive[s]!));
       for (let i = 0; i < SYMPATHETIC; i++) {
@@ -476,16 +483,21 @@ export class RagaInstrument implements Instrument {
           t.still();
           this.tarafAwake[i] = 0;
         }
-        const th = (this.tarafPan[i]! + 1) * (Math.PI / 4);
-        const gl = Math.cos(th) * v.halo;
-        const gr = Math.sin(th) * v.halo;
+        const gl = this.tarafL[i]!;
+        const gr = this.tarafR[i]!;
         for (let s = 0; s < STEP; s++) {
           const x = one[s]!;
-          bl[s] = bl[s]! + x * gl;
-          br[s] = br[s]! + x * gr;
-          wl[s] = wl[s]! + x * gl * 0.35;
-          wr[s] = wr[s]! + x * gr * 0.35;
+          tl[s] = tl[s]! + x * gl;
+          tr[s] = tr[s]! + x * gr;
         }
+      }
+      for (let s = 0; s < STEP; s++) {
+        const x = tl[s]!;
+        const y = tr[s]!;
+        bl[s] = bl[s]! + x;
+        br[s] = br[s]! + y;
+        wl[s] = wl[s]! + x * 0.35;
+        wr[s] = wr[s]! + y * 0.35;
       }
     }
 

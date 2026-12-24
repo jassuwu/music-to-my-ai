@@ -214,10 +214,19 @@ export class PluckedString {
     const ga = g * a;
     const gb = g * (1 - 2 * a);
     const shaken = drive !== null;
+    // This sample's four neighbours are last sample's, moved along by one.
+    let i = at - whole;
+    let y1 = line[(i - 1) & mask]!;
+    let y2 = line[(i - 2) & mask]!;
+    let y3 = line[(i - 3) & mask]!;
     let peak = 0;
     for (let s = 0; s < n; s++) {
-      const i = at - whole;
-      let u = c0 * line[i & mask]! + c1 * line[(i - 1) & mask]! + c2 * line[(i - 2) & mask]! + c3 * line[(i - 3) & mask]!;
+      const y0 = line[i & mask]!;
+      i++;
+      let u = c0 * y0 + c1 * y1 + c2 * y2 + c3 * y3;
+      y3 = y2;
+      y2 = y1;
+      y1 = y0;
       if (shaken) u += drive[s]! * coupling;
       let q = -u2;
       const q1 = h1 - (u1 < u3 ? u1 : u3);
