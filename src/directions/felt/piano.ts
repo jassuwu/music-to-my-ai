@@ -16,11 +16,14 @@ import { clamp, db, fall, flush, pole } from "../../dsp/util";
  */
 export const VOICING = {
   /** dBFS over the first 400 ms at vel 1, and how far below vel 0 is. */
-  loud: -20.5,
+  loud: -18.2,
   range: 25,
   /** Tone at vel 0 and vel 1, Hz, around middle C. */
-  dark: 620,
+  dark: 720,
   bright: 3300,
+  /** Key and hammer: level under a note at vel 1, and how far below that at vel 0. */
+  knock: -26,
+  knocks: 12,
   /** Sympathetic strings, against what excites them. */
   halo: 6.2e-6,
   /** Sent to the room when close and when next door. */
@@ -31,7 +34,7 @@ export const VOICING = {
 };
 
 const VOICES = 56;
-const STRINGS = 40;
+const STRINGS = 32;
 const BLOCK = 256;
 
 class Voice {
@@ -97,6 +100,8 @@ export class Piano implements Instrument {
   private readonly voices: Voice[] = [];
   private readonly strings: String_[] = [];
   private readonly notes: Zone[];
+  private readonly woods: Zone[];
+  private wood = 0;
   private readonly rate: number;
   private readonly room: Room;
   private readonly recent = new Float64Array(128).fill(-1e9);
@@ -126,6 +131,7 @@ export class Piano implements Instrument {
   ) {
     this.rate = full / 2;
     this.notes = pack.zones.filter((z) => z.kind === "note");
+    this.woods = pack.zones.filter((z) => z.kind === "noise");
     for (let i = 0; i < VOICES; i++) this.voices.push(new Voice());
     for (let i = 0; i < STRINGS; i++) this.strings.push(new String_());
     this.room = new Room(this.rate, { tail: 1.7, high: 0.32, low: 0.9, size: 0.95, gap: 0.011, cut: 170 });
@@ -136,7 +142,9 @@ export class Piano implements Instrument {
     const at = Math.max(this.frame, Math.round(g.at * this.rate));
     if (g.type === "damp") {
       // Under a third of a second is a hand; longer is the pedal easing up.
-      this.lift(g.stream, at, g.over * (g.over < 0.3 ? 2.2 : 1.7), 0, 0);
+      const hand = g.over < 0.3;
+      if (hand && this.sounding > 0) this.knock(at, 48, this.shape.loud - 27, 0, 0.3);
+      this.lift(g.stream, at, g.over * (hand ? 2.2 : 1.7), 0, 0);
       return;
     }
     const lift = g.hint?.lift;
@@ -150,7 +158,7 @@ export class Piano implements Instrument {
    */
   private lift(stream: string | null, at: number, seconds: number, keep: number, rest: number): void {
     for (const v of this.voices) {
-      if (!v.on || v.start >= at || (stream !== null && v.stream !== stream)) continue;
+      if (!v.on || v.midi < 0 || v.start >= at || (stream !== null && v.stream !== stream)) continue;
       const pc = Math.round(v.midi) % 12;
       // The old bass always goes: two of them at once is mud.
       if (v.midi >= 50 && (keep >> pc) & 1) continue;
@@ -202,7 +210,7 @@ export class Piano implements Instrument {
     v.env = 1;
     v.dry = dry;
     // Ears want a little more from the bottom and a little less from the top.
-    const even = g.midi < 48 ? (48 - g.midi) * 0.12 : g.midi > 72 ? (72 - g.midi) * 0.1 : 0;
+    const even = g.midi < 48 ? (48 - g.midi) * 0.12 : g.midi > 72 ? (72 - g.midi) * 0.2 : 0;
     const gain = db(shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 3 * veil + even - zone.level);
     const p = (clamp(g.pan, -0.6, 0.6) + 1) * (Math.PI / 4);
     v.gl = gain * Math.cos(p) * Math.SQRT2;
@@ -216,12 +224,43 @@ export class Piano implements Instrument {
     v.l1 = v.l2 = v.r1 = v.r2 = 0;
     this.recent[Math.round(g.midi) & 127] = at;
     if (!dry) this.wake(g, near);
+    // Wood doesn't come through a wall.
+    this.knock(at, g.midi, shape.loud + shape.knock - shape.knocks * (1 - vel) - (shape.far + 14) * (1 - near) - 3 * veil, g.pan, v.wet);
+  }
+
+  /** The key landing and the hammer leaving. A different one each time. */
+  private knock(at: number, midi: number, level: number, pan: number, wet: number): void {
+    if (this.woods.length === 0) return;
+    const zone = this.woods[(this.wood = (this.wood * 3 + 1 + (midi & 1)) % this.woods.length)]!;
+    const v = this.free();
+    v.on = true;
+    v.stream = "";
+    v.midi = -1;
+    v.zone = zone;
+    v.pos = 0;
+    // Bigger hammers at the bottom.
+    v.rate = (Math.pow(2, (midi - 66) / 60) * this.pack.rate) / this.rate;
+    v.start = at;
+    v.until = Infinity;
+    v.drop = 1;
+    v.floor = 0;
+    v.env = 1;
+    v.dry = true;
+    const gain = db(level - zone.level);
+    const p = (clamp(pan, -0.6, 0.6) + 1) * (Math.PI / 4);
+    v.gl = gain * Math.cos(p) * Math.SQRT2;
+    v.gr = gain * Math.sin(p) * Math.SQRT2;
+    v.level = gain;
+    v.wet = wet;
+    v.open = 4000;
+    v.a = pole(v.open, this.rate);
+    v.l1 = v.l2 = v.r1 = v.r2 = 0;
   }
 
   /** The struck string's partials find strings at the same pitch, and open them. */
   private wake(g: Note, near: number): void {
     const f0 = 440 * Math.pow(2, (g.midi - 69) / 12);
-    for (let k = 1; k <= (g.midi < 64 ? 3 : 2); k++) {
+    for (let k = 1; k <= 2; k++) {
       const midi = g.midi + 12 * Math.log2(k);
       let s: String_ | null = null;
       let least = Infinity;
@@ -360,7 +399,7 @@ export class Piano implements Instrument {
     const zone = v.zone!;
     const cl = zone.channels[0]!;
     const cr = zone.channels[1] ?? cl;
-    const last = cl.length - 3;
+    const last = cl.length - 2;
     const { gl, gr, wet, rate, drop, floor } = v;
     const dry = 1 - wet * 0.5;
     const from = end - n;
@@ -380,9 +419,10 @@ export class Piano implements Instrument {
         break;
       }
       const f = pos - i;
-      const k = i > 0 ? i - 1 : 0;
-      const xl = hermite(cl[k]!, cl[i]!, cl[i + 1]!, cl[i + 2]!, f);
-      const xr = hermite(cr[k]!, cr[i]!, cr[i + 1]!, cr[i + 2]!, f);
+      // A straight line between samples: felt has so little up there that a
+      // better curve changes nothing above -80 dB, and costs twice as much.
+      const xl = cl[i]! + (cl[i + 1]! - cl[i]!) * f;
+      const xr = cr[i]! + (cr[i + 1]! - cr[i]!) * f;
       l1 += (xl - l1) * a;
       l2 += (l1 - l2) * a;
       r1 += (xr - r1) * a;
@@ -441,11 +481,4 @@ export class Piano implements Instrument {
     for (const v of this.voices) if (v.on && v.env > 1e-3) c++;
     return c;
   }
-}
-
-function hermite(a: number, b: number, c: number, d: number, f: number): number {
-  const c1 = 0.5 * (c - a);
-  const c2 = a - 2.5 * b + 2 * c - 0.5 * d;
-  const c3 = 0.5 * (d - a) + 1.5 * (b - c);
-  return ((c3 * f + c2) * f + c1) * f + b;
 }

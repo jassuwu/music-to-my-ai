@@ -13,7 +13,11 @@
  *   felt     cloth between hammer and string makes the blow longer. A longer
  *            blow is the same string convolved with a wider pulse, so that is
  *            literally what this does: no edge on the attack, no top end.
+ *   round    some takes spike 10 dB above their own ring where the hammer lands,
+ *            others don't. None of them may, by more than a few.
  *   sustain  the first second falls a little slower, as it does up close.
+ *   knock    the top keys are more wood than string. With the string filtered
+ *            off, what's left is this piano's own key and hammer.
  *
  * Stored at 24 kHz: there is nothing above 5 kHz to keep, and it halves both
  * the memory and the work of playing it.
@@ -43,24 +47,42 @@ interface Recipe {
 }
 
 const RATE = 24000;
+/** Seconds the hammer stays on the lowest string. Set by how fast the partials of real felt recordings fall away. */
+const BLOW = 0.00126;
 const path = resolve(process.argv[2] ?? "assets/packs/felt/recipe.json");
 const recipe: Recipe = await Bun.file(path).json();
 const out = dirname(path);
 const base = resolve(out, recipe.base);
 
-/** The first seconds, and the last few, which are where the room is on its own. */
-async function decode(file: string, seconds: number): Promise<[Float32Array, Float32Array]> {
-  const p = Bun.spawn(["ffmpeg", "-v", "error", "-i", file, "-af", `asplit[a][b];[a]atrim=0:${seconds},asetpts=PTS-STARTPTS[c];[b]areverse,atrim=0:1.2,asetpts=PTS-STARTPTS[d];[c][d]concat=n=2:v=0:a=1`, "-f", "f32le", "-ac", "2", "-ar", String(RATE), "-"], { stdout: "pipe" });
-  const raw = new Float32Array(await new Response(p.stdout).arrayBuffer());
-  const n = raw.length >> 1;
+/**
+ * The first seconds of every take, and the last one, which is the room on its
+ * own. One ffmpeg for all of them: starting it is most of the cost.
+ */
+async function decode(takes: readonly Take[], tmp: string): Promise<void> {
+  const args = ["ffmpeg", "-v", "error", "-y"];
+  for (const t of takes) args.push("-t", String(longest(t)), "-i", join(base, t.src), "-sseof", "-1.2", "-i", join(base, t.src));
+  takes.forEach((_, i) => {
+    for (const k of [0, 1]) args.push("-map", `${i * 2 + k}:a`, "-f", "f32le", "-ac", "2", "-ar", String(RATE), join(tmp, `${i}-${k}.f32`));
+  });
+  await run(args);
+}
+
+async function read(files: readonly string[]): Promise<[Float32Array, Float32Array]> {
+  const parts = await Promise.all(files.map(async (f) => new Float32Array(await Bun.file(f).arrayBuffer())));
+  const n = parts.reduce((a, p) => a + (p.length >> 1), 0);
   const l = new Float32Array(n);
   const r = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    l[i] = raw[i * 2]!;
-    r[i] = raw[i * 2 + 1]!;
-  }
+  let at = 0;
+  for (const p of parts) for (let i = 0; i < p.length; i += 2) [l[at], r[at++]] = [p[i]!, p[i + 1]!];
   return [l, r];
 }
+
+async function run(args: string[]): Promise<void> {
+  const p = Bun.spawn(args, { stderr: "pipe" });
+  if ((await p.exited) !== 0) throw new Error(await new Response(p.stderr).text());
+}
+
+const longest = (t: Take): number => (t.kind && t.kind !== "note" ? 1.2 : 7.5);
 
 const N = 2048;
 const HOP = N / 4;
@@ -167,6 +189,30 @@ function felt(x: Float32Array, seconds: number): Float32Array {
   return y;
 }
 
+/** Holds the landing to within `over` dB of the ring that follows it. */
+function round(ch: readonly Float32Array[], over: number): void {
+  const hop = 60;
+  const frames = Math.min(160, Math.floor(ch[0]!.length / hop) - 4);
+  const env = new Float64Array(frames);
+  for (let f = 0; f < frames; f++) {
+    let e = 0;
+    for (const x of ch) for (let i = Math.max(0, (f - 3) * hop); i < (f + 3) * hop; i++) e += x[i]! ** 2;
+    env[f] = Math.sqrt(e / (12 * hop));
+  }
+  const ring = env.slice(60).reduce((a, b) => a + b, 0) / (frames - 60);
+  const top = ring * Math.pow(10, over / 20);
+  const want = env.map((e) => (e > top ? Math.pow(top / e, 0.85) : 1));
+  const gain = want.map((_, f) => {
+    let v = 0;
+    for (let k = -3; k <= 3; k++) v += want[Math.max(0, Math.min(frames - 1, f + k))]!;
+    return v / 7;
+  });
+  for (const x of ch) for (let i = 0; i < (frames - 1) * hop; i++) {
+    const f = Math.floor(i / hop);
+    x[i]! *= gain[f]! + (gain[f + 1]! - gain[f]!) * (i / hop - f);
+  }
+}
+
 /** Second order, for the knock of the key bed and the traffic outside. */
 function lowcut(x: Float32Array, hz: number): void {
   const w = (2 * Math.PI * hz) / RATE;
@@ -179,6 +225,15 @@ function lowcut(x: Float32Array, hz: number): void {
     const y = b0 * v + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
     [x2, x1, y2, y1] = [x1, v, y1, y];
     x[i] = y;
+  }
+}
+
+/** Fourth order, no overshoot worth hearing. */
+function highcut(x: Float32Array, hz: number): void {
+  const a = 1 - Math.exp((-2 * Math.PI * hz) / RATE);
+  for (let pass = 0; pass < 4; pass++) {
+    let y = 0;
+    for (let i = 0; i < x.length; i++) x[i] = y += (x[i]! - y) * a;
   }
 }
 
@@ -204,11 +259,10 @@ const level = (x: Float32Array, from: number, n: number): number => {
   return Math.sqrt(s / n) + 1e-12;
 };
 
-async function cut(t: Take): Promise<object> {
-  const longest = (t.keep ?? 7) + 0.5;
-  let [l, r] = await decode(join(base, t.src), longest);
-  const kind = t.kind ?? "note";
-  const note = kind === "note";
+/** Lined up, levelled, and without the room. The slow half, so it's kept. */
+async function clean(t: Take, files: readonly string[]): Promise<[Float32Array, Float32Array]> {
+  let [l, r] = await read(files);
+  const note = (t.kind ?? "note") === "note";
   const f0 = 440 * Math.pow(2, (t.root - 69) / 12);
   let peak = 0;
   for (let i = 0; i < Math.min(l.length, RATE * 2); i++) peak = Math.max(peak, Math.abs(l[i]!), Math.abs(r[i]!));
@@ -234,16 +288,30 @@ async function cut(t: Take): Promise<object> {
     }
   }
   const quiet = t.vel < 0.4 ? 20 : 14;
-  const most = Math.min(Math.floor(longest * RATE), l.length - Math.floor(1.2 * RATE));
-  let ch: Float32Array[] = [l, r].map((x) => hush(x, quiet).slice(at, most));
+  const most = l.length - Math.floor(1.2 * RATE);
+  return [hush(l, quiet).slice(at, most), hush(r, quiet).slice(at, most)];
+}
+
+/** Everything that makes it felt, and ready to encode. */
+function dress(t: Take, from: readonly Float32Array[]): Float32Array[] {
+  const kind = t.kind ?? "note";
+  const note = kind === "note";
+  const f0 = 440 * Math.pow(2, (t.root - 69) / 12);
   const span = (t.root - 27) / 72;
+  let ch: Float32Array[] = from.map((x) => x.slice());
   if (note) {
-    const blow = 0.0021 * Math.pow(0.33, span) * (t.vel < 0.4 ? 1.05 : t.vel < 0.7 ? 1 : 0.85);
+    const blow = BLOW * Math.pow(0.33, span) * (t.vel < 0.4 ? 1.05 : t.vel < 0.7 ? 1 : 0.85);
     ch = ch.map((x) => felt(x, blow));
     for (const x of ch) lowcut(x, Math.max(26, Math.min(125, f0 * 0.55)));
-  } else for (const x of ch) lowcut(x, 60);
+    round(ch, 4.5);
+  } else {
+    for (const x of ch) {
+      lowcut(x, 70);
+      if (kind === "noise") highcut(x, 1100);
+    }
+  }
 
-  const keep = t.keep ?? (note ? { a: t.vel < 0.4 ? 6.6 : t.vel < 0.7 ? 7 : 5, b: t.vel < 0.7 ? 1.4 : 1.2 } : { a: 0.4, b: 0.4 });
+  const keep = t.keep ?? (note ? { a: t.vel < 0.4 ? 6.6 : t.vel < 0.7 ? 7 : 5, b: t.vel < 0.7 ? 1.4 : 1.2 } : { a: 0.3, b: 0.3 });
   const seconds = typeof keep === "number" ? keep : keep.a * Math.pow(keep.b / keep.a, Math.max(0, Math.min(1, span)));
   const n = Math.min(ch[0]!.length, Math.floor(seconds * RATE));
   ch = ch.map((x) => x.slice(0, n));
@@ -271,16 +339,7 @@ async function cut(t: Take): Promise<object> {
   for (const x of ch) for (const v of x) loudest = Math.max(loudest, Math.abs(v));
   for (const x of ch) for (let i = 0; i < n; i++) x[i]! *= 0.84 / loudest;
 
-  const file = `${note ? "" : `${kind}-`}${t.root}-${Math.round(t.vel * 100)}.ogg`;
-  const tmp = join(out, `.${file}.wav`);
-  await Bun.write(tmp, wav(ch[0]!, ch[1]!, RATE));
-  const p = Bun.spawn(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-c:a", "libopus", "-b:a", `${recipe.kbps}k`, "-vbr", "on", join(out, file)], { stderr: "pipe" });
-  if ((await p.exited) !== 0) throw new Error(await new Response(p.stderr).text());
-  await rm(tmp);
-  const root = note ? pitch(ch, t.root, RATE) : t.root;
-  const lvl = Math.round(rms(ch, RATE * 0.4) * 10) / 10;
-  console.log(`${file.padEnd(16)} ${(n / RATE).toFixed(1)}s ${((root - t.root) * 100).toFixed(1).padStart(6)} cents ${lvl} dB`);
-  return { file, root: Math.round(root * 1000) / 1000, vel: t.vel, take: 0, kind, level: lvl, seconds: Math.round((n / RATE) * 100) / 100 };
+  return ch;
 }
 
 function shifted(x: Float32Array, by: number): Float32Array {
@@ -289,23 +348,47 @@ function shifted(x: Float32Array, by: number): Float32Array {
   return y;
 }
 
-await mkdir(out, { recursive: true });
-const zones: object[] = new Array(recipe.takes.length);
-let next = 0;
-await Promise.all(
-  Array.from({ length: 2 }, async () => {
-    while (next < recipe.takes.length) {
-      const i = next++;
-      zones[i] = await cut(recipe.takes[i]!);
-    }
-  }),
-);
+const name = (t: Take): string => `${(t.kind ?? "note") === "note" ? "" : `${t.kind}-`}${t.root}-${Math.round(t.vel * 100)}`;
+
+const tmp = join(base, ".work");
+const kept = (t: Take): string => join(tmp, `clean-${name(t)}.f32`);
+await mkdir(tmp, { recursive: true });
+const fresh: Take[] = [];
+for (const t of recipe.takes) if (!(await Bun.file(kept(t)).exists())) fresh.push(t);
+if (fresh.length) await decode(fresh, tmp);
+for (const [i, t] of fresh.entries()) {
+  const files = [join(tmp, `${i}-0.f32`), join(tmp, `${i}-1.f32`)];
+  const [l, r] = await clean(t, files);
+  const both = new Float32Array(l.length * 2);
+  for (let k = 0; k < l.length; k++) [both[k * 2], both[k * 2 + 1]] = [l[k]!, r[k]!];
+  await Bun.write(kept(t), both);
+  for (const f of files) await rm(f);
+}
+
+const zones: object[] = [];
+const encode = ["ffmpeg", "-v", "error", "-y"];
+const wavs: string[] = [];
+let seconds = 0;
+for (const t of recipe.takes) {
+  const ch = dress(t, await read([kept(t)]));
+  const n = ch[0]!.length;
+  const note = (t.kind ?? "note") === "note";
+  const file = `${name(t)}.ogg`;
+  const root = note ? pitch(ch, t.root, RATE) : t.root;
+  const level = Math.round(rms(ch, RATE * (note ? 0.4 : 0.1)) * 10) / 10;
+  console.log(`${file.padEnd(16)} ${(n / RATE).toFixed(1)}s ${((root - t.root) * 100).toFixed(1).padStart(6)} cents ${level} dB`);
+  zones.push({ file, root: Math.round(root * 1000) / 1000, vel: t.vel, take: 0, kind: t.kind ?? "note", level, seconds: Math.round((n / RATE) * 100) / 100 });
+  seconds += n / RATE;
+  wavs.push(join(tmp, `${name(t)}.wav`));
+  await Bun.write(wavs[wavs.length - 1]!, wav(ch[0]!, ch[1]!, RATE));
+}
+for (const w of wavs) encode.push("-i", w);
+zones.forEach((z, i) => encode.push("-map", `${i}:a`, "-c:a", "libopus", "-b:a", `${recipe.kbps}k`, "-vbr", "on", join(out, (z as { file: string }).file)));
+await run(encode);
+for (const w of wavs) await rm(w);
+
 const { id, source, author, url, licence } = recipe;
 await Bun.write(join(out, "pack.json"), `${JSON.stringify({ id, rate: RATE, source, author, url, licence, zones }, null, 1)}\n`);
 let bytes = 0;
-let seconds = 0;
-for (const z of zones as { file: string; seconds: number }[]) {
-  bytes += Bun.file(join(out, z.file)).size;
-  seconds += z.seconds;
-}
+for (const z of zones as { file: string }[]) bytes += Bun.file(join(out, z.file)).size;
 console.log(`${id}: ${zones.length} files, ${(bytes / 1048576).toFixed(2)} MB on disk, ${((seconds * RATE * 8) / 1048576).toFixed(1)} MB decoded`);

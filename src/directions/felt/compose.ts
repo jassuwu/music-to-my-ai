@@ -24,6 +24,8 @@ const TIGHT = 0.115;
 const SAME = 0.045;
 /** A full stop holds this long to see if a new paragraph comes with it. */
 const PAUSE = 0.008;
+/** Nothing that has to be said waits longer than this for the hands to be free. */
+const LATE = 0.105;
 /** Onsets allowed in any one second. */
 const BUSY = 6;
 /** Notes due this soon are handed over early, to land exactly on time. */
@@ -58,6 +60,8 @@ class Player {
   place: Stroke["place"] | "" = "";
   /** Running idea of how big a piece of text usually is. */
   usual = 24;
+  /** And of how long there is between pieces. */
+  pace = 0.15;
   // The tune.
   step = 9;
   lead = -9;
@@ -170,6 +174,7 @@ export class FeltComposer implements Composer {
     const quiet = now - p.heard;
     p.heard = now;
     p.usual += (Math.min(200, s.chars) - p.usual) * 0.08;
+    p.pace += (Math.min(0.4, quiet) - p.pace) * 0.15;
     const asking = s.asking && (s.place === "prose" || s.place === "list" || s.place === "quote");
     if (asking && !p.asking) this.lean(p);
     p.asking = asking;
@@ -178,10 +183,12 @@ export class FeltComposer implements Composer {
     // end of one, and it's played as an end, not folded into what follows.
     if (p.held && s.opens && p.place === "prose" && ends(p.held)) {
       const h = p.held;
+      // If it had been let go to wait for the next words, these are they.
+      const cause = p.due < Infinity ? p.cause : now;
       p.held = null;
       p.due = Infinity;
       p.closes = true;
-      this.play(p, h, Math.max(now, p.lastOnset + 0.1, p.busy), p.cause);
+      this.play(p, h, Math.max(now, Math.min(now + LATE, Math.max(p.lastOnset + 0.1, p.busy))), cause);
     }
 
     const m: Stroke = p.held ? { ...join(p.held, s), at: now } : s;
@@ -203,7 +210,9 @@ export class FeltComposer implements Composer {
     if (m.place === "thinking") need = 0.95 + 0.5 * p.scene.tired + 0.45 * ((s.grain * 7) % 1) + 0.5 * (1 - p.scene.near);
     if (m.place === "tool") need = 0.55 + 0.4 * (1 - p.scene.near);
     if (m.place === "code") need = this.codeGap(p, m, s.total);
-    const open = Math.max(p.lastOnset + need, p.busy, p.onsets[p.beat]! + 1);
+    let open = Math.max(p.lastOnset + need, p.busy, p.onsets[p.beat]! + 1);
+    const must = matters && (m.opens || m.stop === "question" || m.chars >= 110);
+    if (must) open = Math.max(p.lastOnset + SAME, Math.min(open, now + LATE));
     if (now >= open || p.lastOnset < 0) {
       if (m.stop === "sentence" && m.past <= 2 && m.place === "prose" && p.begun) {
         p.held = m;
@@ -220,8 +229,7 @@ export class FeltComposer implements Composer {
     p.held = m;
     // A note that would come late is worse than one that comes with the next
     // words, unless it says something only it can say.
-    const must = m.opens || m.stop === "question" || m.chars >= 110;
-    p.due = matters && (must || p.due < Infinity || open - now < 0.09) ? open : Infinity;
+    p.due = matters && (must || p.due < Infinity || open - now < 0.09) ? Math.min(p.due, open) : Infinity;
   }
 
   /**
@@ -236,6 +244,10 @@ export class FeltComposer implements Composer {
   private readonly struck = new Float64Array(7).fill(-9);
   private stroked = 0;
 
+  /** Text pouring in leaves less time to roll a chord. */
+  private brisk(p: Player): number {
+    return Math.max(0.65, Math.min(1, p.pace / 0.12));
+  }
 
   /** Worth its own note even if hands are full. */
   private matters(p: Player, m: Stroke): boolean {
@@ -308,7 +320,7 @@ export class FeltComposer implements Composer {
     const seat = p.scene.seat % 3;
     const lift = Math.min(2, p.paragraph * 0.5) * (this.house % 2 ? 1 : 0.6);
     const low = p.place === "quote" ? -5 : 0;
-    return this.key.step(75 + [0, 8, -9][seat]!) + Math.round(lift + low);
+    return this.key.step(72 + [0, 8, -8][seat]!) + Math.round(lift + low);
   }
 
   // ---------------------------------------------------------------- harmony
@@ -389,8 +401,8 @@ export class FeltComposer implements Composer {
     }
     // The whole of it moves if part of it would be out of the warm part of the piano.
     let by = 0;
-    while (this.key.midi(Math.max(...line) + by) > 84) by -= 1;
-    while (this.key.midi(Math.min(...line) + by) < 67) by += 1;
+    while (this.key.midi(Math.max(...line) + by) > 82) by -= 1;
+    while (this.key.midi(Math.min(...line) + by) < 65) by += 1;
     line = line.map((s) => s + by);
     p.start = line[0]!;
     p.tune = line;
@@ -421,8 +433,8 @@ export class FeltComposer implements Composer {
     }
     while (to - p.step > 5) to -= to - p.step > 7 ? 7 : 2;
     while (p.step - to > 5) to += p.step - to > 7 ? 7 : 2;
-    while (this.key.midi(to) > 86) to -= 2;
-    while (this.key.midi(to) < 67) to += 2;
+    while (this.key.midi(to) > 84) to -= 2;
+    while (this.key.midi(to) < 65) to += 2;
     // Which way it meant to go. A tune that stays put needs a reason.
     const way = Math.sign(to - p.step) || up || (p.step > c ? -1 : 1);
     if (strong) {
@@ -441,7 +453,7 @@ export class FeltComposer implements Composer {
   private clear(step: number, way: number): number {
     for (const by of [0, way, -way, 2 * way, -2 * way]) {
       const midi = this.key.midi(step + by, this.chord);
-      if (midi < 66 || midi > 88) continue;
+      if (midi < 64 || midi > 85) continue;
       if (![this.bass, ...this.hand].some((h) => Math.abs(midi - h) === 1 || pc(midi - h) === 1)) return step + by;
     }
     return step;
@@ -450,6 +462,12 @@ export class FeltComposer implements Composer {
   // ------------------------------------------------------------------ playing
 
   private play(p: Player, m: Stroke, at: number, cause: number, quiet = 0): void {
+    // Something new begins before the last chord has finished rolling: let go
+    // of the fingers that hadn't come down, and hurry its top note in.
+    if (p.busy > at + 0.02) {
+      this.later = this.later.filter((g) => g.stream !== p.id || g.type !== "note" || g.at < at || g.role === "lead");
+      for (const g of this.later) if (g.stream === p.id && g.type === "note" && g.at > at - 0.03) (g as { at: number }).at = Math.max(g.cause, at - 0.03);
+    }
     const from = p.place;
     p.place = m.place;
     if (m.place === "thinking" || m.place === "tool") return this.think(p, m, at, cause, from);
@@ -514,7 +532,8 @@ export class FeltComposer implements Composer {
     let sings = rested > wait + slow * 0.6;
 
     let lift: number | null = null;
-    const due = p.leans ? 0.6 : lands ? 1.05 : m.begins || clause ? 1.2 + slow : 2.6 + slow * 2;
+    const thin = 1 + 0.7 * (1 - p.scene.near) + 0.5 * p.scene.tired;
+    const due = (p.leans ? 0.6 : lands ? 1.05 : m.begins || clause ? 1.2 + slow : 2.6 + slow * 2) * thin;
     if (age > due) {
       p.leans = false;
       const name = m.asking ? this.unsettled() : this.next(true, m.grain);
@@ -541,7 +560,7 @@ export class FeltComposer implements Composer {
     for (let s = from - 4; s <= from + 4; s++) {
       const rank = chord.rest.indexOf(mod7(s));
       const midi = this.key.midi(s, chord);
-      if (rank < 0 || midi < 66 || midi > 86) continue;
+      if (rank < 0 || midi < 64 || midi > 84) continue;
       const by = (asks ? 1 : -1) * (s - from);
       const v = Math.abs(by - 1.3) + (by <= 0 ? 2.2 : 0) + rank * 0.4 + (rubs(this.key, chord, s) ? 4 : 0);
       if (v < cost) [cost, best] = [v, s];
@@ -576,11 +595,12 @@ export class FeltComposer implements Composer {
     let t = at + 0.012 + 0.012 * r();
     if (o.bass) {
       this.note(p, t, cause, this.bass, 0.4 + 0.05 * r(), "bass");
-      t += o.spread * (0.8 + 0.4 * r());
+      t += o.spread * this.brisk(p) * (0.8 + 0.4 * r());
     }
     // Not the whole hand: what's left is what the next words play.
     const full = this.crowd(at);
-    const fingers = Math.min(o.under, full > 0.8 ? 0 : full > 0.5 ? 1 : 3);
+    const spare = p.scene.near < 0.35 || p.scene.tired > 0.7;
+    const fingers = Math.min(o.under, full > 0.8 ? 0 : full > 0.5 || spare ? 1 : 3);
     const under = fingers >= 3 ? [0, 1, 2] : fingers === 2 ? [0, 2] : fingers === 1 ? [o.bass ? 1 : p.pattern[0]!] : [];
     for (const i of under) {
       const n = this.hand[i];
@@ -657,6 +677,7 @@ export class FeltComposer implements Composer {
   private roll(p: Player, at: number, cause: number, low: readonly number[], top: number, vel: number, gap: number, lift: number | null, over = 0.9): void {
     let t = at;
     const n = low.length;
+    gap *= this.brisk(p);
     low.forEach((midi, i) => {
       const hint: Record<string, number> = i === 0 && lift !== null ? { lift: over, keep: lift } : {};
       this.note(p, t, cause, midi, i === 0 ? vel - 0.13 : vel - 0.27 + 0.03 * i, i === 0 ? "bass" : "inner", hint);
@@ -665,7 +686,7 @@ export class FeltComposer implements Composer {
     this.note(p, t, cause, top, vel + 0.05, "lead");
     p.lead = t;
     p.turn = 1;
-    this.onset(p, at, t - at + 0.1);
+    this.onset(p, at, t - at + 0.05);
   }
 
   /** A great deal of text at once: one gesture with weight in the arms. */
@@ -679,7 +700,7 @@ export class FeltComposer implements Composer {
     while (this.key.midi(to) < 67) to += 7;
     const lift = this.turnTo(name, at, to, m.grain);
     const deep = this.bass - 12 >= 26 ? [this.bass - 12, this.bass] : [this.bass, this.bass + 12];
-    const low = size > 0.3 ? [...deep, ...this.hand] : [this.bass, ...this.hand];
+    const low = p.scene.near < 0.35 ? [this.bass, this.hand[0]!, this.hand[2]!] : size > 0.3 ? [...deep, ...this.hand] : [this.bass, ...this.hand];
     this.trace?.(at, `lump ${m.chars}`);
     this.roll(p, at, cause, low, this.key.midi(to, this.chord), 0.6 + 0.14 * size, 0.052, lift);
     p.step = to;
@@ -730,7 +751,7 @@ export class FeltComposer implements Composer {
     this.trace?.(at, `item ${n + 1} (${m.ordinal})`);
     const vel = 0.55 + (n < 3 ? 0.03 * n : 0.05 - Math.min(0.08, (n - 3) * 0.01));
     const quick = at - p.lastOnset < 0.24;
-    const gap = quick ? 0.042 : 0.072;
+    const gap = (quick ? 0.042 : 0.072) * this.brisk(p);
     this.note(p, at, cause, this.bass, vel - 0.12, "bass", { lift: 0.7, keep: lift });
     let t = at;
     if (!quick) {
@@ -960,7 +981,7 @@ export class FeltComposer implements Composer {
     const { near, tired, seat } = p.scene;
     const side = [0, 0.32, -0.32][seat % 3]!;
     // As the player hears it: low strings to the left, high to the right.
-    const pan = Math.max(-0.5, Math.min(0.5, ((midi - 62) / 40) * 0.3 + side));
+    const pan = Math.max(-0.5, Math.min(0.5, ((midi - 62) / 40) * 0.42 + side));
     if (at - this.struck[(this.stroked + 6) % 7]! > 0.045) {
       this.struck[this.stroked] = at;
       this.stroked = (this.stroked + 1) % 7;

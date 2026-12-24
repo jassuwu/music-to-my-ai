@@ -266,6 +266,36 @@
    "src": "v3/87.wav",
    "root": 87,
    "vel": 0.85
+  },
+  {
+   "src": "v2/89.wav",
+   "root": 89,
+   "vel": 0.55,
+   "kind": "noise"
+  },
+  {
+   "src": "v2/93.wav",
+   "root": 93,
+   "vel": 0.55,
+   "kind": "noise"
+  },
+  {
+   "src": "v2/95.wav",
+   "root": 95,
+   "vel": 0.55,
+   "kind": "noise"
+  },
+  {
+   "src": "v2/97.wav",
+   "root": 97,
+   "vel": 0.55,
+   "kind": "noise"
+  },
+  {
+   "src": "v2/99.wav",
+   "root": 99,
+   "vel": 0.55,
+   "kind": "noise"
   }
  ]
 }
