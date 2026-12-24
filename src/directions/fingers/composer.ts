@@ -169,6 +169,14 @@ export class Fingers implements Composer {
     return true;
   }
 
+  /** Second chairs stay under the tune: a third below it, or lower. */
+  private roof(p: Part): number {
+    if (this.leads(p)) return 999;
+    let top = 999;
+    for (const q of this.parts.values()) if (q !== p && q.lead && this.leads(q)) top = q.lead.midi - 3;
+    return top;
+  }
+
   // --- time -----------------------------------------------------------------
 
   /** Seconds the hand rests after a note. Grows as a reply goes on. */
@@ -405,13 +413,14 @@ export class Fingers implements Composer {
     const { neck } = p;
     const h = song.harmony;
     const strong = mode !== "weak";
+    const roof = Math.min(this.roof(p), song.book.high + song.capo + 1);
     let best = { string: 5, fret: Math.max(0, neck.now[5]!) };
     let cost = Infinity;
     const last = p.lead;
     for (let s = 5; s >= 3; s--) {
       for (let f = 0; f <= 12; f++) {
         const midi = neck.midi(s, f);
-        if (midi < song.book.low + song.capo - 2 || midi > song.book.high + song.capo + 1) continue;
+        if (midi < Math.min(song.book.low + song.capo, roof - 7) - 2 || midi > roof) continue;
         const pc = song.pc(midi);
         if (!h.scale.includes(pc)) continue;
         const reach = neck.reach(s, f);
@@ -564,7 +573,9 @@ export class Fingers implements Composer {
       fret = c.fret;
       if (neck.reach(top, fret) < 0) top = -1;
     }
-    const strings = this.sounding(p).filter((s) => s >= from && (top < 0 || s < top));
+    const roof = this.roof(p);
+    const strings = this.sounding(p).filter((s) => s >= from && (top < 0 || s < top) && neck.midi(s, neck.now[s]!) <= roof);
+    if (strings.length === 0 && top < 0) return 0;
     let t = at;
     let step = spread;
     strings.forEach((s, i) => {
@@ -769,7 +780,7 @@ export class Fingers implements Composer {
     p.rise = 2;
     const { neck } = p;
     this.thumb(p, m, m.at, 0.42, false);
-    const { string, fret } = this.choose(p, Math.min((p.lead?.midi ?? this.wish(p, true)) + 4, song.book.high + song.capo), "ask");
+    const { string, fret } = this.choose(p, Math.min((p.lead?.midi ?? this.wish(p, true)) + 4, song.book.high + song.capo, this.roof(p)), "ask");
     const under = fret >= 2 ? fret - (song.harmony.scale.includes(song.pc(neck.midi(string, fret - 1))) ? 1 : 2) : fret;
     if (under < fret && neck.reach(string, under) === 0) {
       this.pluck(p, string, under, "lead", 0.5, m.at + 0.012, m.cause);
@@ -949,7 +960,10 @@ export class Fingers implements Composer {
     const end = Math.max(RANK[m.stop], RANK[m.ended]) >= RANK.sentence;
     if (m.stop === "question") return this.raise(p, m);
     if (!p.begun || m.opens) return this.strum(p, m, m.at, 0.4, 0.04, "none", 2);
-    const strings = this.sounding(p).filter((s) => s >= 2 && s !== p.last && h.tones.includes(song.pc(neck.midi(s, neck.now[s]!))));
+    const roof = this.roof(p);
+    const fits = (s: number) => neck.midi(s, neck.now[s]!) <= roof && h.tones.includes(song.pc(neck.midi(s, neck.now[s]!)));
+    let strings = this.sounding(p).filter((s) => s >= 1 && s !== p.last && fits(s));
+    if (strings.length === 0) strings = this.sounding(p).filter(fits);
     const under = strings
       .map((s) => ({ s, d: Math.abs(tune - neck.midi(s, neck.now[s]!) - (end ? 4 : 8)) + 2 * song.r() }))
       .sort((a, b) => a.d - b.d);
@@ -963,8 +977,17 @@ export class Fingers implements Composer {
 
   // --- endings --------------------------------------------------------------
 
+  /** The strings an ending may use: all six alone, three or four under someone else's tune. */
+  private under(p: Part, roof: number): number[] {
+    const all = this.sounding(p);
+    if (roof === 999) return all;
+    const some = all.filter((s) => s >= 1 && p.neck.midi(s, p.neck.now[s]!) <= roof);
+    return some.length > 1 ? some.slice(-4) : all.slice(1, 4);
+  }
+
   private finish(p: Part, e: End): Gesture[] {
     const lead = this.leads(p);
+    const roof = this.roof(p);
     const said = p.begun || p.thought || p.pocket.waiting !== null;
     p.pocket.flush();
     this.drop(p, e.at);
@@ -972,8 +995,8 @@ export class Fingers implements Composer {
     if (said) {
       if (e.how === "stopped") this.hush(p, e);
       else if (e.how === "lost") p.queue.push(this.damp(p, e, e.at, 1.4));
-      else if (e.asked) this.ask(p, e, lead);
-      else this.home(p, e, lead);
+      else if (e.asked) this.ask(p, e, lead, roof);
+      else this.home(p, e, lead, roof);
     }
     if (p.queue.length) this.leaving.set(e.stream, p);
     return this.due(p, e.at);
@@ -984,7 +1007,7 @@ export class Fingers implements Composer {
   }
 
   /** Home: the open strings, once, slowly, then one of them again an octave up. */
-  private home(p: Part, e: End, lead: boolean): void {
+  private home(p: Part, e: End, lead: boolean, roof: number): void {
     const song = this.song!;
     song.go("I");
     const { neck } = p;
@@ -992,7 +1015,7 @@ export class Fingers implements Composer {
     const shape = shapes[song.r() < 0.7 ? 0 : 1]!;
     const h = song.harmony;
     neck.move(shape, (midi) => h.tones.includes(song.pc(midi)));
-    const strings = this.sounding(p).filter((s) => lead || s >= 2);
+    const strings = this.under(p, roof);
     const strength = (lead ? 0.56 : 0.44) + 0.05 * p.scene.near;
     let t = e.at;
     let step = 0.05;
@@ -1009,13 +1032,13 @@ export class Fingers implements Composer {
   }
 
   /** The doorstep: fourths on fourths, climbing, and the last one just hangs there. */
-  private ask(p: Part, e: End, lead: boolean): void {
+  private ask(p: Part, e: End, lead: boolean, roof: number): void {
     const song = this.song!;
     song.go("Vs");
     const { neck } = p;
     const shape = song.book.ask[song.r() < 0.6 ? 0 : 1]!;
     neck.move(shape.frets, () => true);
-    const strings = this.sounding(p).filter((s) => lead || s >= 2);
+    const strings = this.under(p, roof);
     const strength = (lead ? 0.5 : 0.42) + 0.05 * p.scene.near;
     let t = e.at;
     let step = 0.058;

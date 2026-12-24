@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { AT_HAND, type End, type Gesture, type Note, type ReplyEvent, type Scene } from "../src/core/types";
 import { BOOKS, HARMONY, ROADS, type Degree } from "../src/directions/fingers/book";
 import { impossible, lags, quantile, rush, take as play, type Take } from "../src/directions/fingers/check";
@@ -7,6 +7,9 @@ import { fingers, playable } from "../src/directions/fingers/fretboard";
 import type { Song } from "../src/directions/fingers/song";
 import { compose } from "../src/stage/perform";
 import { events, recording } from "../lab/streams";
+
+// The first test composes everything the rest look at.
+setDefaultTimeout(60_000);
 
 const REPLIES = ["essay", "question", "list", "code", "thinking"];
 const SITES = ["claude", "chatgpt", "frames"];
