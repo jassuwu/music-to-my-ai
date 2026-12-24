@@ -8,7 +8,7 @@ When an idea disagrees with those two sentences, the sentences win.
 
 ## round two
 
-Round one (`git show round-one`) had five delicate sounds, a glass website and a page for terminals. It missed. What jass wanted: "When a chat actually happens, I wanted to sound like a fucking orchestra", on "a very simple website".
+Round one (tag `round-one`) had five delicate sounds, a glass website and a page for terminals. It was the wrong thing: a real chat should sound like an orchestra, and the site should stay the simple page it was.
 
 So:
 
@@ -25,3 +25,12 @@ So:
 - **The original's six voices stay**, sounding like the original.
 - **Kept from round one**: the part that reads nine chat sites without keeping their words, the hidden page that plays, being quiet for a call, the bench for measuring what nobody here can hear.
 - **Gone**: the five sounds, the glass, the stage, the choosing page, the terminal page.
+
+## how it's measured
+
+Nobody making this can hear, so everything below is a number and none of it says it sounds good.
+
+- `bun lab/score.ts <reply>` prints who plays when, against the text
+- `bun lab/balance.ts <reply>` prints how loud each family is, second by second
+- `test/orchestra.test.ts` holds it to: nothing without text, half the notes inside a quarter of a second of their text, brass at a heading, nobody holding a note a semitone from anybody, no clipping, an ending
+- `bun lab/nine.ts` puts three replies through the original, round one and this, and writes a page to listen to them on

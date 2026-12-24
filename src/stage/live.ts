@@ -5,14 +5,14 @@ import type { FromWorklet, ToWorklet } from "./worklet";
 
 /**
  * The band, in a browser. The one place that knows about AudioContext. The
- * extension's offscreen page, the site and `bun run listen` all use this.
+ * extension's offscreen page and the site both use this.
  *
  * Make it inside a click where a page needs one; the extension doesn't.
  */
 export interface StageOptions {
   /** Where the built worklet.js is. */
   readonly worklet: string;
-  /** Turns "packs/felt/60-40-0.ogg" into something fetch understands. */
+  /** Turns "packs/harp/60.mp3" into something fetch understands. */
   readonly url: (path: string) => string;
   readonly volume?: number;
   readonly seed?: number;
