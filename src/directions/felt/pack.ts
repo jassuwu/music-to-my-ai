@@ -213,6 +213,16 @@ function round(ch: readonly Float32Array[], over: number): void {
   }
 }
 
+/**
+ * How loud a take sounds, dBFS: half its first 400 ms, half its loudest 50.
+ * By the average alone, a take that is all landing and no ring comes out hot.
+ */
+function heft(ch: readonly Float32Array[]): number {
+  let top = 0;
+  for (let i = 0; i + 1200 <= 4800; i += 240) top = Math.max(top, Math.pow(10, rms(ch.map((x) => x.subarray(i, i + 1200)), 1200) / 10));
+  return 10 * Math.log10((Math.pow(10, rms(ch, RATE * 0.4) / 10) + top * Math.pow(10, -0.35)) / 2);
+}
+
 /** Second order, for the knock of the key bed and the traffic outside. */
 function lowcut(x: Float32Array, hz: number): void {
   const w = (2 * Math.PI * hz) / RATE;
@@ -375,7 +385,7 @@ for (const t of recipe.takes) {
   const note = (t.kind ?? "note") === "note";
   const file = `${name(t)}.ogg`;
   const root = note ? pitch(ch, t.root, RATE) : t.root;
-  const level = Math.round(rms(ch, RATE * (note ? 0.4 : 0.1)) * 10) / 10;
+  const level = Math.round((note ? heft(ch) : rms(ch, RATE * 0.1)) * 10) / 10;
   console.log(`${file.padEnd(16)} ${(n / RATE).toFixed(1)}s ${((root - t.root) * 100).toFixed(1).padStart(6)} cents ${level} dB`);
   zones.push({ file, root: Math.round(root * 1000) / 1000, vel: t.vel, take: 0, kind: t.kind ?? "note", level, seconds: Math.round((n / RATE) * 100) / 100 });
   seconds += n / RATE;

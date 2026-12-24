@@ -188,14 +188,16 @@ export class FeltComposer implements Composer {
       p.held = null;
       p.due = Infinity;
       p.closes = true;
-      this.play(p, h, Math.max(now, Math.min(now + LATE, Math.max(p.lastOnset + 0.1, p.busy))), cause);
+      if (s.place !== "prose") this.upbeat(p, now, cause);
+      else this.play(p, h, Math.max(now, Math.min(now + LATE, Math.max(p.lastOnset + 0.1, p.busy))), cause);
     }
 
     const m: Stroke = p.held ? { ...join(p.held, s), at: now } : s;
     const since = now - p.lastOnset;
 
-    // A piece that ends one paragraph and opens the next is one note, not two.
-    if (p.begun && since < SAME && s.opens && s.place === "prose" && p.place === "prose" && s.chars < 120) {
+    // A piece that ends one paragraph, or a title, and opens the next is one note, not two.
+    if (p.begun && since < SAME && s.opens && s.place === "prose" && (p.place === "prose" || p.place === "heading") && s.chars < 120) {
+      p.place = "prose";
       p.fresh = true;
       p.held = null;
       p.due = Infinity;
@@ -210,8 +212,9 @@ export class FeltComposer implements Composer {
     if (m.place === "thinking") need = 0.95 + 0.5 * p.scene.tired + 0.45 * ((s.grain * 7) % 1) + 0.5 * (1 - p.scene.near);
     if (m.place === "tool") need = 0.55 + 0.4 * (1 - p.scene.near);
     if (m.place === "code") need = this.codeGap(p, m, s.total);
-    let open = Math.max(p.lastOnset + need, p.busy, p.onsets[p.beat]! + 1);
     const must = matters && (m.opens || m.stop === "question" || m.chars >= 110);
+    // Ordinary words leave one place a second free for something that can't wait.
+    let open = Math.max(p.lastOnset + need, p.busy, p.onsets[(p.beat + (must ? 0 : 1)) % BUSY]! + 1);
     if (must) open = Math.max(p.lastOnset + SAME, Math.min(open, now + LATE));
     if (now >= open || p.lastOnset < 0) {
       if (m.stop === "sentence" && m.past <= 2 && m.place === "prose" && p.begun) {
@@ -228,8 +231,10 @@ export class FeltComposer implements Composer {
     if (!p.held || p.due === Infinity) p.cause = now;
     p.held = m;
     // A note that would come late is worse than one that comes with the next
-    // words, unless it says something only it can say.
-    p.due = matters && (must || p.due < Infinity || open - now < 0.09) ? Math.min(p.due, open) : Infinity;
+    // words, unless it says something only it can say. On a fast site the next
+    // words are a frame away, so it always goes with those.
+    const soon = p.due < Infinity || (open - now < 0.09 && p.pace > 0.06);
+    p.due = matters && (must || soon) ? Math.min(p.due, open) : Infinity;
   }
 
   /**
@@ -689,6 +694,17 @@ export class FeltComposer implements Composer {
     this.onset(p, at, t - at + 0.05);
   }
 
+  /** The last word of a paragraph, when a title comes on its heels: a breath in. */
+  private upbeat(p: Player, now: number, cause: number): void {
+    const at = Math.max(now, Math.min(now + LATE, p.lastOnset + 0.08));
+    const to = this.fall(this.chord, p.step, false);
+    p.closes = false;
+    this.note(p, at, cause, this.key.midi(to, this.chord), 0.46, "lead");
+    p.step = to;
+    p.lead = at;
+    this.onset(p, at);
+  }
+
   /** A great deal of text at once: one gesture with weight in the arms. */
   private lump(p: Player, m: Stroke, at: number, cause: number): void {
     if (m.place === "heading" || (m.opens && p.fresh)) p.fresh = false;
@@ -732,8 +748,11 @@ export class FeltComposer implements Composer {
     if (from !== "list") {
       p.item = 0;
       p.stairs = p.r() < 0.6 ? "down" : "up";
-      p.top = this.centre(p) + (p.stairs === "down" ? 2 : -2);
-      while (mod7(p.top) !== (p.stairs === "down" ? 2 : 4)) p.top += p.stairs === "down" ? 1 : -1;
+      // Room above for going down, room below for going up.
+      const down = p.stairs === "down";
+      p.top = this.centre(p) + (down ? 5 : 0);
+      while (mod7(p.top) !== (down ? 2 : 4) || this.key.midi(p.top) > (down ? 82 : 74)) p.top -= 1;
+      if (this.key.midi(p.top) < 65) p.top += 7;
     }
     p.fresh = false;
     if (m.level > 1) {
@@ -906,8 +925,17 @@ export class FeltComposer implements Composer {
     const ready = /^(V|IV|ii|iv)/.test(this.chord.name) && !this.chord.name.startsWith("V/7") && at - this.turned > 0.2;
     let t = at;
     if (!ready) {
-      const name = p.r() < 0.5 ? "IV" : "V";
-      const to = settle(CHORDS[name]![0]!, p.step, -0.3);
+      // Fa over the fourth or re over the fifth, whichever is nearer. Either
+      // way the last note is one step down from here.
+      const near = (deg: number): number => {
+        let best = p.step;
+        for (let k = 4; k > 0; k--) for (const q of [p.step - k, p.step + k]) if (mod7(q) === deg && this.key.midi(q) >= 65 && this.key.midi(q) <= 82) best = q;
+        return best;
+      };
+      const [fa, re] = [near(3), near(1)];
+      const plagal = fa !== p.step && (re === p.step || Math.abs(fa - p.step) < Math.abs(re - p.step) || (Math.abs(fa - p.step) === Math.abs(re - p.step) && p.r() < 0.5));
+      const name = plagal ? "IV" : "V";
+      const to = plagal ? fa : re;
       const lift = this.turnTo(name, at, to, 0);
       this.sound(p, at, at, to, 0.5 + carry, { lift, bass: true, under: 2, spread: 0.035 });
       p.step = to;
