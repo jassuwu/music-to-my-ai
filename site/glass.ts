@@ -96,7 +96,7 @@ void main(){
 }`;
 
 const SHOW = `${HEAD}
-uniform sampler2D ink, glow, web, text, high; uniform vec2 px; uniform float now, size, ratio, lit;
+uniform sampler2D ink, glow, web, text, high; uniform vec2 px; uniform float now, size, ratio, lit, big;
 vec3 near(vec2 u){ return texture(ink, u).rgb; }
 vec3 wide(vec2 u){ return texture(glow, u).rgb; }
 float h(vec2 u){ return texture(high, u).a; }
@@ -116,7 +116,7 @@ void main(){
   vec2 g = vec2(h(uv+vec2(e.x,0.))-h(uv-vec2(e.x,0.)), h(uv+vec2(0.,e.y))-h(uv-vec2(0.,e.y)));
   float up = h(uv);
   // The letters are rounded all the way over, like a bead of water.
-  vec3 n = normalize(vec3(-g*4.2, 1.));
+  vec3 n = normalize(vec3(-g*mix(2.4, 4.2, big), 1.));
 
   vec3 c = water(uv);
   // They keep light off the water, and gather what they caught at their feet.
@@ -135,7 +135,7 @@ void main(){
     // Coloured glass lets its own colour through, and a lit room fills it a little.
     vec3 body = through*(.35+2.1*tint);
     vec3 fill = wide(uv)*1.6 + near(uv)*.5;
-    body += tint*(.10 + fill*1.3)*(.55+.75*smoothstep(.45,1.,up));
+    body += tint*(mix(.26, .11, big) + fill*1.3)*(.55+.75*smoothstep(.45,1.,up));
     // Light from above goes in at the top and pools inside the far edge.
     float pool = smoothstep(.0,.75,dot(n.xy, vec2(-.38,-.92)))*smoothstep(.02,.2,edge);
     body += (tint*.55 + fill*tint*3. + fill*.4)*pool;
@@ -145,9 +145,9 @@ void main(){
     // One lamp, up and to the left: a hard small glint and a soft one round it.
     vec3 lamp = normalize(vec3(-.42,.72,.62));
     float s = max(0., dot(reflect(vec3(0.,0.,-1.), n), lamp));
-    body += vec3(1.,.97,.93)*(1.6*smoothstep(.965,.99,s) + .16*pow(s, 9.));
+    body += vec3(1.,.97,.93)*(mix(.25, 1.6, big)*smoothstep(mix(.9,.965,big),.99,s) + .16*pow(s, 9.));
     // Too thin to be glass: plain letters, lit from below.
-    body = mix(tint*.42 + fill*tint + fill*.25, body, smoothstep(.26, .52, up));
+    body = mix(tint*.6 + fill*tint + fill*.25, body, smoothstep(.26, .52, up));
     c = mix(c, body, a);
   }
   c = 1.-exp(-c*1.6*lit);
@@ -343,7 +343,7 @@ export class Glass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const step = this.size * 0.021;
+      const step = Math.max(this.size * 0.021, 1.05);
       this.run("blur", high[0], { t: this.textTex, d: [step / this.wide, 0] });
       this.run("blur", high[1], { t: high[0].t, d: [0, step / this.tall] });
     }
@@ -365,7 +365,9 @@ export class Glass {
     this.run("glow", glow[0], { x: ink[0].t, d: [1 / glow[0].w, 0] });
     this.run("glow", glow[1], { x: glow[0].t, d: [0, 1 / glow[0].h] });
     const at = this.still ? 3 : now % 1000;
+    // Small letters haven't the pixels for a sharp glint.
+    const k = Math.min(1, Math.max(0, (this.size * this.dpr - 34) / 50));
     this.run("web", this.web, { now: at, ratio, down: this.down / this.tall });
-    this.run("show", null, { ink: ink[0].t, glow: glow[1].t, web: this.web.t, text: this.textTex, high: high[1].t, px: [1 / this.wide, 1 / this.tall], now: at, size: this.size, ratio, lit: this.lit });
+    this.run("show", null, { ink: ink[0].t, glow: glow[1].t, web: this.web.t, text: this.textTex, high: high[1].t, px: [1 / this.wide, 1 / this.tall], now: at, size: this.size, ratio, lit: this.lit, big: k * k * (3 - 2 * k) });
   }
 }
