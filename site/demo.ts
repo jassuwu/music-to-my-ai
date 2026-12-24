@@ -273,9 +273,15 @@ function perform(band: Stage, text: string, mine: number): void {
   step();
 }
 
+/* Vercel Web Analytics, queued by the shim in index.html. Custom events are a
+   Pro feature; on Hobby the call is a no-op. It says which voice, and never
+   anything about text someone pasted. */
+declare const va: undefined | ((kind: string, event: { name: string; data?: Record<string, string> }) => void);
+
 play.addEventListener("click", () => {
-  if (busy) finish("stopped");
-  else void start(reply);
+  if (busy) return finish("stopped");
+  if (typeof va === "function") va("event", { name: "demo played", data: { voice: voice.value } });
+  void start(reply);
 });
 for (const near of ["pointerenter", "pointerdown", "focus"]) play.addEventListener(near, () => void warm());
 

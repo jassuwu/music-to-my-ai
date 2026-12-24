@@ -3,7 +3,7 @@
  *
  *   mkdir -p .out/orig .out/r1
  *   git archive origin/main | tar x -C .out/orig
- *   git archive round-one | tar x -C .out/r1 && ln -s "$PWD/node_modules" .out/r1/node_modules
+ *   git archive c0eb430 | tar x -C .out/r1 && ln -s "$PWD/node_modules" .out/r1/node_modules
  *   CHROME=<a headless chrome> bun lab/nine.ts
  *
  * The original only runs in a browser, so its own mapping and sampler run in

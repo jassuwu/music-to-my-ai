@@ -539,8 +539,8 @@
       </p>
 
       <p>
-        it collects nothing, sends nothing, and makes no network requests. the
-        samples ship inside it.
+        the extension collects nothing, sends nothing, and makes no network
+        requests. the samples ship inside it.
       </p>
 
       <p>
@@ -552,7 +552,11 @@
 
       <ul class="links">
         <li>
-          <a href="https://github.com/jassuwu/music-to-my-ai/releases/latest"
+          <!-- The release's own download_count is the honest number; this
+               only says how many people got as far as clicking. -->
+          <a
+            href="https://github.com/jassuwu/music-to-my-ai/releases/latest"
+            onclick="va('event', { name: 'download' })"
             >download the zip</a
           >
         </li>
@@ -565,6 +569,11 @@
         <p>samples: vsco 2 community edition (cc0) and fluidr3 (mit)</p>
       </footer>
     </main>
+    <!-- Vercel Web Analytics: the plain-html script, no npm package, no build step. -->
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
     <script src="demo.js"></script>
   </body>
 </html>

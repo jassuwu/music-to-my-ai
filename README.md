@@ -20,7 +20,7 @@ seven voices, one volume slider, per-site checkboxes, mute with a shortcut (`⌥
 bun install
 bun run build     # dist/, load unpacked at chrome://extensions
 bun run check     # permissions, licences, samples and versions agree
-bun test          # includes three made-up working days
+bun run test      # includes three made-up working days
 bun run package   # a zip anyone can unzip and load unpacked
 bun run site      # dist-site/, the demo page
 bun run bench     # pretend chat pages that stream like the real ones

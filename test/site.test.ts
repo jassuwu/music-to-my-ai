@@ -8,7 +8,7 @@ import { rng } from "../src/music/rng";
 
 /** The page itself, with a pretend speaker and a clock turned by hand. */
 const win = new Window({ url: "http://localhost/", settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true } });
-win.document.write((await Bun.file("site/index.html").text()).replace(/<script.*<\/script>/, ""));
+win.document.write((await Bun.file("site/index.html").text()).replace(/<script[\s\S]*?<\/script>/g, ""));
 const $ = <T extends Element>(id: string): T => win.document.getElementById(id) as unknown as T;
 
 const asked: string[] = [];

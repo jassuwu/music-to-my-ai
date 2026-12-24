@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      # Two of the tests decode the shipped samples.
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
 
       - name: permissions, privacy, licences, versions
         run: bun run check
@@ -28,7 +30,7 @@ jobs:
         run: bun run typecheck
 
       - name: tests, and three working days
-        run: bun test
+        run: bun run test
 
       - name: extension builds
         run: bun run build
