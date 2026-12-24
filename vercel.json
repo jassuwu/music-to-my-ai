@@ -4,6 +4,7 @@
   "buildCommand": "bun run site",
   "outputDirectory": "dist-site",
   "framework": null,
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/packs/(.*)",

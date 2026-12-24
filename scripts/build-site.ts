@@ -25,6 +25,7 @@ async function build(): Promise<void> {
   await Promise.all([
     cp("site/index.html", `${OUT}/index.html`),
     cp("site/choose.html", `${OUT}/choose.html`),
+    cp("site/privacy.html", `${OUT}/privacy.html`),
     cp("site/style.css", `${OUT}/style.css`),
     cp("site/fonts", `${OUT}/fonts`, { recursive: true }),
     cp("assets/icons", `${OUT}/icons`, { recursive: true }),

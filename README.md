@@ -20,13 +20,13 @@ a chrome extension. when a reply streams in, every bit of text that lands plays 
 
 most of the day you aren't looking at the tab, so then it plays from the next room: softer, darker, fewer notes. it thins out as a reply gets long and as the day does. it stops for a call or a song in another tab. several replies at once play one piece.
 
-pick a sound in the popup. there are a few and they're nothing like each other.
+pick a sound in the popup. there are a few and they're nothing like each other. `⌥⇧M` turns it off and on, `alt+shift+m` if you're not on a mac.
 
 ## what it knows
 
 your words never leave the tab they're in. the part that plays gets told how long each bit was, how it ended and what kind of thing it was in. two permissions, no servers, no analytics, and `bun run check` fails if anything in `src/` tries to call out.
 
-chrome will still tell you it can read nine chat sites. it has to. that's where the replies are.
+chrome will still tell you it can read nine chat sites. it has to. that's where the replies are. [docs/extension.md](docs/extension.md) says exactly what it reads and what nobody has tested.
 
 ## works on
 
