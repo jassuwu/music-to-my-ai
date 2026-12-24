@@ -11,7 +11,7 @@ import { mod12 } from "./fields";
  * it, and only bars that belong to the new chord go on ringing. The kalimba is
  * worked out, because every recorded one brings its neighbours: tines nobody
  * played, ringing in their own tuning. See lab/postcards/tines.ts for how close
- * it is to forty real ones.
+ * it is to thirty-eight real ones.
  */
 
 /** Who plays it. `hint.who` on every note. */

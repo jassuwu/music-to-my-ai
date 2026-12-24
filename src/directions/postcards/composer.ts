@@ -16,8 +16,8 @@ import { KALIMBA, MARIMBA, VIBES } from "./trio";
  * between. Left to itself that falls into threes and twos, but it's never left
  * to itself: the lilt is the text's own, and a different text lilts differently.
  *
- * The kalimba has the tune (cell.ts). At a full stop the field changes, a low
- * bar says so, and the pedal clears. None of those is home. Low do is struck
+ * The kalimba has the tune (cell.ts). At a full stop with some words behind it
+ * the field changes, a low bar says so, and the pedal clears. None of those is home. Low do is struck
  * once, when the reply is over.
  */
 
@@ -564,7 +564,7 @@ export class Postcards implements Composer {
     if (m.place === "heading") return this.heading(p, m, at, cause);
     if (m.place === "list") return m.opens ? this.item(p, m, at, cause, from) : this.inItem(p, m, at, cause);
     if (m.chars >= 110 && m.chars > p.usual * 2) return this.lump(p, m, at, cause);
-    if (quiet > 2.2) return this.pickUp(p, m, at, cause);
+    if (quiet > 2.2) return this.pickUp(p, at, cause);
     this.prose(p, m, at, cause);
   }
 
@@ -780,7 +780,7 @@ export class Postcards implements Composer {
   }
 
   /** Stuck, and now it isn't: the same place, a breath, on. */
-  private pickUp(p: Player, m: Moment, at: number, cause: number): void {
+  private pickUp(p: Player, at: number, cause: number): void {
     this.trace?.(at, "picks up");
     if (p.fresh) this.phrase(p, at);
     this.turned = at;
@@ -789,7 +789,6 @@ export class Postcards implements Composer {
     this.tune(p, t + 0.05, cause, this.fit(p.at, true, 1), 0.48);
     p.since = 0;
     this.onset(p, at, t + 0.06);
-    void m;
   }
 
   /** A new place. The vibraphone says it alone, in long notes, from somewhere else. */
