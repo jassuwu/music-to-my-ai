@@ -1,4 +1,5 @@
 import type { Begin, ReplyEvent, Scene } from "../core/types";
+import { freeAt, noise, QUIET, type Noise } from "./manners";
 
 /**
  * Front of house. Decides who is heard, from how far away, how loud, and when
@@ -23,8 +24,6 @@ export const WISHES: Wishes = { volume: 0.6, muted: false, away: false, over: fa
 const CHAIRS = 3;
 /** Seconds for "in front of you" to become "in the next room", and back. */
 const WALK = 1.2;
-/** After other sound stops, wait this long: a call has pauses. */
-const MANNERS = 4;
 /** Silent this long and someone else can have the chair: an agent can wait on a test for an hour. */
 const LAPSE = 20;
 /** Minutes of steady playing that make the last quarter hour feel full. */
@@ -72,8 +71,8 @@ export class House {
   private today = 0;
   private counted = 0;
   private lastSound = -Infinity;
-  private noisySince = -Infinity;
-  private noisy = false;
+  /** What everyone else is up to. */
+  others: Noise = QUIET;
 
   wish(w: Partial<Wishes>): void {
     this.wishes = { ...this.wishes, ...w };
@@ -108,8 +107,7 @@ export class House {
    */
   outside(audible: boolean, now: number): boolean {
     const was = this.quiet(now);
-    if (audible !== this.noisy) this.noisySince = now;
-    this.noisy = audible;
+    this.others = noise(this.others, audible, now);
     const stop = !was && this.quiet(now);
     if (stop) this.interrupt();
     return stop;
@@ -117,7 +115,7 @@ export class House {
 
   /** True while something other than the reply has the floor. */
   quiet(now: number): boolean {
-    return !this.wishes.over && (this.noisy || now - this.noisySince < MANNERS);
+    return !this.wishes.over && now < freeAt(this.others);
   }
 
   /** The stage reports how long it has just been sounding. */

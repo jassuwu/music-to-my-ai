@@ -24,7 +24,7 @@ describe("the extension, put together", () => {
     expect((w.host.store.session.kept as any).events.at(-1)).toMatchObject({ type: "end", how: "done", asked: true });
   });
 
-  test("a call starts and it stops; the call ends and it waits, then comes back in", async () => {
+  test("another tab pings and it stops; then it waits a moment, and comes back in", async () => {
     w = world();
     w.host.front = 1;
     const writing = write(w.start("content", "page-entry", 1), SECRET.repeat(16));
@@ -43,6 +43,52 @@ describe("the extension, put together", () => {
     await wait(5000);
     expect(w.notes().length).toBeGreaterThan(0);
     await writing;
+  }, 20000);
+
+  test("on a call, it keeps out of it the whole time you're the one talking", async () => {
+    w = world();
+    w.host.front = 1;
+    const other = (audible: boolean): void => {
+      w.host.tabs.set(9, { audible, muted: false });
+      w.host.onUpdated.tell(9, { audible });
+    };
+    // Nobody's here to notice the call yet: no reply, no player.
+    w.start("background", "background");
+    other(true);
+    await wait(12_000);
+    other(false);
+    await wait(8000);
+    const writing = write(w.start("content", "page-entry", 1), SECRET.repeat(40));
+    await wait(25_000);
+    expect(w.notes()).toEqual([]);
+    w.host.drop("content", 1);
+    await writing;
+  }, 60000);
+
+  test("a private window leaves nothing behind, not even how long it went on", async () => {
+    w = world();
+    w.host.front = 1;
+    w.host.hidden.add(1);
+    await write(w.start("content", "page-entry", 1), SECRET);
+    await wait(12_000);
+    expect(w.notes().length).toBeGreaterThan(3);
+    expect(w.host.store.session.kept ?? null).toBeNull();
+    expect(w.host.store.session.tally ?? null).toBeNull();
+  }, 20000);
+
+  test("just installed, nothing played yet: picking a sound still makes one", async () => {
+    w = world();
+    w.host.front = 1;
+    const popup = w.start("popup", "popup") as any;
+    await wait(300);
+    const pick = [...popup.document.querySelectorAll("#sounds input")][1] as any;
+    pick.checked = true;
+    pick.dispatchEvent(new popup.Event("change"));
+    await wait(6000);
+    expect(w.notes().length).toBeGreaterThan(5);
+    // It was never a reply, so there's nothing to keep.
+    await wait(4000);
+    expect(w.host.store.session.kept ?? null).toBeNull();
   }, 20000);
 
   test("the shortcut means now", async () => {

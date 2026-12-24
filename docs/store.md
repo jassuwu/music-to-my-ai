@@ -43,7 +43,7 @@ in the popup:
 - not on this site.
 - play the last one again, or keep it as a file.
 
-if another tab makes a sound, it stops. calls are fine.
+if another tab makes a sound, it stops, and it stays out of a call in a tab. it can't hear a call in an app, so there's the shortcut.
 
 it knows claude and chatgpt best. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it reads by careful guess, so tell me if one goes quiet. tabs that were already open need a reload after you install it.
 
