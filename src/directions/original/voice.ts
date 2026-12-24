@@ -16,13 +16,15 @@ const NOTHING = 0.0001;
 const Q = db(1);
 
 /**
- * The old room was 2.2 seconds of fading noise. This is `Room` set to fade and
- * ring like it, and as loud: see WET.
+ * The old room was 2.2 seconds of fading noise. Set like this, `Room` is within
+ * 1.5 dB of it on the way down to -30 dB, and within 5% in brightness (2.36 kHz
+ * against 2.41 for what gets through the lowpass).
  */
-const ROOM: RoomShape = { tail: 2.4, high: 1, low: 1, size: 0.8, gap: 0.001, cut: 10 };
-const WET = 1;
-/** The old limiter turned everything up, and its volume started at 0.6. Both are in here. */
-const LEVEL = 1;
+const ROOM: RoomShape = { tail: 3.2, high: 1.5, low: 1, size: 1.3, gap: 0.001, cut: 10 };
+/** And as loud as it. */
+const WET = db(-4);
+/** The old limiter turned everything up by 2.7 dB, and its volume started at 0.6. */
+const LEVEL = 0.6 * db(2.7);
 
 class Voice {
   on = false;
