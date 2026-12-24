@@ -86,13 +86,14 @@ export class Pocket {
   pace = 0.2;
   private last = -Infinity;
 
-  add(s: Stroke): Moment | null {
+  /** `full`: other people are playing. Keep it for later whatever the gap says. */
+  add(s: Stroke, full = false): Moment | null {
     if (this.last > -Infinity) this.pace += (Math.min(0.5, s.at - this.last) - this.pace) * 0.25;
     this.last = s.at;
     // A new block is news. It doesn't wait out a breath, or the last one goes missing.
     if (s.opens && s.place !== "prose" && s.place !== "quote" && s.place !== "thinking") this.free = Math.min(this.free, this.soon);
     const all = this.held ? add(this.held, s) : one(s);
-    if (s.at >= this.free - 1e-6) {
+    if (!full && s.at >= this.free - 1e-6) {
       this.held = null;
       return { ...all, at: s.at };
     }
@@ -115,8 +116,11 @@ export class Pocket {
     // More is probably about to land. Give it a frame or two and land with it.
     const wait = this.pace < 0.07 ? Math.min(PATIENCE - late, this.pace * 1.3) : 0;
     if (now < this.free + wait) return null;
+    // Kept back by a full room, not by the gap: land now, or with the next piece.
+    const at = Math.max(this.free, m.cause) + wait;
+    if (now - m.cause > PATIENCE + 0.015) return null;
     this.held = null;
-    return { ...m, at: Math.max(this.free, m.cause) + wait };
+    return { ...m, at: now - at > 0.015 ? now : at };
   }
 
   /** Whatever is held, now: the reply is over. */

@@ -67,6 +67,8 @@ export class Neck {
   readonly pitch: number[] = [0, 0, 0, 0, 0, 0];
   readonly since: number[] = [-99, -99, -99, -99, -99, -99];
   private readonly trial: number[] = [0, 0, 0, 0, 0, 0];
+  /** Open strings the chord has no use for that are still ringing. */
+  private readonly loose: boolean[] = [false, false, false, false, false, false];
   /** Strings the hand has left since the last note: they stop ringing. */
   private left = 0;
 
@@ -99,6 +101,20 @@ export class Neck {
     this.since[string] = at;
     // Playing a string is its own way of stopping what was on it.
     this.left &= ~(1 << string);
+    this.loose[string] = false;
+    for (let s = 0; s < STRINGS; s++) if (this.loose[s] && !this.clear(s, this.now)) this.hush(s);
+  }
+
+  /** Could this string ring open under a hand held like that? */
+  private clear(string: number, hand: readonly number[]): boolean {
+    for (let s = 0; s < STRINGS; s++) this.trial[s] = hand[s]!;
+    this.trial[string] = 0;
+    return playable(this.trial, this.capo);
+  }
+
+  private hush(string: number): void {
+    this.left |= 1 << string;
+    this.loose[string] = false;
   }
 
   private lift(string: number, to: number): void {
@@ -109,15 +125,14 @@ export class Neck {
   /** The hand moves. Open strings the new chord can live with go on ringing. */
   move(shape: Frets, keep: (midi: number) => boolean): void {
     this.shape = [...shape];
-    for (let s = 0; s < STRINGS; s++) this.trial[s] = shape[s]!;
     for (let s = 0; s < STRINGS; s++) {
       const to = shape[s]!;
+      const was = this.now[s]!;
+      const ringing = was === 0 || (was < 0 && this.loose[s]!);
       // A finger lying across the neck lies across this string too.
-      this.trial[s] = 0;
-      const open = this.now[s]! <= 0 && to <= 0 && (to === 0 || playable(this.trial, this.capo));
-      this.trial[s] = to;
-      if (!open && this.now[s] !== to) this.left |= 1 << s;
-      else if (!keep(this.pitch[s]!)) this.left |= 1 << s;
+      const stays = keep(this.pitch[s]!) && (to > 0 ? was === to : ringing && (to === 0 || this.clear(s, shape)));
+      if (!stays) this.left |= 1 << s;
+      this.loose[s] = stays && to < 0;
       this.now[s] = to;
     }
   }
