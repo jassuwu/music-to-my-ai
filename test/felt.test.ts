@@ -68,6 +68,14 @@ describe("time", () => {
     expect(lag[lag.length >> 1]!).toBeLessThan(0.02);
     expect(lag[Math.floor(lag.length * 0.95)]!).toBeLessThan(0.12);
   });
+  test("on time from next door and at the end of a long day too", async () => {
+    for (const site of ["claude", "chatgpt", "frames"]) {
+      const { n } = play(await heard("essay", site), 3, { near: 0, tired: 1 });
+      const first = new Map<number, number>();
+      for (const x of n) if (!first.has(x.cause)) first.set(x.cause, x.at - x.cause);
+      expect(Math.max(...first.values())).toBeLessThan(0.12);
+    }
+  });
   test("the rest of a gesture isn't far behind its first note", () => {
     // At "instant" several blocks land at once and share a time, not a gesture.
     for (const { n } of takes.filter((t) => t.site !== "instant")) {
@@ -182,6 +190,20 @@ describe("what it says", () => {
 });
 
 describe("company", () => {
+  test("the tune stays in the warm part of the piano and out of the left hand's way", () => {
+    let under = 0;
+    let all = 0;
+    for (const { n } of takes) {
+      const inner = n.filter((x) => x.role === "inner");
+      for (const x of n.filter((y) => y.role === "lead" && !y.hint?.dry)) {
+        expect(x.midi).toBeGreaterThan(60);
+        expect(x.midi).toBeLessThan(90);
+        all++;
+        if (inner.some((y) => Math.abs(y.at - x.at) < 0.2 && y.midi >= x.midi)) under++;
+      }
+    }
+    expect(under / all).toBeLessThan(0.05);
+  });
   test("two replies are one piece: one bass, one harmony, two chairs", async () => {
     const a = await heard("essay", "claude", 1);
     const b = (await heard("list", "claude", 2)).map((e) => ({ ...e, stream: "b", at: e.at + 2 }));
@@ -247,6 +269,13 @@ describe("the instrument", () => {
       return power(run(p, 1.2), 0.8, 1.1);
     };
     expect(after(1)).toBeGreaterThan(after(0) + 8);
+  });
+  test("a string rings on after its recording has ended", () => {
+    const p = new Piano(48000, pack);
+    p.play(note(0, 60));
+    const l = run(p, 6);
+    expect(power(l, 5, 6)).toBeGreaterThan(-80);
+    expect(power(l, 5, 6)).toBeLessThan(power(l, 1, 2) - 6);
   });
   test("next door is quieter", () => {
     const at = (near: number): number => {

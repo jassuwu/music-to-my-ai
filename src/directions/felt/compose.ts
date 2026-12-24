@@ -216,6 +216,8 @@ export class FeltComposer implements Composer {
     // Ordinary words leave one place a second free for something that can't wait.
     let open = Math.max(p.lastOnset + need, p.busy, p.onsets[(p.beat + (must ? 0 : 1)) % BUSY]! + 1);
     if (must) open = Math.max(p.lastOnset + SAME, Math.min(open, now + LATE));
+    // Whoever isn't leading listens first, and plays into the gaps.
+    else if (p.scene.voices > 1 && this.crowd(now) > 0.5 && !this.leads(p)) open = Math.max(open, now + 0.1);
     if (now >= open || p.lastOnset < 0) {
       if (m.stop === "sentence" && m.past <= 2 && m.place === "prose" && p.begun) {
         p.held = m;
