@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>bench</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 13px/1.5 system-ui; display: grid; grid-template: auto 1fr / 1fr 1fr 332px; height: 100vh; }
+  header { grid-column: 1 / -1; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  iframe { border: 0; width: 100%; height: 100%; }
+  .tab { border: 3px solid transparent; }
+  .tab.front { border-color: #a78bfa; }
+  #log { font: 11px/1.5 ui-monospace, monospace; padding: 8px; overflow: auto; white-space: pre-wrap; }
+  .side { display: grid; grid-template-rows: 460px 1fr; min-height: 0; }
+</style>
+<header id="bar"></header>
+<div class="tab" id="t1"></div>
+<div class="tab" id="t2"></div>
+<div class="side"><div id="popup"></div><div id="log"></div></div>
+<div id="hidden" hidden></div>
+<script src="/bench/index.js"></script>
+</html>

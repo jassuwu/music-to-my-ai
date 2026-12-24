@@ -194,6 +194,8 @@ export interface Direction {
   readonly id: string;
   /** What the listener sees. Lower case, one or two words. */
   readonly name: string;
+  /** A few words for someone choosing. */
+  readonly about?: string;
   /** Pack ids under assets/packs, loaded before build(). */
   readonly packs: readonly string[];
   /** Same seed, same music for the same events. */

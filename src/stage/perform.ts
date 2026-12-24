@@ -47,12 +47,24 @@ export interface Rendered {
   readonly limited: number;
 }
 
+interface RenderOptions {
+  readonly rate: number;
+  readonly from: number;
+  readonly seconds: number;
+  readonly volume?: number;
+}
+
 /** Notes to samples. `from` seconds is frame 0. */
-export function render(
-  instrument: Instrument,
-  gestures: readonly Gesture[],
-  opts: { rate: number; from: number; seconds: number; volume?: number },
-): Rendered {
+export function render(instrument: Instrument, gestures: readonly Gesture[], opts: RenderOptions): Rendered {
+  const it = rendering(instrument, gestures, opts);
+  for (;;) {
+    const step = it.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** The same, a second at a time, for a page that has to stay awake. Yields 0-1. */
+export function* rendering(instrument: Instrument, gestures: readonly Gesture[], opts: RenderOptions): Generator<number, Rendered> {
   const { rate, from, seconds, volume = 1 } = opts;
   const total = Math.ceil(seconds * rate);
   const l = new Float32Array(total);
@@ -72,6 +84,7 @@ export function render(
     const br = r.subarray(at, at + n);
     instrument.render(bl, br, n);
     master.render(bl, br, n);
+    if (Math.floor((at + n) / rate) > Math.floor(at / rate)) yield (at + n) / total;
   }
   return { l, r, rate, limited: master.worst };
 }
