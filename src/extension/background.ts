@@ -64,7 +64,6 @@ async function answer(m: Extract<Message, { to: "background" }>): Promise<unknow
     return true;
   }
   const { tally = null, kept = null } = (await chrome.storage.session.get(["tally", "kept"])) as { tally?: Tally; kept?: Kept };
-  if (m.t === "last") return kept;
   return { settings: await settings(), tally, kept, others: await others() } satisfies Briefing;
 }
 

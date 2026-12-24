@@ -706,25 +706,6 @@ describe("what a second reader found", () => {
     expect(o.text().match(/Good question/g)?.length).toBe(2);
   });
 
-  test("esc stops it: that's stopped, not done. Esc for something else isn't", async () => {
-    const o = watch("claude");
-    const esc = (): unknown => doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as never);
-    const m = el('<div data-is-streaming="true"><p></p></div>');
-    await say(m.querySelector("p")!, "Half of a ");
-    esc();
-    m.setAttribute("data-is-streaming", "false");
-    await wait(500);
-    expect(o.how()).toBe("stopped");
-    const n = el('<div data-is-streaming="true"><p></p></div>');
-    await say(n.querySelector("p")!, "A whole ");
-    esc();
-    await wait(1200);
-    await say(n.querySelector("p")!, "answer, with a menu closed half way.");
-    n.setAttribute("data-is-streaming", "false");
-    await wait(500);
-    expect(o.how()).toBe("done");
-  });
-
   test("a very long reply is looked at less often, and nothing's missed", async () => {
     // A clock that says counting took as long as it does on a real page.
     let extra = 0;

@@ -8,16 +8,6 @@ import type { Far } from "./stand";
 /** What the popup calls the site it's on. */
 const HERE = "this page";
 
-/** What it asks of the page, besides what a `Show` always had. */
-interface Needs {
-  /** How the page turns its sound on, inside a click or a key. */
-  wake(): Promise<unknown>;
-  /** 1 is as loud as the page is. 0 is silent, and the words still go by. */
-  volume: number;
-  /** The last thing it said, whole. */
-  last: Recording | null;
-}
-
 /**
  * The extension's popup, on the page, working. The page is the chat it's
  * reading and the player it's talking to: what the page says shows up in it,
@@ -25,8 +15,7 @@ interface Needs {
  *
  * Call it last: it listens in on the hooks `show` has by then.
  */
-export function pocket(frame: HTMLIFrameElement, page: Show): void {
-  const show = page as Show & Needs;
+export function pocket(frame: HTMLIFrameElement, show: Show): void {
   let settings: Settings = { ...SETTINGS, sound: show.sound };
   let kept: Kept | null = null;
   /** The words of it. The popup never has those, the page does. */

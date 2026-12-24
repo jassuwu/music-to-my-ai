@@ -105,7 +105,7 @@ describe("someone's private chat", () => {
     const evil = w.host.make("content", 2);
     const heard: unknown[] = [];
     let answer: unknown;
-    evil.runtime.sendMessage({ to: "background", t: "last" }).then((x: unknown) => (answer = x), () => {});
+    evil.runtime.sendMessage({ to: "background", t: "hello" }).then((x: unknown) => (answer = x), () => {});
     const port = evil.runtime.connect({ name: "popup" });
     port.onMessage.addListener((m: unknown) => heard.push(m));
     evil.runtime.sendMessage({ to: "background", t: "remember", tally: null, kept: null }).catch(() => {});

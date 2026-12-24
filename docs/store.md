@@ -41,7 +41,7 @@ in the popup:
 - volume.
 - only when i'm looking at something else.
 - not on this site.
-- play the last one again, or keep it as a file.
+- play the last one again, or save it as a file.
 
 if another tab makes a sound, it stops, and it stays out of a call in a tab. it can't hear a call in an app, so there's the shortcut.
 

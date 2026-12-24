@@ -51,6 +51,16 @@ export class Show {
   onAsked: (what: string) => void = () => {};
   onNote: (n: Note) => void = () => {};
   onBooked: (e: ReplyEvent) => void = () => {};
+  /** How the page turns its sound on, inside a click or a key. */
+  wake: () => Promise<unknown> = () => this.open();
+  /** The last thing said, whole, to say again. */
+  last: Recording | null = null;
+  private level = 1;
+  /** 1 is as loud as the page is. 0 is silent, and the words still go by. */
+  set volume(to: number) {
+    this.level = to;
+    if (this.stage) this.stage.volume = 1.35 * to;
+  }
 
   constructor(
     readonly glass: Surface,
@@ -82,6 +92,7 @@ export class Show {
       await s.use(this.sound);
       s.onGestures((list) => this.take(list));
       this.stage = s;
+      this.volume = this.level;
       return s;
     });
     void this.opening.then((s) => s.ctx.resume());
@@ -102,6 +113,7 @@ export class Show {
   play(rec: Recording, scene: Partial<Scene> = {}): void {
     this.stop(0.15);
     const id = `show-${++this.runs}`;
+    this.last = rec;
     const s = this.stage;
     const seed = this.runs * 7919 + Math.floor(Math.random() * 1000);
     const sc = { ...this.scene, ...scene, hour: new Date().getHours() };
@@ -151,7 +163,9 @@ export class Show {
       this.stop(0.2);
       this.onAsked("");
       this.reader = new Reader(`typed-${++this.runs}`, "you", this.runs);
-      s.hear(this.reader.begin(at), this.scene);
+      const begin = this.reader.begin(at);
+      s.hear(begin, this.scene);
+      this.onBooked(begin);
       this.block++;
       this.set("playing");
     }
@@ -160,7 +174,10 @@ export class Show {
     if (this.typed.length === 1) this.writing.margin = this.room();
     this.writing.set(this.typed);
     const stroke = this.reader.read(a);
-    if (stroke) s.hear(stroke, this.scene);
+    if (stroke) {
+      s.hear(stroke, this.scene);
+      this.onBooked(stroke);
+    }
   }
 
   /** Took some letters back. The notes stay played. */
@@ -182,7 +199,11 @@ export class Show {
   sent(): void {
     if (!this.reader || !this.stage) return;
     this.wrote = this.typed;
-    this.stage.hear(this.reader.end(this.stage.now() + 0.004, "done"), this.scene);
+    const end = this.reader.end(this.stage.now() + 0.004, "done");
+    this.stage.hear(end, this.scene);
+    const t0 = this.typed[0]?.at ?? end.at;
+    this.last = { id: "typed", title: "", site: "you", pieces: this.typed.map((a) => ({ at: a.at - t0, text: a.text })), end: { at: end.at - t0, how: "done" } };
+    this.onBooked(end);
     this.reader = null;
     this.typed = [];
     this.ends = this.stage.now();

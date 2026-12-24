@@ -83,7 +83,7 @@ function state(): string {
   if (!now.on) return "off. nothing is being read.";
   if (live?.trouble === "blocked") return "the browser isn't letting any sound out. are your speakers there?";
   if (live?.trouble === "broken") return "something of mine broke. give it half a minute, then try again.";
-  if (live?.quiet) return "another tab is making sound, so i'm not.";
+  if (live?.quiet) return "another tab has the floor, so i'm not playing.";
   const nothing = now.volume < 0.005 ? " the volume's at nothing." : "";
   if (live?.again) return (last || forgotten ? "the last one, again." : "a made-up one, so you can hear it.") + nothing;
   const playing = live?.playing ?? [];

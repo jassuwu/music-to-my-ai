@@ -43,8 +43,6 @@ export type Message =
   | { to: "background"; t: "hello" }
   /** player → background: keep this for me. No `kept`, nothing kept. */
   | { to: "background"; t: "remember"; tally: Tally; kept: Kept | null }
-  /** popup → background: what did it last play? Answered with Kept | null. */
-  | { to: "background"; t: "last" }
   /** background → player */
   | { to: "player"; t: "settings"; settings: Settings }
   | { to: "player"; t: "outside"; audible: boolean }

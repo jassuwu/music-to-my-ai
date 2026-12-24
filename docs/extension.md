@@ -9,7 +9,7 @@ How it fits together, what it asks for, and what nobody has tested. The sound is
 | content | `src/extension/page.ts`, `src/sites/`, `src/read/` | as long as the chat tab | finds the reply, turns each new bit of text into a stroke: how long, how it ended, what kind of block |
 | player | `src/extension/player.ts` | until 30 s pass without a sound | the one hidden page that plays, for every tab at once |
 | background | `src/extension/background.ts` | a few seconds at a time | opens the player, notices other tabs making sound, holds the last reply in memory |
-| popup | `src/popup/` | while it's open | settings, the picture, play again, keep it |
+| popup | `src/popup/` | while it's open | settings, the picture, play again, save it |
 
 Tabs talk to the player down their own port, so a reply never waits for the background to wake. When the stop button appears on a chat page the player starts opening, before there's any text. If Chrome has closed the player, the next bit of text opens another, and the tab tells it how the reply began.
 
@@ -56,6 +56,8 @@ Again with `bun bench/latency.ts` and `bun bench/cost.ts`. `bun bench/stills.ts`
 Another tab makes sound and it stops. A ping, and it's back four seconds later. More than five seconds of sound lately and it waits a minute and a half, because a call's tab is silent while you're the one talking. If it comes back too early it waits twice as long next time, up to ten minutes. `src/stage/manners.ts`.
 
 It can't hear a call in a desktop app. That's what the shortcut's for.
+
+A reply you stop with esc sounds finished, not stopped. Telling them apart would mean listening for keys on a page where you type private things, so it doesn't.
 
 ## what Chrome does, from its docs and source
 

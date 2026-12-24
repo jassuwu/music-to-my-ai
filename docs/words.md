@@ -22,6 +22,7 @@ All of it is a draft. Change it where it lives, then change it here.
 - **all day, though.** most of the day you're not looking at the tab. then it plays from the next room: softer, darker, fewer notes. the endings still carry.
 - a long reply thins out as it goes. a call or a song in another tab, and it stops. two replies at once play one piece, not two.
 - and nothing plays unless something is being written. no loop, no drone, no backing track.
+- **this is all of it.** click the icon and you get this. it's the real one, and it's plugged into this page. pick another sound, or shut me up. (and the popup, working)
 - **it doesn't pass on a word.** your words stay in the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.
 - chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.
 - **get it.** it's a chrome extension, so it needs chrome, on a computer. download the zip and unzip it. open chrome://extensions and turn on developer mode. press "load unpacked" and pick the folder.
@@ -72,20 +73,25 @@ The whole page. It's also in `docs/store.md`, with everything the store's form a
 
 - on · off
 - volume · only when i'm looking at something else · play over other tabs · not on claude.ai
-- play the last one again · stop · keep it · kept · couldn't · no shortcut yet
+- play the last one again · stop · save it · 40% · saved · couldn't
+- on and off: ⌥⇧M · on and off: no shortcut yet
+- when you rest on them: the last one, as a wav file · change the shortcut
 - claude.ai is talking. (or thinking, making a list, quoting, drawing a table, writing code, using a tool) · claude.ai, chatgpt.com, all at once.
+- claude.ai is talking. you're looking at it, so i'm not playing. (or at me)
 - waiting for claude.ai to say something.
+- after any of those, if it's turned all the way down: the volume's at nothing.
 - off. nothing is being read.
-- another tab is making sound, so i'm not.
-- the last one, again.
+- another tab has the floor, so i'm not playing.
+- the last one, again. · a made-up one, so you can hear it.
 - not playing claude.ai. you said.
-- can't read this page. if it's claude or chatgpt, reload it.
+- can't read this page. if it's one of the nine i know, reload it.
 - this browser has nowhere for me to play from. chrome does.
 - the browser isn't letting any sound out. are your speakers there?
 - something of mine broke. give it half a minute, then try again.
-- the file it keeps: a reply, felt piano.wav
+- the file it saves: a reply, felt piano.wav
 - the icon's description, in chrome's own list: your ai talks, this plays it. you can hear it think, hear it write code, and hear when it's done.
 - the shortcut's, in chrome's own list: turn the music on or off
+- on the front page it's plugged into the page, so: this page is talking. · waiting for this page to say something. · not on this page
 
 ## the terminal's page, `src/listen`
 

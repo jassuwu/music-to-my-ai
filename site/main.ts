@@ -3,6 +3,7 @@ import { CHOICES } from "../src/directions";
 import { noteLight, shown } from "../src/look/colour";
 import { asked, room } from "./asked";
 import { link, opened, pasted, trim } from "./link";
+import { pocket } from "./pocket";
 import { Show } from "./show";
 import { stir } from "./stir";
 import { surface } from "../src/look/surface";
@@ -181,6 +182,9 @@ async function main(): Promise<void> {
       };
       step();
     });
+
+  show.wake = wake;
+  pocket($<HTMLIFrameElement>("pocket"), show);
 
   // In silence first: a page can't make a sound until it's touched. It can show one.
   if (sent) {

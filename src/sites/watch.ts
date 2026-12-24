@@ -136,19 +136,14 @@ export class Watcher {
         const b = e.target instanceof Element ? e.target.closest("button, [role=button]") : null;
         if (b && /\bstop\b/i.test(`${b.getAttribute("aria-label")} ${b.getAttribute("data-testid")}`)) this.stopped = this.now();
       });
-    // On claude, esc stops it too. If it was for something else, the next word says so.
-    const key = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") this.stopped = this.now();
-    };
+    // On claude, esc stops it too. That one sounds finished: knowing better would mean listening to what you type.
     const leave = (): void => this.finish("lost");
     document.addEventListener("click", click, true);
-    document.addEventListener("keydown", key, true);
     window.addEventListener("pagehide", leave);
     return () => {
       this.observer?.disconnect();
       clearTimeout(this.look_);
       document.removeEventListener("click", click, true);
-      document.removeEventListener("keydown", key, true);
       window.removeEventListener("pagehide", leave);
       this.finish("lost");
       this.forget();
