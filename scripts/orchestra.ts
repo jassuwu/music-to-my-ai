@@ -420,7 +420,9 @@ function hold(src: Ch, job: Job): Shaped {
   // Look for the two places that sound most alike, so the crossfade joins like to like.
   const fade = Math.round((section || roll ? 0.25 : 0.2) * RATE);
   const lo = 1.6;
+  // Treble up for the comparison: a match on the lowest partial alone lets the others cancel.
   const D = 8;
+  const treble = (x: Float32Array, keep: number): Float32Array => x.map((v, i) => v - keep * (i ? x[i - 1]! : 0));
   const small = ch.map((x) => {
     const n = Math.floor(x.length / D);
     const y = new Float32Array(n);
@@ -429,7 +431,7 @@ function hold(src: Ch, job: Job): Shaped {
       for (let j = -D; j < 2 * D; j++) s += (x[i * D + j] ?? 0) * (j < 0 ? j + D : j < D ? D : 2 * D - j);
       y[i] = s / (2 * D * D);
     }
-    return y;
+    return treble(y, 0.88);
   });
   let best = { r: -2, s: 0, e: 0, score: -9 };
   const m = Math.floor(fade / D);
@@ -459,17 +461,30 @@ function hold(src: Ch, job: Job): Shaped {
   // Down to the sample.
   const { s } = best;
   let e = best.e, r = -2;
+  const bright = ch.map((x) => treble(x, 0.985));
   let aa = 0;
-  for (const x of ch) for (let i = s - fade; i < s; i++) aa += x[i]! ** 2;
+  for (const x of bright) for (let i = s - fade; i < s; i++) aa += x[i]! ** 2;
   for (let c = best.e - D; c <= best.e + D; c++) {
     let ab = 0, bb = 0;
-    for (const x of ch) for (let i = 1; i <= fade; i++) {
+    for (const x of bright) for (let i = 1; i <= fade; i++) {
       ab += x[s - i]! * x[c - i]!;
       bb += x[c - i]! ** 2;
     }
     const v = ab / Math.sqrt(aa * bb + 1e-20);
     if (v > r) [r, e] = [v, c];
   }
+  const like = (n: number): number => {
+    let ab = 0, bb = 0, cc = 0;
+    for (const x of ch) for (let i = n; i < n + 960; i++) {
+      ab += x[s - fade + i]! * x[e - fade + i]!;
+      bb += x[s - fade + i]! ** 2;
+      cc += x[e - fade + i]! ** 2;
+    }
+    return ab / Math.sqrt(bb * cc + 1e-20);
+  };
+  let plain = 0;
+  const parts = Math.floor(fade / 960);
+  for (let i = 0; i < parts; i++) plain += like(i * 960) / parts;
   const tail = Math.round((0.06 + SLIDE) * RATE);
   const out = ch.map((x) => {
     const y = new Float32Array(e + tail);
@@ -478,7 +493,7 @@ function hold(src: Ch, job: Job): Shaped {
       const p = (Math.PI / 2) * ((i + 0.5) / fade);
       const a = Math.cos(p), b = Math.sin(p);
       // Equal power, less what the two already have in common.
-      y[e - fade + i] = (a * x[e - fade + i]! + b * x[s - fade + i]!) / Math.sqrt(1 + 2 * Math.max(-0.3, r) * a * b);
+      y[e - fade + i] = (a * x[e - fade + i]! + b * x[s - fade + i]!) / Math.sqrt(1 + 2 * Math.max(-0.3, plain) * a * b);
     }
     y.set(x.subarray(s, s + tail), e);
     return y;

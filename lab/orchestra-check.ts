@@ -11,7 +11,8 @@ import { join } from "node:path";
 import type { OrchestraZone } from "../scripts/orchestra";
 import { Fft } from "./fft";
 
-const DIR = join(import.meta.dir, "../assets/packs/orchestra");
+/** Somewhere else to look, to try the check itself on a broken copy. */
+const DIR = process.env.ORCHESTRA_DIR ?? join(import.meta.dir, "../assets/packs/orchestra");
 const RATE = 48000;
 const pack: { id: string; rate: number; licence: string; zones: OrchestraZone[] } = await Bun.file(join(DIR, "pack.json")).json();
 
@@ -56,7 +57,7 @@ function turning(x: Float32Array, a: number, n: number, hz: number, f0 = hz): { 
   const box = Math.max(8, Math.round(RATE / ((hz === f0 ? 0.1 : 0.25) * f0)));
   const hop = Math.max(1, Math.floor(box / 8));
   const m = Math.floor(n / hop);
-  let re = new Float64Array(m), im = new Float64Array(m);
+  let re: Float64Array = new Float64Array(m), im: Float64Array = new Float64Array(m);
   const w = (2 * Math.PI * hz) / RATE;
   for (let b = 0; b < m; b++) for (let i = b * hop; i < (b + 1) * hop; i++) {
     const v = x[a + i] ?? 0;
@@ -111,7 +112,7 @@ export function mend(x: Float32Array, s: number, e: number, n = 240): void {
   for (let i = 1; i <= n; i++) x[e - i] = x[e - i]! + (x[s - i]! - x[e - i]!) * (1 - (i - 1) / n);
 }
 
-interface Row { z: OrchestraZone; seconds: number; channels: number; cents: number; wobble: number; seam: number; spec: number; hiss: number; tick: number }
+interface Row { z: OrchestraZone; seconds: number; channels: number; cents: number; wobble: number; seam: number; spec: number; hiss: number; tick: number; dip: number }
 const rows: Row[] = [];
 
 async function check(z: OrchestraZone): Promise<void> {
@@ -121,7 +122,7 @@ async function check(z: OrchestraZone): Promise<void> {
   if (!want) return fail(z, "nobody asked for this");
   if (ch.length !== (want.stereo ? 2 : 1)) fail(z, `${ch.length} channels`);
   const held = z.art === "sus" || z.art === "roll";
-  const row: Row = { z, seconds: n / RATE, channels: ch.length, cents: 0, wobble: 0, seam: 0, spec: 0, hiss: 0, tick: -99 };
+  const row: Row = { z, seconds: n / RATE, channels: ch.length, cents: 0, wobble: 0, seam: 0, spec: 0, hiss: 0, tick: -99, dip: 0 };
   rows.push(row);
 
   let peak = 0, dc = 0;
@@ -165,7 +166,7 @@ async function check(z: OrchestraZone): Promise<void> {
       weight += w;
     }
     row.cents = sum / weight;
-    if (!(Math.abs(row.cents) < (held ? 15 : 25))) (Math.abs(row.cents) < 40 ? note : wrong).push(`${z.file}: root written ${z.root}, the other method says ${row.cents.toFixed(0)} cents from that`);
+    if (!(Math.abs(row.cents) < (held ? 15 : 25))) (Math.abs(row.cents) < 40 ? note : wrong).push(`${z.file}: root written ${z.root}, ${weight ? `the other method says ${row.cents.toFixed(0)} cents from that` : "nothing sounds within 90 cents of that"}`);
     const off = (z.root - Math.round(z.root)) * 100;
     if (Math.abs(off) > 35) note.push(`${z.file}: ${off > 0 ? "sharp" : "flat"} by ${Math.abs(off).toFixed(0)} cents before correction (root ${z.root.toFixed(2)})`);
     if (!plain) {
@@ -201,6 +202,20 @@ async function check(z: OrchestraZone): Promise<void> {
   });
   row.wobble = Math.max(...slow) - Math.min(...slow);
   if (row.wobble > 4) fail(z, `level moves ${row.wobble.toFixed(1)} dB round the loop`);
+
+  // The crossfade is the last quarter second. A partial that dims there dims every time round.
+  if (z.art === "sus") {
+    const inside = new Float64Array(24), rest = new Float64Array(24);
+    let ni = 0, nr = 0;
+    for (let at = s; at + 2048 <= e; at += 512) {
+      const f = at + 1024 > e - 0.19 * RATE && at + 1024 < e - 0.03 * RATE;
+      f ? ni++ : nr++;
+      for (const x of ch) spectrum(x, at).forEach((v, i) => { (f ? inside : rest)[i]! += v; });
+    }
+    const top = Math.max(...rest) / nr;
+    rest.forEach((v, i) => { if (v / nr > top * 1e-3) row.dip = Math.min(row.dip, db(inside[i]! / ni) - db(v / nr)); });
+    if (row.dip < -6) fail(z, `part of the tone drops ${(-row.dip).toFixed(1)} dB in the crossfade`);
+  }
 
   // The seam, also when a decoder has shifted everything by up to 7 ms.
   for (const shift of [0, 336, -336]) for (let x of ch) {
@@ -245,7 +260,7 @@ if (!/^CC0/.test(pack.licence)) fail("pack.json", `licence is ${pack.licence}`);
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const name = (m: number): string => `${NAMES[Math.round(m) % 12]}${Math.floor(Math.round(m) / 12) - 1}`;
 const range = (v: number[], d: number): string => `${Math.min(...v).toFixed(d)}..${Math.max(...v).toFixed(d)}`;
-console.log("what             zones  notes          gap  ready        level          off by  wobble  seam  noise  ch-s");
+console.log("what             zones  notes          gap  ready        level          off by  wobble  seam   dip  noise  ch-s");
 let total = 0;
 for (const [key, want] of Object.entries(WANT)) {
   const mine = rows.filter((r) => `${r.z.inst} ${r.z.art}` === key);
@@ -274,15 +289,16 @@ for (const [key, want] of Object.entries(WANT)) {
     `  ${range(mine.map((r) => r.z.ready), 3)}`.padEnd(14), range(mine.map((r) => r.z.level), 1).padEnd(14),
     Math.max(...mine.map((r) => Math.abs(r.cents))).toFixed(0).padStart(6),
     (held ? Math.max(...mine.map((r) => r.wobble)).toFixed(1) : "-").padStart(8), (held ? Math.max(...mine.map((r) => Math.max(r.seam, r.spec))).toFixed(2) : "-").padStart(6),
+    (held ? Math.min(...mine.map((r) => r.dip)).toFixed(1) : "-").padStart(5),
     (held && mine[0]!.hiss ? (-Math.min(...mine.map((r) => r.hiss))).toFixed(0) : "-").padStart(6), sum.toFixed(0).padStart(6),
   ].join(" "));
 }
 const bytes = pack.zones.reduce((s, z) => s + Bun.file(join(DIR, z.file)).size, 0);
 console.log(`\n${rows.length} files, ${(bytes / 1048576).toFixed(2)} MB, ${total.toFixed(0)} channel-seconds`);
-console.log("gap: semitones between recordings. off by: cents, the two pitch methods apart. seam: the jump there over the biggest one elsewhere, 1 or less is hidden. noise: dB under the note.");
+console.log("gap: semitones between recordings. off by: cents, the two pitch methods apart. seam: the jump there over the biggest one elsewhere, 1 or less is hidden. dip: dB the weakest part of the tone loses in the crossfade. noise: dB under the note.");
 if (bytes > 6 * 1048576) fail("pack", "over 6 MB");
 if (total > 480) fail("pack", `${total.toFixed(0)} channel-seconds`);
-if (process.argv.includes("--all")) for (const r of rows) console.log(`${r.z.file.padEnd(28)} root ${r.z.root.toFixed(2)} (${r.cents.toFixed(0)})  ${r.seconds.toFixed(2)}s  ${r.z.level} dB  ready ${r.z.ready}  wobble ${r.wobble.toFixed(1)}  seam ${r.seam.toFixed(2)}/${r.spec.toFixed(2)}  noise ${r.hiss.toFixed(0)}  tick ${r.tick.toFixed(0)}`);
+if (process.argv.includes("--all")) for (const r of rows) console.log(`${r.z.file.padEnd(28)} root ${r.z.root.toFixed(2)} (${r.cents.toFixed(0)})  ${r.seconds.toFixed(2)}s  ${r.z.level} dB  ready ${r.z.ready}  wobble ${r.wobble.toFixed(1)}  seam ${r.seam.toFixed(2)}/${r.spec.toFixed(2)}  noise ${r.hiss.toFixed(0)}  tick ${r.tick.toFixed(0)}  dip ${r.dip.toFixed(1)}`);
 if (note.length) console.log(`\nworth knowing:\n${note.map((n) => `  ${n}`).join("\n")}`);
 if (wrong.length) {
   console.log(`\nWRONG (${wrong.length}):\n${wrong.map((w) => `  ${w}`).join("\n")}`);
