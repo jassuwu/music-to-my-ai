@@ -51,6 +51,7 @@ class Player {
   usual = 24;
   /** The largest single piece in what's about to be played. Ten small ones aren't a lump. */
   piece = 0;
+  landed = -9;
   pace = 0.15;
   // The tune.
   step = 3;
@@ -173,8 +174,11 @@ export class BreathComposer implements Composer {
     if (asking && !p.asking) this.lift(p);
     p.asking = asking;
 
+    // Whatever lands in the same instant is one thing, and if it's a lot, a lump.
+    const together = p.held !== null && now - p.landed < 0.005;
+    const crowd = together && p.piece + s.chars >= 75;
     // The end of a paragraph still waiting for its breath when the next opens.
-    if (p.held && s.opens && p.place === "prose" && ends(p.held)) {
+    if (p.held && !crowd && s.opens && p.place === "prose" && ends(p.held)) {
       const h = p.held;
       const cause = p.due < Infinity ? p.cause : now;
       p.held = null;
@@ -182,11 +186,12 @@ export class BreathComposer implements Composer {
       p.closes = true;
       this.play(p, h, Math.max(now, Math.min(now + LATE, p.lastOnset + 0.1)), cause);
     }
-    p.piece = Math.max(p.held ? p.piece : 0, s.chars);
+    p.piece = together ? p.piece + s.chars : Math.max(p.held ? p.piece : 0, s.chars);
+    p.landed = now;
     const m: Stroke = p.held ? { ...join(p.held, s), at: now } : s;
 
     // One piece that ends a paragraph and opens another is one breath.
-    if (p.begun && now - p.lastOnset < SAME && s.opens && s.place === "prose" && (p.place === "prose" || p.place === "heading") && s.chars < 120) {
+    if (p.begun && !crowd && now - p.lastOnset < SAME && s.opens && s.place === "prose" && (p.place === "prose" || p.place === "heading") && s.chars < 120) {
       p.place = "prose";
       p.fresh = true;
       p.held = null;
@@ -195,7 +200,7 @@ export class BreathComposer implements Composer {
     }
 
     const matters = this.matters(p, m);
-    const must = matters && (m.opens || m.stop === "question" || s.chars >= 110);
+    const must = matters && (m.opens || m.stop === "question" || s.chars >= 110 || crowd);
     let need = must ? TIGHT : matters ? TIGHT * (1.2 + 1.6 * (1 - p.scene.near) + p.scene.tired) : Math.max(this.gap(p, s.total), p.breath);
     if (matters) need = Math.max(need, p.breath * (must ? 0.45 : 0.85));
     if (m.place === "thinking") need = 1.05 + 0.6 * p.scene.tired + 0.5 * ((s.grain * 7) % 1) + 0.6 * (1 - p.scene.near);
@@ -346,12 +351,12 @@ export class BreathComposer implements Composer {
    * Turn the harmony. The bass goes first, whoever has to move goes with it,
    * and one part may stay behind to lean. Returns how long that takes.
    */
-  private turn(p: Player, at: number, cause: number, chord: Chord, tune: number, o: { vel: number; parts: readonly boolean[]; late?: number; spread?: number; deep?: boolean; last?: number; final?: boolean }): number {
+  private turn(p: Player, at: number, cause: number, chord: Chord, tune: number, o: { vel: number; parts: readonly boolean[]; late?: number; spread?: number; deep?: boolean; last?: number; final?: boolean; anew?: boolean }): number {
     this.take(p, at, cause);
     const { key } = this;
     // Whoever was still leaning is counted as having come down.
-    const from = [...this.hand];
-    for (const w of this.owed) from[w.chair] = w.to;
+    const from = o.anew ? [null, null, null, null] : [...this.hand];
+    if (!o.anew) for (const w of this.owed) from[w.chair] = w.to;
     // A tune this low has nobody between it and the tenor.
     const parts = o.parts.map((on, c) => on && !(c === A && key.midi(tune, chord) < 64));
     const to = voice(key, chord, from, tune, parts);
@@ -371,7 +376,7 @@ export class BreathComposer implements Composer {
     let late = -1;
     for (const c of [S, A, T]) {
       const was = this.hand[c];
-      if (late >= 0 || !parts[c] || was === null || was === undefined) continue;
+      if (o.anew || late >= 0 || !parts[c] || was === null || was === undefined) continue;
       if (this.pitch[c] === key.midi(was) && leans(key, chord, was, to[c]!, floor, to.filter((_, i) => i !== c && parts[i]))) late = c;
     }
     for (const c of [B, T, A, S]) {
@@ -384,7 +389,7 @@ export class BreathComposer implements Composer {
       else goes.push(c);
     }
     // At the very end everybody breathes, so that everybody can stop.
-    if (o.final) goes.push(...stays.splice(0));
+    if (o.final || o.anew) goes.push(...stays.splice(0));
     // Nobody had to move: breathe on the bottom note.
     if (goes.length === 0) goes.push(stays.shift() ?? late);
     const held = [...stays, ...(late >= 0 ? [late] : [])].filter((c) => this.hand[c] !== null);
@@ -556,9 +561,10 @@ export class BreathComposer implements Composer {
     if (m.place === "code") return this.code(p, m, at, cause, from);
     if (m.place === "table") return this.table(p, m, at, cause, from);
     if (m.opens) p.fresh = true;
-    if (this.owner !== p.id || this.hand[S] === null || from === "code") return this.enter(p, m, at, cause);
     const chain = m.place === "list" && m.opens && m.chars < 260;
-    if (!chain && p.piece >= 110 && p.piece > p.usual * 2.2) return this.lump(p, m, at, cause);
+    const heavy = !chain && p.piece >= 110 && p.piece > p.usual * 2.2;
+    if (this.owner !== p.id || ((this.hand[S] === null || from === "code") && !heavy)) return this.enter(p, m, at, cause);
+    if (heavy) return this.lump(p, m, at, cause);
     if (m.place === "heading") return this.heading(p, m, at, cause);
     if (m.place === "list" && m.opens) return this.itemStarts(p, m, at, cause, from);
     if (quiet > 2.2) return this.pickUp(p, m, at, cause);
@@ -817,12 +823,12 @@ export class BreathComposer implements Composer {
     p.fresh = false;
     const asks = m.stop === "question";
     const size = Math.min(1, Math.log2(m.chars / 110) / 4);
-    let to = p.step + (asks ? 2 : m.grain > 0.5 ? 2 : -2);
+    // A question leaves itself somewhere to go.
+    let to = asks ? Math.min(p.step + 2, this.key.step(74)) : p.step + (m.grain > 0.5 ? 2 : -2);
     const chord = asks ? CHORDS.V! : this.next(p, to, true);
     to = this.settle(to, 0, chord);
     this.trace?.(at, `lump ${m.chars}`);
-    this.hand.fill(null);
-    this.turn(p, at, cause, chord, to, { vel: 0.74 + 0.18 * size, parts: [true, true, true, true], spread: 0.065, deep: true, last: 2.6 });
+    this.turn(p, at, cause, chord, to, { anew: true, vel: 0.74 + 0.18 * size, parts: [true, true, true, true], spread: 0.065, deep: true, last: 2.6 });
     this.plan(p);
     p.breath = 0.5 + 0.35 * size;
   }
@@ -1096,17 +1102,20 @@ export class BreathComposer implements Composer {
   private doorstep(p: Player, at: number): void {
     const carry = 0.1 * (1 - p.scene.near);
     let t = at;
-    if (this.chord.name !== "V" || this.hand[S] === null) {
-      // Leave room above it: the last note has to go up, and there's a ceiling.
+    const up = (from: number): number => {
+      let to = from + 1;
+      while (![4, 6, 1].includes(mod7(to))) to += 1;
+      return to;
+    };
+    // The last note has to go up, and there's a ceiling. If it's too near, start lower.
+    if (this.chord.name !== "V" || this.hand[S] === null || this.key.midi(up(p.step)) > 81) {
       const from = Math.min((this.hand[S] ?? this.centre(p)) + 1, this.key.step(74));
       const to = this.settle(from, 1, CHORDS.V!);
       this.turn(p, at, at, CHORDS.V!, to, { vel: 0.6 + carry, parts: [true, true, true, true], last: 2 });
       t = at + 0.34;
     }
     this.trace?.(t, "doorstep");
-    let to = p.step + 1;
-    while (![4, 6, 1].includes(mod7(to))) to += 1;
-    if (this.key.midi(to) > 81) to -= 7;
+    const to = up(p.step);
     // Of the two in the middle, the one on the leading note stays. That's the question.
     const t0 = this.hand[T];
     const keep = t0 !== null && t0 !== undefined && mod7(t0) === 6 ? T : A;

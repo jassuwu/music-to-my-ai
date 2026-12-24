@@ -130,6 +130,18 @@ describe("four parts", () => {
     expect(bad / time).toBeLessThan(0.01);
     expect(over / time).toBeLessThan(0.02);
   });
+  test("when it lands in heaps, nobody is left behind on somebody else's note", async () => {
+    let [time, same] = [0, 0];
+    for (const id of ["essay", "why", "list", "long", "research"]) for (const site of ["frames", "instant"]) for (let seed = 1; seed <= 5; seed++) {
+      for (const m of moments(play(await heard(id, site, seed), seed).n)) {
+        const on = m.hold.slice(0, 4).filter((x) => x !== null).map((x) => Math.round(x!));
+        const dt = Math.min(1.5, m.until - m.at);
+        time += dt;
+        if (new Set(on).size < on.length) same += dt;
+      }
+    }
+    expect(same / time).toBeLessThan(0.004);
+  });
   test("somebody is often late for the chord, and always comes down by step", async () => {
     let [turns, late] = [0, 0];
     for (const id of ["essay", "why", "email", "research"]) for (let seed = 1; seed <= 6; seed++) {
@@ -197,7 +209,10 @@ describe("what it says", () => {
   });
   test("late in the day and next door, with the tune low, it still gets home", async () => {
     for (const id of ["essay", "why", "email", "research", "list"]) for (let seed = 1; seed <= 10; seed++) {
-      const { n } = play(await heard(id, "claude", seed), seed, { near: seed % 2 ? 0 : 1, tired: 1 });
+      const ev = await heard(id, "claude", seed);
+      const last = ev[ev.length - 1]!;
+      if (last.type === "end" && last.asked) continue;
+      const { n } = play(ev, seed, { near: seed % 2 ? 0 : 1, tired: 1 });
       const hold = moments(n).filter((m) => m.hold[B] !== null).pop()!.hold.slice(0, 4);
       const [top, bass] = [Math.round(hold[S]!), Math.round(hold[B]!)];
       expect([0, 4, 7]).toContain(mod12(top - bass));
@@ -228,6 +243,19 @@ describe("what it says", () => {
       expect((last!.hint!.leave! >> B) & 1).toBe(1);
       const left = moments(n).pop()!.hold.filter((x) => x !== null);
       expect(left.length).toBeLessThan(3);
+    }
+  });
+  test("a question climbs from wherever the tune had got to", () => {
+    for (let seed = 1; seed <= 25; seed++) for (const site of ["claude", "instant"]) {
+      const { ev } = takes.find((t) => t.id === "essay" && t.site === site && t.seed === (seed % 5) + 1)!;
+      for (const cut of [3, 5, 7, ev.length - 2]) {
+        const at = ev[cut]!.at + 0.7;
+        const { n } = play([...ev.slice(0, cut + 1), end(at, "done", true, "essay")], seed);
+        const [before, last] = n.filter((x) => chair(x) === S).slice(-2);
+        expect(last!.cause).toBe(at);
+        expect(last!.midi).toBeGreaterThan(before!.midi + 0.5);
+        expect(last!.midi).toBeLessThan(82.5);
+      }
     }
   });
   test("stopped by hand is a hand: no more notes, and a quick damp", async () => {
@@ -276,6 +304,16 @@ describe("what it says", () => {
           expect(step).toBeLessThan(2.7);
         }
       }
+    }
+  });
+  test("everything at once is an opening and one heap, not a pile of them", async () => {
+    for (const id of ["essay", "why", "list", "long", "research"]) for (let seed = 1; seed <= 5; seed++) {
+      const ev = await heard(id, "instant", seed);
+      const { trace } = play(ev, seed);
+      const instants = new Set(ev.map((e) => e.at)).size;
+      const lumps = trace.filter(([, w]) => w.startsWith("lump")).length;
+      expect(lumps).toBeLessThanOrEqual(instants);
+      expect(lumps).toBeGreaterThan(0);
     }
   });
   test("a great lump of text is everybody, from the floor up", () => {

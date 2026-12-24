@@ -50,6 +50,7 @@ if (import.meta.main) {
   const ids = [...new Glob("*.md").scanSync(`${import.meta.dir}/../replies`)].map((f) => f.slice(0, -3)).sort();
   const flag = (name: string, or: number): number => (process.argv.includes(name) ? Number(process.argv[process.argv.indexOf(name) + 1]) : or);
   const scene = { ...AT_HAND, near: flag("--near", 1), tired: flag("--tired", 0) };
+  const sites = process.argv.includes("--lumps") ? ["frames", "instant"] : ["claude", "chatgpt"];
   let time = 0;
   const count = [0, 0, 0, 0, 0, 0];
   const bad = new Map<string, { t: number; ex: string[] }>();
@@ -61,7 +62,7 @@ if (import.meta.main) {
   };
   let [turns, late, down, steps, leaps, same, parallels, pairs] = [0, 0, 0, 0, 0, 0, 0, 0];
   const off: number[] = [];
-  for (const id of ids) for (const site of ["claude", "chatgpt"]) for (const seed of [1, 2, 3, 4, 5]) {
+  for (const id of ids) for (const site of sites) for (const seed of [1, 2, 3, 4, 5]) {
     const ev = events(await recording(id, { site, seed }), 0.5, id, seed);
     const c = new BreathComposer(seed);
     c.trace = (_, w) => {
