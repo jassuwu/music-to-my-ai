@@ -559,7 +559,8 @@ export class RagaComposer implements Composer {
       v.asking = false;
       const p = this.nearest(v, [mod12(this.r.houses[v.house % this.r.houses.length]!)], this.r.houses[v.house % this.r.houses.length]!);
       const together = at - v.lastOn < 0.06;
-      out.push(this.bass(v, at, cause, 0.46, true));
+      // The full stop it came with may have struck the low string already.
+      if (at - v.lastBass > 0.12) out.push(this.bass(v, at, cause, 0.46, true));
       if (together) {
         v.gap = 0.24;
         return out;
