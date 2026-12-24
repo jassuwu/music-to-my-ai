@@ -100,6 +100,7 @@ uniform sampler2D ink, glow, web, text, high; uniform vec2 px; uniform float now
 vec3 near(vec2 u){ return texture(ink, u).rgb; }
 vec3 wide(vec2 u){ return texture(glow, u).rgb; }
 float h(vec2 u){ return texture(high, u).a; }
+float core(float u){ return smoothstep(.6, 1., u); }
 float grain(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233)))*43758.5453); }
 
 // What you'd see looking down into it.
@@ -121,7 +122,7 @@ void main(){
   vec3 c = water(uv);
   // They keep light off the water, and gather what they caught at their feet.
   float shade = h(uv + vec2(-.5,1.6)*px*size*.09);
-  c *= 1.-.72*shade*(1.-a);
+  c *= 1.-.8*smoothstep(0., mix(.4, 1., big), shade)*(1.-a);
   float foot = max(0., h(uv+vec2(-.2,1.)*px*size*.17)-up);
   c += (wide(uv)*1.1 + near(uv+vec2(0.,1.)*px*size*.2)*1.4)*(.25+texture(text, uv+vec2(0.,1.)*px*size*.13).rgb)*foot*(1.-a);
 
@@ -147,7 +148,10 @@ void main(){
     float s = max(0., dot(reflect(vec3(0.,0.,-1.), n), lamp));
     body += vec3(1.,.97,.93)*(mix(.25, 1.6, big)*smoothstep(mix(.9,.965,big),.99,s) + .16*pow(s, 9.));
     // Too thin to be glass: plain letters, lit from below.
-    body = mix(tint*.6 + fill*tint + fill*.25, body, smoothstep(.26, .52, up));
+    body = mix(tint*(.62 + 1.6*fill), body, smoothstep(.26, .52, up));
+    // Over a bright light a letter is the dark thing, not the light one.
+    float glare = smoothstep(.5, 2.2, max(max(near(uv).r, near(uv).g), near(uv).b));
+    body *= 1.-.45*glare*(1.-core(up));
     c = mix(c, body, a);
   }
   c = 1.-exp(-c*1.6*lit);
