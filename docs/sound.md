@@ -47,7 +47,8 @@ Nobody here can hear, you included. So:
 
 - `nice -n 10 bun lab/render.ts <direction> <reply>` renders one reply to `.out/`, with a json of every note. Anything that takes more than about 20 seconds (a whole day, a batch, encoding a pack) goes through `lab/heavy.sh <command>`, which lets one run at a time across all our worktrees. The Mac is shared with nine other projects, so wall-clock speeds here mean little; measure cpu time.
 - Most of what makes music good is in the notes, before any sound. Print the score and read it as a musician would. Voice leading, where the melody peaks, whether the phrase breathes, whether bar nine is bar one again.
-- Then look at spectrograms (`lab/measure.py`, when it lands; make your own until then) and compare with recordings of real playing you can cite. Attack shape, how partials decay, how much is under the melody, how much silence there is.
+- Then `nice bun lab/ears.ts .out/<dir>-<reply>.wav …`: a table of numbers for each, and a PNG with the spectrogram, your notes and the text on one time axis. Look at it. Compare with recordings of real playing you can cite.
+- `nice bun lab/day.ts <direction>` puts a whole working day through it in three seconds: how much repeats, how it thins out, how busy its worst minute is. `test/day.test.ts` holds everyone to it. Attack shape, how partials decay, how much is under the melody, how much silence there is.
 - Don't write that it sounds good. Write what you measured and what you'd expect someone to hear.
 
 Things that give away a machine: every note at the same strength; every chord struck dead together; pitch in one octave; no rests; the bass moving as often as the tune; a reverb doing the work the notes should; a melody that never repeats an idea (a tune is mostly a small idea, said again, slightly changed); and an idea that comes back exactly the same every time.
