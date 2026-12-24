@@ -224,6 +224,29 @@ test("two replies are one duet: one tune, two chairs, one harmony", async () => 
   expect(new Set(notes(gs).map((n) => n.hint!.open! % 12)).size).toBeLessThanOrEqual(5);
 });
 
+test("four replies at once are no busier than one, and all of them are heard", async () => {
+  const near = [1, 0.55, 0.4, 0.25];
+  const cast = [["essay", "claude", 0.5], ["question", "chatgpt", 2.2], ["list", "claude", 4], ["code", "frames", 5.1]] as const;
+  const all = (await Promise.all(cast.map(async ([r, s, at], i) => events(await recording(r, { site: s }), at, "abcd"[i]!)))).flat().sort((x, y) => x.at - y.at);
+  for (const seed of [1, 2, 3]) {
+    const heard = notes(compose(new Fingers(seed), all, (e) => {
+      const seat = "abcd".indexOf(e.stream);
+      return { ...AT_HAND, voices: 4, seat, near: near[seat]! };
+    }));
+    // A strum, or two people landing together, is one thing to the ear.
+    const hits: number[] = [];
+    for (const n of heard) if (hits.length === 0 || n.at - hits[hits.length - 1]! > 0.06) hits.push(n.at);
+    for (const t of hits) expect(hits.filter((x) => x >= t && x < t + 2).length / 2).toBeLessThanOrEqual(6.5);
+    for (const id of "abcd") expect(heard.filter((n) => n.stream === id).length).toBeGreaterThan(5);
+    // Nobody sings over the one with the tune.
+    const tune = heard.filter((n) => n.stream === "a" && n.role === "lead");
+    for (const n of heard.filter((x) => x.stream !== "a" && x.role === "inner" && x.cause < tune[tune.length - 1]!.at)) {
+      const now = tune.filter((x) => x.at <= n.at + 0.01).pop();
+      if (now) expect(n.midi).toBeLessThanOrEqual(Math.max(now.midi, ...tune.filter((x) => Math.abs(x.at - n.at) < 0.3).map((x) => x.midi)));
+    }
+  }
+});
+
 describe("the guitar", () => {
   const RATE = 48000;
   const packs = loadPacks(["nylon"]);
