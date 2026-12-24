@@ -21,7 +21,7 @@ const { values: o, positionals } = parseArgs({
   options: {
     sound: { type: "string", default: CHOICES[0]!.id }, seed: { type: "string", default: "3" }, seconds: { type: "string", default: "10" },
     fps: { type: "string", default: "60" }, size: { type: "string", default: "1920x1080" }, at: { type: "string", default: "http://localhost:4500" },
-    scale: { type: "string", default: "1.3333" }, still: { type: "string" },
+    scale: { type: "string", default: "1.33334" }, still: { type: "string" },
   },
 });
 const out = positionals[0] ?? ".out/clip.mp4";
@@ -106,7 +106,7 @@ try {
 
     const enc = Bun.spawn(
       ["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-", "-i", `${dir}/sound.wav`, "-vf", `scale=${w}:${h}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p`,
-        "-c:v", "libx264", "-threads", "4", "-preset", "medium", "-crf", "19", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out],
+        "-c:v", "libx264", "-threads", "4", "-preset", "medium", "-crf", "21", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out],
       { stdin: "pipe", stdout: "inherit", stderr: "inherit" },
     );
     for (let f = 0; f < seconds * fps; f++) {
