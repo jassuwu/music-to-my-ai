@@ -1,17 +1,17 @@
 /**
- * bun src/directions/raga/lab/sargam.ts <reply> [--hour 10] [--seed 1] [--site pace] [--near 1] [--tired 0] [--long]
+ * bun lab/raga/sargam.ts <reply> [--hour 10] [--seed 1] [--site pace] [--near 1] [--tired 0] [--long]
  *
  * The score, in sargam, one line a phrase. ⌒ a pull with no stroke, (x) touched
  * first, /x slid into from x, >x pulled on to x, ~ shaken, [B..] an open string,
  * | rest. --long gives every note its own line.
  */
 import { parseArgs } from "node:util";
-import { AT_HAND, type Note, type Scene } from "../../../core/types";
-import { compose } from "../../../stage/perform";
+import { AT_HAND, type Note, type Scene } from "../../src/core/types";
+import { compose } from "../../src/stage/perform";
 import { join } from "node:path";
-import { events, PACES, recording, stream, type Recording } from "../../../../lab/streams";
-import { BAJ, JOR, RagaComposer, TARAF } from "../composer";
-import { RAGAS, spell, tune } from "../ragas";
+import { events, PACES, recording, stream, type Recording } from "../streams";
+import { BAJ, JOR, RagaComposer, TARAF } from "../../src/directions/raga/composer";
+import { RAGAS, spell, tune } from "../../src/directions/raga/ragas";
 
 export function near(raga: number, cents: number): string {
   const r = RAGAS[raga]!;
@@ -44,7 +44,7 @@ export function word(n: Note, until = Infinity): string {
 
 /** The same reply several times over: what a long one sounds like. */
 export async function over(id: string, times: number, site = "claude"): Promise<Recording> {
-  const text = (await Bun.file(join(import.meta.dir, `../../../../lab/replies/${id}.md`)).text()).split("---\n").slice(2).join("---\n");
+  const text = (await Bun.file(join(import.meta.dir, `../replies/${id}.md`)).text()).split("---\n").slice(2).join("---\n");
   const { pieces, last } = stream(Array(times).fill(text).join("\n\n"), PACES[site]!, 9);
   return { id: `${id} x${times}`, title: "", site, pieces, end: { at: last + PACES[site]!.tell, how: "done" } };
 }

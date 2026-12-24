@@ -6,6 +6,7 @@ import { RagaInstrument } from "./instrument";
 export const raga: Direction = {
   id: "raga",
   name: "raga",
+  about: "one long string, playing the raga that belongs to the hour.",
   packs: [],
   compose: (seed) => new RagaComposer(seed),
   build: (rate, _packs, seed) => new RagaInstrument(rate, seed),
