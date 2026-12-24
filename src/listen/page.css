@@ -1,3 +1,5 @@
+/* So a row's colour can drift from one note to the next. */
+@property --mine { syntax: "<color>"; inherits: true; initial-value: #8f86ad; }
 :root {
   color-scheme: dark;
   --ink: #f1eef8;
@@ -26,11 +28,11 @@ body {
 .agent {
   position: relative; transform: translateZ(calc((var(--near, 0.7) - 0.75) * 190px));
   opacity: calc(0.5 + 0.55 * var(--near, 0.7));
-  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s;
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s, --mine 0.45s;
 }
 .agent.helper { margin: -4px 0 0 34px; }
 .agent button {
-  position: relative; display: grid; grid-template-columns: 168px 1fr; width: 100%; height: 82px; padding: 0;
+  position: relative; display: grid; grid-template: minmax(0, 1fr) / 168px minmax(0, 1fr); width: 100%; height: 82px; padding: 0;
   font: inherit; color: inherit; text-align: left; cursor: pointer;
   border: 0; border-radius: 16px; background: var(--pane); overflow: hidden;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.11), inset 0 0 0 1px rgb(255 255 255 / 0.045), 0 18px 34px -18px #000;
@@ -40,18 +42,24 @@ body {
 .agent.picked button { height: 178px; }
 .agent button:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 34px -18px #000; }
 .who { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; padding-left: 20px; min-width: 0; }
-.who b { font-weight: 600; font-size: 17px; line-height: 1.25; color: color-mix(in oklab, var(--mine, var(--ink)) 45%, var(--ink)); transition: color 0.6s; }
+.who b { font-weight: 600; font-size: 17px; line-height: 1.25; color: color-mix(in oklab, var(--mine) 50%, var(--ink)); }
 .helper .who b { font-size: 14px; }
 .who span { font-size: 13px; color: var(--soft); }
-.agent canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; mix-blend-mode: screen; }
-/* The light a note throws: under the glass, and out over its edge. */
-.glow { position: absolute; inset: -26px -10px -34px; border-radius: 60px; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, var(--mine, var(--lit)), transparent); }
-.pool { position: absolute; inset: 0; opacity: 0; background: radial-gradient(70% 130% at 60% 120%, var(--mine, var(--lit)), transparent 72%); }
+.agent canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; mix-blend-mode: lighten; }
+/* The light a note throws: up from under the glass, and out over its edge. It goes most of the way, and stays a little. */
+.glow { position: absolute; inset: -30px -14px -38px; border-radius: 60px; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, var(--mine), transparent); }
+.pool { position: absolute; inset: 0; opacity: 0.1; background: radial-gradient(75% 150% at 62% 128%, var(--mine), transparent 74%); }
+/* What the glass itself takes on. The dark behind it doesn't. */
+.tint { position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0.62; mix-blend-mode: color-dodge; background: linear-gradient(96deg, transparent 13%, var(--mine) 24%, color-mix(in oklab, var(--mine) 45%, transparent) 100%); transition: opacity 5s; }
+.agent.cool .tint { opacity: 0.18; }
+.agent.cool .pool { opacity: 0.03; }
+.pool { transition: opacity 5s; }
 /* It's your turn, and the last chord is still in the air. */
 .agent.yours .who span { color: #ffd9a0; }
 .agent.yours button { box-shadow: inset 0 1px 0 rgb(255 226 178 / 0.5), inset 0 0 0 1px rgb(255 205 130 / 0.32), 0 0 46px -8px rgb(255 178 84 / 0.42); }
-.agent.yours .pool { opacity: 0.16; --mine: #ffb75e; animation: hang 4.6s ease-in-out infinite; }
-@keyframes hang { 50% { opacity: 0.32; } }
+.agent.yours { --mine: #ffb75e !important; }
+.agent.yours .pool { opacity: 0.2; animation: hang 4.6s ease-in-out infinite; }
+@keyframes hang { 50% { opacity: 0.4; } }
 .agent.done .who span, .agent.stopped .who span { opacity: 0.7; }
 .agent.new { animation: arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes arrive { from { opacity: 0; transform: translateZ(-420px) translateY(30px); } }
@@ -59,7 +67,7 @@ body {
 /* Your pointer is a lamp. Glass catches it, the dark doesn't. */
 #room::after {
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0; transition: opacity 0.5s;
-  background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgb(226 205 255 / 0.62), rgb(150 190 255 / 0.2) 45%, transparent 72%);
+  background: radial-gradient(230px circle at var(--x, 50%) var(--y, 50%), rgb(255 238 220 / 0.5), rgb(210 200 255 / 0.2) 45%, transparent 74%);
 }
 #room.lamp::after { opacity: 1; }
 
@@ -112,7 +120,8 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; }
 @media (max-width: 620px) {
   #room { padding: 16px 12px 6px; perspective: 700px; }
   #agents { gap: 9px; }
-  .agent button { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 86px; }
+  .agent button { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 86px; }
+  .tint { background: linear-gradient(180deg, transparent 30%, var(--mine) 44%); }
   .agent.helper { margin-left: 18px; }
   .agent.helper button { height: 66px; }
   .who { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 15px 0; }
@@ -126,5 +135,5 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   #go.gone { display: none; }
-  .agent.yours .pool { opacity: 0.24; }
+  .agent.yours .pool { opacity: 0.3; }
 }

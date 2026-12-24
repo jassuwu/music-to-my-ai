@@ -75,6 +75,7 @@ class Row {
   private readonly word = document.createElement("span");
   private readonly glow = document.createElement("div");
   private readonly pool = document.createElement("div");
+  private readonly tint = document.createElement("div");
   private readonly canvas = document.createElement("canvas");
   private lines: Lines | null = null;
   private size = "";
@@ -89,8 +90,9 @@ class Row {
     who.append(this.name, this.word);
     this.pool.className = "pool";
     this.glow.className = "glow";
+    this.tint.className = "tint";
     this.canvas.setAttribute("aria-hidden", "true");
-    button.append(this.pool, who, this.canvas);
+    button.append(this.pool, who, this.canvas, this.tint);
     button.addEventListener("click", () => pick(picked === this.agent.id ? null : this.agent.id));
     this.li.append(this.glow, button);
     watch.observe(this.canvas);
@@ -108,7 +110,8 @@ class Row {
     for (const d of ["yours", "done", "stopped"] as const) classList.toggle(d, agent.doing === d);
   }
 
-  stands(how: number): void {
+  stands(how: number, now: number): void {
+    this.li.classList.toggle("cool", now - this.spoke > 25 && this.agent.doing !== "yours");
     this.li.style.setProperty("--near", String(how));
     this.li.classList.toggle("picked", picked === this.agent.id);
     this.li.querySelector("button")!.setAttribute("aria-pressed", String(picked === this.agent.id));
@@ -146,8 +149,9 @@ class Row {
     if (calm) return;
     const strength = (0.25 + g.vel) * (0.35 + 0.65 * g.near);
     const over = { duration: g.role === "bass" ? 2600 : 1500, delay: wait, easing: "cubic-bezier(0.1, 0.6, 0.3, 1)" };
-    this.pool.animate({ opacity: [0.62 * strength, 0] }, over);
-    this.glow.animate({ opacity: [0.34 * strength, 0] }, over);
+    // The last frame is wherever the stylesheet has it by then.
+    this.pool.animate([{ offset: 0, opacity: Math.min(1, 0.9 * strength) }], over);
+    this.glow.animate([{ offset: 0, opacity: 0.5 * strength }], over);
   }
 }
 
@@ -172,7 +176,7 @@ function arrange(): void {
       r.li.classList.add("new");
       r.li.addEventListener("animationend", () => r.li.classList.remove("new"), { once: true });
     }
-    r.stands(near(r.agent, picked, talking));
+    r.stands(near(r.agent, picked, talking), now);
   }
   const now_ = [...list.children];
   if (now_.length !== want.length || want.some((r, i) => now_[i] !== r.li)) {
