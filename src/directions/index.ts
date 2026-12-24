@@ -1,5 +1,6 @@
 import type { Direction } from "../core/types";
 import { felt } from "./felt";
+import { fingers } from "./fingers";
 import { raga } from "./raga";
 import { v1 } from "./v1";
 
@@ -7,7 +8,7 @@ import { v1 } from "./v1";
 export const OLD = v1.id;
 
 /** The ones someone can choose. The first is what a new listener hears. */
-export const CHOICES: readonly Direction[] = [felt, raga];
+export const CHOICES: readonly Direction[] = [felt, raga, fingers];
 
 /** Every answer to "what should this sound like". */
 export const DIRECTIONS: readonly Direction[] = [...CHOICES, v1];
