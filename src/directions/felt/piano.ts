@@ -152,7 +152,8 @@ export class Piano implements Instrument {
     for (const v of this.voices) {
       if (!v.on || v.start >= at || (stream !== null && v.stream !== stream)) continue;
       const pc = Math.round(v.midi) % 12;
-      if ((keep >> pc) & 1) continue;
+      // The old bass always goes: two of them at once is mud.
+      if (v.midi >= 50 && (keep >> pc) & 1) continue;
       // The top octave and a half of a piano has no dampers at all.
       if (rest > 0 && v.midi >= 89) continue;
       // Long strings take longer to stop.

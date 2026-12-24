@@ -163,7 +163,8 @@ export function voice(key: Key, chord: Chord, from: readonly number[], f: Frame)
       mean += p / hand.length;
       if (from.length === hand.length) v += Math.abs(p - from[i]!);
       const gap = ((f.tune - p) % 12 + 12) % 12;
-      if (gap === 1 || gap === 11) v += 5;
+      if (gap === 1) v += 14;
+      if (gap === 11) v += f.tune - p < 12 ? 6 : 2;
       for (let j = 0; j < i; j++) if (hand[j]!.deg === deg) v += deg === chord.want[0] ? 9 : 5;
       if (i === 0) {
         if (f.bass < 48 && p - f.bass < 7) v += 7;

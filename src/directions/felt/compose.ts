@@ -338,7 +338,15 @@ export class FeltComposer implements Composer {
       this.at = 0;
     }
     const name = this.walk[this.at]!;
+    // A change onto the chord that's already down is no change. Take the one after.
+    if (root(CHORDS[name]![0]!) === root(this.chord) && this.at + 1 < this.walk.length) return this.next(landing, grain);
     return landing && name === "I" ? "I/3" : name;
+  }
+
+  /** Under a sentence that reads like a question: towards the fifth, and round again. */
+  private unsettled(): string {
+    const now = root(this.chord);
+    return now === "ii" || now === "IV" ? "V" : now === "V" ? "vi" : now === "vi" ? "IV" : "ii";
   }
 
   private newHouse(p: Player, level: number): void {
@@ -379,6 +387,11 @@ export class FeltComposer implements Composer {
       const top = Math.max(p.step, c + 2);
       line = idea.map((s) => top - Math.abs(s)).concat(top - 4);
     }
+    // The whole of it moves if part of it would be out of the warm part of the piano.
+    let by = 0;
+    while (this.key.midi(Math.max(...line) + by) > 84) by -= 1;
+    while (this.key.midi(Math.min(...line) + by) < 67) by += 1;
+    line = line.map((s) => s + by);
     p.start = line[0]!;
     p.tune = line;
     p.said = 0;
@@ -408,19 +421,30 @@ export class FeltComposer implements Composer {
     }
     while (to - p.step > 5) to -= to - p.step > 7 ? 7 : 2;
     while (p.step - to > 5) to += p.step - to > 7 ? 7 : 2;
-    while (this.key.midi(to) > 87) to -= 2;
+    while (this.key.midi(to) > 86) to -= 2;
     while (this.key.midi(to) < 67) to += 2;
-    const meant = Math.sign(to - p.step);
+    // Which way it meant to go. A tune that stays put needs a reason.
+    const way = Math.sign(to - p.step) || up || (p.step > c ? -1 : 1);
     if (strong) {
       const tones = [...this.chord.rest, ...this.chord.want];
       to = settle(this.chord, to, up, tones, 0.12);
-      // Meant to move and landed where it was: go on to the next one that fits.
-      if (to === p.step && (meant || up)) to = settle(this.chord, to + 2 * (meant || up), meant || up, tones, 0.05);
+      if (to === p.step) do to += way; while (!tones.includes(mod7(to)));
+    } else {
+      if (to === p.step) to += way;
+      if (rubs(this.key, this.chord, to)) to += to >= p.step ? 1 : -1;
+      if (rubs(this.key, this.chord, to)) to = settle(this.chord, to, way);
     }
-    else if (rubs(this.key, this.chord, to)) to += to >= p.step ? 1 : -1;
-    if (to === p.step && !strong) to += up || (to > c ? -1 : 1);
-    if (!strong && rubs(this.key, this.chord, to)) to = settle(this.chord, to, Math.sign(to - p.step));
-    return to;
+    return this.clear(to, Math.sign(to - p.step) || 1);
+  }
+
+  /** Not a semitone from a finger that's down, or a ninth that grinds on one. */
+  private clear(step: number, way: number): number {
+    for (const by of [0, way, -way, 2 * way, -2 * way]) {
+      const midi = this.key.midi(step + by, this.chord);
+      if (midi < 66 || midi > 88) continue;
+      if (![this.bass, ...this.hand].some((h) => Math.abs(midi - h) === 1 || pc(midi - h) === 1)) return step + by;
+    }
+    return step;
   }
 
   // ------------------------------------------------------------------ playing
@@ -493,7 +517,7 @@ export class FeltComposer implements Composer {
     const due = p.leans ? 0.6 : lands ? 1.05 : m.begins || clause ? 1.2 + slow : 2.6 + slow * 2;
     if (age > due) {
       p.leans = false;
-      const name = m.asking ? (this.chord.name.startsWith("ii") ? "V" : "ii") : this.next(true, m.grain);
+      const name = m.asking ? this.unsettled() : this.next(true, m.grain);
       const sung = sings ? (p.tune[p.said] ?? p.step) : p.step;
       lift = this.turnTo(name, at, sung, m.grain);
       // The bass may move under a held note, if the note still belongs.
@@ -875,13 +899,15 @@ export class FeltComposer implements Composer {
     if (p.step - to > 3) to = settle(CHORDS.I![0]!, p.step, 0, [0, 2]);
     while (this.key.midi(to) > 81) to -= 7;
     while (this.key.midi(to) < 63) to += 7;
-    const chord = { ...CHORDS.I![0]!, name: "I", want: mod7(to) === 2 ? [4, 0, 2] : [2, 4, 0] };
+    // Straight from the last words: the note above first, then down into place.
+    // The hand leaves that place empty, so the note above has nothing to rub on.
+    const sigh = t === at;
+    const mi = mod7(to) === 2;
+    const chord = { ...CHORDS.I![0]!, name: "I", want: sigh ? (mi ? [4, 0, 1] : [2, 4]) : mi ? [4, 0, 2] : [2, 4, 0] };
     const root = this.key.midi(0) - (this.key.midi(0) - 24 > 41 ? 36 : 24);
     this.chord = chord;
-    this.hand = voice(this.key, chord, this.hand, { bass: root, tune: this.key.midi(to), low: 48, high: Math.min(67, this.key.midi(to) - 3), count: 3 });
+    this.hand = voice(this.key, chord, this.hand, { bass: root, tune: this.key.midi(to), low: 48, high: Math.min(67, this.key.midi(to) - 3), count: Math.min(3, chord.want.length) });
     const lift = mask(this.key, chord);
-    // Straight from the last words: the note above first, then down into place.
-    const sigh = t === at;
     this.roll(p, t, at, [root, ...this.hand], this.key.midi(sigh ? to + 1 : to), 0.5 + carry, 0.044, lift, 1.1);
     if (sigh) this.note(p, p.lead + 0.3, at, this.key.midi(to), 0.46 + carry, "lead");
     this.bass = root + 12 <= 49 ? root + 12 : root;
@@ -953,6 +979,8 @@ export class FeltComposer implements Composer {
   }
 }
 
+/** What a chord is called without its colour: "IVmaj9" and "IV/1" are both "IV". */
+const root = (chord: Chord): string => /^b?[ivIV]+/.exec(chord.name)![0];
 const ends = (s: Stroke): boolean => s.stop === "sentence" || s.stop === "question";
 const pc = (n: number): number => ((n % 12) + 12) % 12;
 
