@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from "bun:test";
 import type { Window } from "happy-dom";
+import { SITES } from "../src/sites";
 import { build, SECRET, wait, world, write } from "./world";
 
 let w: ReturnType<typeof world>;
@@ -17,13 +18,13 @@ const at = (win: Window, id: string): any => win.document.getElementById(id);
 const seconds = (b: Blob): number => (b.size - 44) / 48000 / 6;
 
 describe("the popup", () => {
-  test("open the whole time: when the reply's over it can be played again, or kept", async () => {
+  test("open the whole time: when the reply's over it can be played again, or saved", async () => {
     const popup = w.start("popup", "popup");
     await wait(200);
-    expect(at(popup, "keep").disabled).toBe(true);
+    expect(at(popup, "save").disabled).toBe(true);
     await write(w.start("content", "page-entry", 1), SECRET);
     await wait(400);
-    expect(at(popup, "keep").disabled).toBe(false);
+    expect(at(popup, "save").disabled).toBe(false);
     expect(at(popup, "again").disabled).toBe(false);
     at(popup, "again").click();
     await wait(300);
@@ -31,20 +32,20 @@ describe("the popup", () => {
     expect(at(popup, "again").disabled).toBe(false);
   });
 
-  test("opened half way through: what it keeps is all of it, and not until there is an all of it", async () => {
+  test("opened half way through: what it saves is all of it, and not until there is an all of it", async () => {
     const page = w.start("content", "page-entry", 1);
     const writing = write(page, SECRET.repeat(4));
     await wait(800);
     const popup = w.start("popup", "popup");
     await wait(100);
-    expect(at(popup, "keep").disabled).toBe(true);
+    expect(at(popup, "save").disabled).toBe(true);
     await writing;
     await wait(400);
     const { events } = w.kept()!;
-    at(popup, "keep").focus();
-    at(popup, "keep").click();
+    at(popup, "save").focus();
+    at(popup, "save").click();
     // Greying out a button someone's standing on drops them back at the top of the page.
-    expect(at(popup, "keep").disabled).toBe(false);
+    expect(at(popup, "save").disabled).toBe(false);
     for (let i = 0; i < 400 && w.files.length === 0; i++) await wait(5);
     expect(w.files.length).toBe(1);
     expect(seconds(w.files[0]!.blob)).toBeCloseTo(events.at(-1).at + 7, 1);
@@ -83,7 +84,7 @@ describe("the popup", () => {
     await wait(200);
     expect(w.kept()).toBeNull();
     expect(at(popup, "again").disabled).toBe(true);
-    expect(at(popup, "keep").disabled).toBe(true);
+    expect(at(popup, "save").disabled).toBe(true);
   });
 
   test("a reply too long to remember all of still has an end", async () => {
@@ -102,6 +103,113 @@ describe("the popup", () => {
     expect(w.kept()!.events.length).toBeLessThan(4100);
     expect(w.kept()!.events.at(-1).type).toBe("end");
   }, 20000);
+
+  test("opened when it's over: there's something to play again and to save at once, without waking anybody", async () => {
+    await write(w.start("content", "page-entry", 1), SECRET);
+    await wait(400);
+    w.closePlayer();
+    w.sleep();
+    w.host.openBackground = null;
+    w.sent.length = 0;
+    const popup = w.start("popup", "popup");
+    await wait(5);
+    expect(at(popup, "again").disabled).toBe(false);
+    expect(at(popup, "save").disabled).toBe(false);
+    expect(w.sent.some((m: any) => m.t === "last")).toBe(false);
+  });
+
+  test("a page that's too busy to say where we are doesn't hold the rest up", async () => {
+    await wait(50);
+    w.host.make("content", 1).runtime.onMessage.addListener(() => true);
+    const popup = w.start("popup", "popup");
+    await wait(20);
+    expect(popup.document.querySelectorAll(".sound").length).toBeGreaterThan(2);
+    expect(at(popup, "on").checked).toBe(true);
+    expect(at(popup, "key").textContent).toBe("on and off: ⌥⇧M");
+    // It doesn't know yet, so it doesn't say it can't.
+    expect(at(popup, "state").textContent).toBe("");
+  });
+
+  test("the button says what it does with what, in words", async () => {
+    const popup = w.start("popup", "popup");
+    await wait(50);
+    expect(at(popup, "save").textContent).toBe("save it");
+    expect(at(popup, "save").title).toContain("wav");
+  });
+
+  const state = (win: Window): string => at(win, "state").textContent;
+  test("talking, and nothing to hear: it says why", async () => {
+    const popup = w.start("popup", "popup");
+    const page = w.start("content", "page-entry", 1);
+    await wait(100);
+    const first = write(page, SECRET);
+    await wait(300);
+    expect(state(popup)).toBe("claude is talking.");
+    at(popup, "volume").value = "0";
+    at(popup, "volume").dispatchEvent(new popup.Event("input"));
+    expect(state(popup)).toBe("claude is talking. the volume's at nothing.");
+    await first;
+    await wait(3000);
+    expect(state(popup)).toBe("waiting for claude to say something. the volume's at nothing.");
+    await w.host.make("popup").storage.local.set({ volume: 0.6, away: true });
+    await wait(100);
+    const second = write(page, SECRET);
+    await wait(500);
+    expect(state(popup)).toBe("claude is talking. you're looking at it, so i'm not playing.");
+    // And it's the truth.
+    w.reset();
+    await second;
+    expect(w.notes()).toEqual([]);
+  }, 20000);
+
+  test("only when i'm looking at something else, and i am: it says nothing about not playing", async () => {
+    await wait(50);
+    await w.host.make("popup").storage.local.set({ away: true });
+    const page = w.start("content", "page-entry", 2);
+    const writing = write(page, SECRET.repeat(6));
+    await wait(600);
+    const popup = w.start("popup", "popup");
+    await wait(1500);
+    expect(w.notes().length).toBeGreaterThan(2);
+    expect(state(popup)).toBe("claude is talking.");
+    await writing;
+  }, 20000);
+
+  test("a page it can't read could be any of the nine", async () => {
+    expect(SITES.length).toBe(9);
+    const popup = w.start("popup", "popup");
+    await wait(100);
+    expect(state(popup)).toBe("can't read this page. if it's one of the nine i know, reload it.");
+  });
+
+  test("somebody new picks a sound: a made-up one plays, it says so, and it can be stopped", async () => {
+    // A player that has nothing to play again, and plays something anyway.
+    w.host.openPlayer = async () => {
+      const chrome = w.host.make("player");
+      chrome.runtime.onConnect.addListener((port: any) => {
+        const now = (again: boolean): void => port.postMessage({ t: "now", playing: [], quiet: false, again, trouble: "" });
+        now(false);
+        chrome.runtime.onMessage.addListener((m: any) => {
+          if (m.t === "again") now(true);
+          if (m.t === "hush") now(false);
+        });
+      });
+    };
+    const popup = w.start("popup", "popup");
+    await wait(200);
+    expect(at(popup, "again").disabled).toBe(true);
+    const other: any = popup.document.querySelectorAll("#sounds input")[1];
+    other.click();
+    await wait(100);
+    expect(state(popup)).toBe("a made-up one, so you can hear it.");
+    expect(at(popup, "again").disabled).toBe(false);
+    expect(at(popup, "again").textContent).toBe("stop");
+    expect(at(popup, "save").disabled).toBe(true);
+    at(popup, "again").click();
+    await wait(100);
+    expect(at(popup, "again").disabled).toBe(true);
+    expect(at(popup, "again").textContent).toBe("play the last one again");
+  });
 
   test("a long name and a long description run on like a sentence, with a space between for whoever hears it", async () => {
     const popup = w.start("popup", "popup");

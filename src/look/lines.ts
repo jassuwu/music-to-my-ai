@@ -1,18 +1,12 @@
 import type { Gesture, Stroke } from "../core/types";
+import { Bars, type Sizes } from "./bars";
 import { noteLight, shown, type Rgb } from "./colour";
 
 /**
- * A reply, as much of it as the player knows: how long each piece was, where
- * the lines broke, what was a list and what was code. No words, because it was
- * never given any. Each bar is glass, and lights up as its note sounds.
+ * A reply as thin lit bars, drawn with a 2D canvas. For `bun run listen`, which
+ * has one of these per agent: a browser only gives a page so many webgl ones.
+ * The popup has just the one, and that's `pool.ts`.
  */
-interface Bar {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  at: number;
-}
 interface Lamp {
   x: number;
   y: number;
@@ -24,18 +18,13 @@ interface Lamp {
   readonly ring: number;
 }
 
-const CHAR = 2.5;
 const LINE = 13;
-const TALL = 5;
-const PAD = 16;
+const SIZES: Sizes = { char: 2.5, gap: 3, line: LINE, tall: 5, least: 2, heading: 2.5, code: 1, pad: 16, top: 20, step: 11, dent: 6, dot: 2.6, apart: 1.55 };
 const MAX_LAMPS = 28;
 
 export class Lines {
-  private bars: Bar[] = [];
+  private readonly bars = new Bars(SIZES, () => this.wide - SIZES.pad);
   private lamps: Lamp[] = [];
-  private x = PAD;
-  private y = PAD + 4;
-  private left = PAD;
   private scroll = 0;
   private g: CanvasRenderingContext2D;
   private frame = 0;
@@ -64,55 +53,23 @@ export class Lines {
   }
 
   clear(): void {
-    this.bars = [];
+    this.bars.clear();
     this.lamps = [];
-    this.x = this.left = PAD;
-    this.y = PAD + 4;
     this.scroll = 0;
     this.wake();
   }
 
   /** `at` on whatever clock the gestures use. */
   stroke(s: Stroke, at = s.at): void {
-    if (s.opens && this.bars.length > 0) this.newline(s.place === "list" || s.place === "table" ? 1 : 1.55);
-    if (s.opens) {
-      this.left = PAD + (s.place === "list" ? 11 * Math.max(1, s.level) : s.place === "quote" ? 10 : 0);
-      this.x = this.left;
-      if (s.place === "list") this.bars.push({ x: this.left - 8, y: this.y + 1.2, w: 2.6, h: 2.6, at });
-    }
-    if (s.place === "code" && s.begins) this.x = Math.max(this.x, PAD + 6 + s.indent * 6);
-    const tall = s.place === "heading" ? TALL + 2.5 : s.place === "code" ? TALL - 1 : TALL;
-    const edge = this.wide - PAD;
-    const words = Math.max(1, Math.min(s.words, 40));
-    let spare = Math.max(1, s.chars);
-    for (let i = 0; i < words; i++) {
-      // Even shares, unevened by the one trace the text left.
-      const share = i === words - 1 ? spare : Math.max(1, Math.round((s.chars / words) * (0.55 + ((s.grain * 7919 * (i + 1)) % 0.9))));
-      const w = Math.min(edge - this.left, Math.max(2, Math.min(spare, share) * CHAR - 2));
-      spare = Math.max(1, spare - share);
-      if (this.x + w > edge) this.newline(1);
-      this.bars.push({ x: this.x, y: this.y, w, h: tall, at });
-      this.x += w + 3;
-      if (s.lines > 1 && i % Math.ceil(words / s.lines) === 0) this.newline(1);
-    }
-    if (s.lines > 0) {
-      this.newline(1);
-      this.x = PAD + 6 + s.indent * 6;
-    }
-    if (this.bars.length > 900) this.bars.splice(0, this.bars.length - 900);
+    this.bars.add(s, at);
     this.wake();
   }
 
   note(g: Gesture): void {
     if (g.type !== "note") return;
     // The latest piece that had landed when this note was called for.
-    let bar = this.bars[this.bars.length - 1];
-    for (let i = this.bars.length - 1; i >= 0; i--) {
-      if (this.bars[i]!.at <= g.cause + 0.012) {
-        bar = this.bars[i];
-        break;
-      }
-    }
+    const { pieces } = this.bars;
+    const bar = (pieces[this.bars.by(g.cause + 0.012)] ?? pieces[pieces.length - 1])?.bars.at(-1);
     if (!bar) return;
     const low = g.role === "bass";
     this.lamps.push({
@@ -128,11 +85,6 @@ export class Lines {
     this.wake();
   }
 
-  private newline(by: number): void {
-    this.x = this.left;
-    this.y += LINE * by;
-  }
-
   private wake(): void {
     if (!this.frame) this.frame = requestAnimationFrame(() => this.draw());
   }
@@ -144,7 +96,7 @@ export class Lines {
     const real = performance.now() / 1000;
     const dt = Math.min(0.1, real - this.last);
     this.last = real;
-    const want = Math.max(0, this.y + LINE * 2 - high);
+    const want = Math.max(0, this.bars.y + LINE * 2 - high);
     this.scroll = this.calm ? want : this.scroll + (want - this.scroll) * (1 - Math.exp(-dt * 5));
     const top = this.scroll;
 
@@ -188,7 +140,7 @@ export class Lines {
       }
       return `rgb(${shown(r)} ${shown(gr)} ${shown(b)})`;
     };
-    for (const bar of this.bars) {
+    for (const bar of this.bars.pieces.flatMap((p) => p.bars)) {
       const y = bar.y - top;
       if (y < -10 || y > high + 4) continue;
       const fill = g.createLinearGradient(bar.x, 0, bar.x + bar.w, 0);

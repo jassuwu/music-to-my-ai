@@ -1,0 +1,165 @@
+import type { Note, Place, ReplyEvent } from "../src/core/types";
+import { SETTINGS, type Kept, type Message, type Settings, type ToPopup } from "../src/extension/wire";
+import { House } from "../src/stage/house";
+import type { Recording } from "../lab/replay";
+import type { Mood, Show } from "./show";
+import { HERE, type Far } from "./stand";
+
+/** What it asks of the page, besides what a `Show` always had. */
+interface Needs {
+  /** How the page turns its sound on, inside a click or a key. */
+  wake(): Promise<unknown>;
+  /** 1 is as loud as the page is. 0 is silent, and the words still go by. */
+  volume: number;
+  /** The last thing it said, whole. */
+  last: Recording | null;
+}
+
+/**
+ * The extension's popup, on the page, working. The page is the chat it's
+ * reading and the player it's talking to: what the page says shows up in it,
+ * and what's set in it goes for the page.
+ *
+ * Call it last: it listens in on the hooks `show` has by then.
+ */
+export function pocket(frame: HTMLIFrameElement, page: Show): void {
+  const show = page as Show & Needs;
+  let settings: Settings = { ...SETTINGS, sound: show.sound };
+  let kept: Kept | null = null;
+  /** The words of it. The popup never has those, the page does. */
+  let keptWords: Recording | null = null;
+  let take: ReplyEvent[] = [];
+  let talking: { from: string; place: Place } | null = null;
+  let again = false;
+  let tell: (m: ToPopup) => void = () => {};
+  const watchers: (() => void)[] = [];
+  const house = new House();
+
+  const reading = (): boolean => settings.on && !settings.skip.includes(HERE);
+  const audible = (): boolean => reading() && !(settings.away && document.visibilityState === "visible");
+  const level = (): void => {
+    house.wish({ volume: settings.volume, muted: !audible() });
+    show.volume = house.level(0);
+  };
+  const report = (): void => tell({ t: "now", playing: talking && reading() ? [{ ...talking }] : [], quiet: false, again, trouble: "" });
+
+  function change(s: Partial<Settings>): void {
+    const was = reading();
+    settings = { ...settings, ...s };
+    // What it remembers of a place it's told to stay out of goes too.
+    if (settings.skip.includes(HERE)) kept = keptWords = null;
+    level();
+    if (reading() && !was) catchUp();
+    report();
+    for (const fn of watchers) fn();
+  }
+
+  /** What there is to draw, for a popup that wasn't looking. */
+  function catchUp(): void {
+    const events = take.length > 0 ? take : kept?.events;
+    if (events) tell({ t: "sofar", events: [...events] });
+    if (kept) tell({ t: "kept", kept });
+  }
+
+  async function replay(sound: string): Promise<void> {
+    await show.wake();
+    await show.use(sound);
+    const words = keptWords ?? show.last;
+    if (!words || !reading()) return;
+    show.play(words);
+    again = true;
+    report();
+  }
+
+  const far: Far = {
+    get settings() { return settings; },
+    get kept() { return kept; },
+    change(s) {
+      const heard = show.loud;
+      const turned = (s.on === true && !settings.on) || (s.sound !== undefined && s.sound !== settings.sound);
+      change(s);
+      if (s.sound !== undefined) void show.use(s.sound);
+      // It was only showing until now. They've asked to hear it.
+      if (turned && !heard && talking) void show.wake().then(() => show.last && show.play(show.last));
+    },
+    ask(m: Message) {
+      if (m.t === "wake") return reading();
+      if (m.t === "again") void replay(m.sound);
+      if (m.t === "hush") show.stop();
+      return undefined;
+    },
+    watch: (fn) => void watchers.push(fn),
+    open(to) {
+      tell = to;
+      catchUp();
+      report();
+    },
+  };
+
+  const { onBooked, onNote, onMood } = show;
+  show.onBooked = (e) => {
+    onBooked(e);
+    // Somebody picked another sound somewhere else on the page.
+    if (show.sound !== settings.sound) change({ sound: show.sound });
+    if (e.type === "begin") take = [];
+    take.push(e);
+    if (e.type === "begin") {
+      if (!again) talking = { from: HERE, place: "prose" };
+      if (reading()) tell({ t: "begin" });
+    } else if (e.type === "stroke") {
+      if (talking) talking.place = e.place;
+      if (reading()) tell({ t: "stroke", stroke: e, now: show.now() });
+    } else {
+      if (talking && reading()) {
+        const from = take[0]!.at;
+        kept = { from: HERE, events: take.map((x) => ({ ...x, at: x.at - from })) };
+        keptWords = show.last;
+        tell({ t: "kept", kept });
+      }
+      talking = null;
+      take = [];
+    }
+    report();
+  };
+  show.onNote = (n: Note) => {
+    onNote(n);
+    if (audible() || (reading() && !show.loud)) tell({ t: "gestures", list: [n], now: show.now() });
+  };
+  show.onMood = (m: Mood) => {
+    onMood(m);
+    if (m === "playing") return;
+    // Stopped half way. It isn't worth keeping.
+    if (m === "idle") talking = null;
+    again = false;
+    report();
+  };
+
+  document.addEventListener("visibilitychange", level);
+  const key = (e: KeyboardEvent): void => {
+    if (e.code !== "KeyM" || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    change({ on: !settings.on });
+  };
+  document.addEventListener("keydown", key);
+
+  let plugged: unknown;
+  const plug = (): void => {
+    const w = frame.contentWindow as (Window & typeof globalThis & { plug?: (f: Far) => void }) | null;
+    if (!w?.plug || w.plug === plugged) return;
+    plugged = w.plug;
+    watchers.length = 0;
+    w.plug(far);
+    w.document.addEventListener("keydown", key);
+    // Before anything waits for anything: a browser wants the click itself.
+    w.document.addEventListener("click", (e) => {
+      if ((e.target as Element).matches("#sounds input, #again, #on:checked")) void show.wake();
+    }, true);
+    // Chrome's own page for shortcuts, and only Chrome can open it.
+    w.document.querySelector<HTMLButtonElement>("#key")!.disabled = true;
+    // As tall as what's in it, as Chrome would have it.
+    new w.ResizeObserver(() => (frame.style.height = `${w.document.body.offsetHeight}px`)).observe(w.document.body);
+  };
+  level();
+  frame.addEventListener("load", plug);
+  plug();
+}

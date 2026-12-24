@@ -21,11 +21,14 @@ if (!process.argv.includes("--only-serve")) await build();
 async function build(): Promise<void> {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
-  await bundle(["site/main.ts", "site/choose.ts", "src/stage/worklet.ts"], OUT, true);
+  await bundle(["site/main.ts", "site/choose.ts", "site/stand.ts", "src/popup/popup.ts", "src/stage/worklet.ts"], OUT, true);
   await Promise.all([
     cp("site/index.html", `${OUT}/index.html`),
     cp("site/choose.html", `${OUT}/choose.html`),
     cp("site/privacy.html", `${OUT}/privacy.html`),
+    // The extension's own popup, with something to stand in for Chrome.
+    Bun.file("src/popup/popup.html").text().then((html) => Bun.write(`${OUT}/popup.html`, html.replace('<script src="popup.js">', '<script src="stand.js"></script>$&'))),
+    cp("src/popup/popup.css", `${OUT}/popup.css`),
     cp("site/style.css", `${OUT}/style.css`),
     cp("site/fonts", `${OUT}/fonts`, { recursive: true }),
     cp("assets/icons", `${OUT}/icons`, { recursive: true }),
