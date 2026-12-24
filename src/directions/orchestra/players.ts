@@ -21,9 +21,9 @@ const LOUD: Record<string, number> = {
   "harp pluck": -19, "timpani hit": -17, "timpani roll": -21, "cymbal hit": -27, "cymbal swell": -27, "glock hit": -30,
 };
 /** dB between a whisper and everything they've got. */
-const RANGE = 17;
+const RANGE = 14;
 /** The whole room, up or down. */
-const ALL = -3;
+const ALL = -3.5;
 
 /** Share sent to the hall. The further back you sit, the more of you is hall. */
 const BACK: Record<Player, number> = {
