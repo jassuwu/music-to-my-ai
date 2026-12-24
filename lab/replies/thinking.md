@@ -1,5 +1,5 @@
 ---
-title: it thinks, answers, gets stuck, finishes
+title: cheapest way to get there before nine?
 site: claude
 ---
 <thinking>

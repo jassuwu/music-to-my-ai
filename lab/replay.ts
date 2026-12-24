@@ -55,6 +55,12 @@ export const PACES: Record<string, Pace> = {
     gap: (r) => 0.0167 * (1 + Math.floor(r() * 2.5)),
     tell: 0.9,
   },
+  /** A big model taking its time: a word or two, then a word or two. */
+  slow: {
+    size: (r) => lognormal(r, 7, 0.35),
+    gap: (r) => Math.min(0.7, lognormal(r, 0.27, 0.35)),
+    tell: 0.25,
+  },
   /** Thousands of tokens a second. The whole reply in a handful of lumps. */
   instant: {
     size: (r) => lognormal(r, 700, 0.5),

@@ -28,19 +28,23 @@ const QUIET: Style = { font: (px) => `500 ${px}px rounded, ui-rounded, system-ui
 const CODE: Style = { font: (px) => `700 ${px}px ui-monospace, SFMono-Regular, Menlo, monospace`, scale: 0.6, lead: 1.42 };
 const styleOf = (a: Arrival): Style => (a.place === "code" ? CODE : a.place === "heading" ? TITLE : a.place === "thinking" || a.place === "tool" ? QUIET : HEAVY);
 
+export const LARGEST = 104;
 const PLAIN: Rgb = [0.6, 0.57, 0.74];
 
 export class Writing {
   private arrivals: Arrival[] = [];
   private runs: Run[] = [];
   private colours: (Rgb | null)[] = [];
-  /** What was asked. Above the reply, small, and silent. */
-  private ask = "";
   private shown = 0;
+  private lit = -1;
+  private many = 0;
   private largest = 0;
   size = 48;
   /** 1: the words. 0: all the player ever gets, which is how long they were. */
   private words = 1;
+
+  /** Where the top left of it ended up. */
+  onLaid: (top: number, left: number) => void = () => {};
 
   constructor(
     private readonly glass: Surface,
@@ -49,8 +53,7 @@ export class Writing {
   ) {}
 
   /** The whole of a reply that hasn't happened yet, or as much as has been typed. */
-  set(arrivals: readonly Arrival[], largest = 74, ask = ""): void {
-    this.ask = ask;
+  set(arrivals: readonly Arrival[], largest = LARGEST): void {
     if (arrivals.length < this.arrivals.length || arrivals[0] !== this.arrivals[0]) {
       this.shown = 0;
       this.colours = [];
@@ -75,6 +78,7 @@ export class Writing {
     const high = this.lay(lo);
     const down = top + Math.max(0, (tall - top - bottom - high) * 0.42);
     this.runs = this.runs.map((r) => ({ ...r, y: r.y + down }));
+    this.onLaid(down, side);
     this.size = this.glass.size = lo;
     this.draw();
   }
@@ -87,24 +91,6 @@ export class Writing {
     const runs: Run[] = [];
     let y = 0;
     let i = 0;
-    if (this.ask) {
-      const px = Math.max(15, Math.min(24, size * 0.42));
-      pen.font = QUIET.font(px);
-      const words = this.ask.split(" ");
-      let line = "";
-      const lines: string[] = [];
-      for (const w of words) {
-        if (line && pen.measureText(`${line} ${w}`).width > right - side) {
-          lines.push(line);
-          line = w;
-        } else line = line ? `${line} ${w}` : w;
-      }
-      for (const text of [...lines, line]) {
-        runs.push({ piece: -1, text, x: side, y: y + px, w: 0, font: QUIET.font(px), size: px, dim: false });
-        y += px * 1.3;
-      }
-      y += size * 0.35;
-    }
     while (i < this.arrivals.length) {
       const first = this.arrivals[i]!;
       let j = i;
@@ -182,8 +168,12 @@ export class Writing {
   sound(n: Note): void {
     let piece = Math.max(0, this.shown - 1);
     while (piece > 0 && this.arrivals[piece]!.at > n.cause + 0.02) piece--;
-    const mine = this.runs.filter((r) => r.piece === piece && r.text !== "•");
-    const run = mine[Math.floor(((n.midi * 7919) % 1000) / 1000 * mine.length)] ?? this.runs.findLast((r) => r.piece <= piece);
+    // One piece can be a whole chord. Each note after the first goes a word further back.
+    if (piece !== this.lit) [this.lit, this.many] = [piece, 0];
+    const words = this.runs.filter((r) => r.piece <= piece && r.text.length > 1);
+    const mine = words.filter((r) => r.piece === piece).length;
+    const step = this.many++;
+    const run = words[Math.max(0, words.length - 1 - (mine > 1 && step < mine ? mine - 1 - step : step))];
     if (!run) return;
     const c = noteLight(n.midi);
     const low = n.role === "bass";
@@ -211,7 +201,7 @@ export class Writing {
 
   /** Light one word again, by hand. Returns which piece it was. */
   at(x: number, y: number): number | null {
-    const r = this.runs.find((q) => q.piece >= 0 && q.piece < this.shown && x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - q.size && y <= q.y + q.size * 0.35);
+    const r = this.runs.find((q) => q.piece < this.shown && x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - q.size && y <= q.y + q.size * 0.35);
     return r ? r.piece : null;
   }
 
@@ -227,6 +217,7 @@ export class Writing {
     pen.clearRect(0, 0, paper.width, paper.height);
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     pen.textBaseline = "alphabetic";
+    pen.lineJoin = "round";
     for (const r of this.runs) {
       if (r.piece >= this.shown) continue;
       const c = this.colours[r.piece];
@@ -234,11 +225,14 @@ export class Writing {
       const most = c ? Math.max(...c) : 1;
       // Stained, not painted: the colour at full strength, with a little of the room in it.
       const tint = PLAIN.map((p, i) => Math.round(255 * Math.min(1, (c ? (c[i]! / most) * 0.86 + p * 0.16 : p * 0.8) * on)));
-      pen.fillStyle = `rgb(${tint.join(" ")})`;
+      pen.fillStyle = pen.strokeStyle = `rgb(${tint.join(" ")})`;
+      pen.lineWidth = r.size * 0.045;
       if (this.words > 0.01) {
         pen.globalAlpha = this.words;
         pen.font = r.font;
         pen.fillText(r.text, r.x, r.y);
+        // Fatter than the font goes, so there's some glass to look into.
+        if (r.size > 24) pen.strokeText(r.text, r.x, r.y);
       }
       if (this.words < 0.99) {
         pen.globalAlpha = 1 - this.words;

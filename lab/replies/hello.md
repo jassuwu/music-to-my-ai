@@ -1,9 +1,9 @@
 ---
 title: what am i listening to?
-site: claude
+site: slow
 ---
-this. each bit of it lands, and a note goes off underneath.
+me, talking. every bit that lands plays a note.
 
-nobody wrote the tune. a question goes up, doesn't it? code goes dry and even. and when i'm done you'll hear that too.
+nobody wrote the tune. and when i'm done, you can tell.
 
 like that.

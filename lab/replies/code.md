@@ -1,5 +1,5 @@
 ---
-title: a fix, with code
+title: my timer won't stop. why?
 site: chatgpt
 ---
 The timer never clears because `stop` closes over the first value of `id`. Keep it in a ref, so both functions look at the same box:

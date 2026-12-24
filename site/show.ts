@@ -35,6 +35,8 @@ export class Show {
 
   mood: Mood = "idle";
   onMood: (m: Mood) => void = () => {};
+  /** What the reply is a reply to. Empty when you're the one talking. */
+  onAsked: (what: string) => void = () => {};
   onNote: (n: Note) => void = () => {};
   onBooked: (e: ReplyEvent) => void = () => {};
 
@@ -94,7 +96,8 @@ export class Show {
     const early = s ? [] : score(direction(this.sound), unfold(rec, 0, id, seed).events, this.runs, () => sc);
     const from = (s ? s.now() : performance.now() / 1000) + 0.25;
     const { arrivals, events } = unfold(rec, from, id, seed);
-    this.writing.set(arrivals, 74, rec.title);
+    this.writing.set(arrivals);
+    this.onAsked(rec.title);
     this.booked = events;
     this.ends = events[events.length - 1]!.at;
     if (s) for (const e of events) s.hear(e, sc);
@@ -125,6 +128,7 @@ export class Show {
     const at = s.now() + 0.004;
     if (!this.reader) {
       this.stop(0.2);
+      this.onAsked("");
       this.reader = new Reader(`typed-${++this.runs}`, "you", this.runs);
       s.hear(this.reader.begin(at), this.scene);
       this.block++;
@@ -132,7 +136,7 @@ export class Show {
     }
     const a: Arrival = { at, text, place: "prose", block: this.block, level: 0, ordinal: 0 };
     this.typed = [...this.typed, a];
-    this.writing.set(this.typed, 96);
+    this.writing.set(this.typed);
     const stroke = this.reader.read(a);
     if (stroke) s.hear(stroke, this.scene);
   }
@@ -146,7 +150,7 @@ export class Show {
       if (last.text.length > left) this.typed.push({ ...last, text: last.text.slice(0, -left) });
       left -= last.text.length;
     }
-    this.writing.set(this.typed, 96);
+    this.writing.set(this.typed);
   }
 
   get typing(): boolean {

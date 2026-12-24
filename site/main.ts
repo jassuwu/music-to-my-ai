@@ -18,11 +18,17 @@ async function main(): Promise<void> {
   const glass = surface($<HTMLCanvasElement>("glass"));
   glass.still = calm;
   const narrow = (): boolean => innerWidth < 640;
-  const margin = (): [number, number, number] => (narrow() ? [86, 20, 210] : [92, Math.max(40, innerWidth * 0.1), 190]);
+  const margin = (): [number, number, number] => (narrow() ? [132, 20, 210] : [138, Math.max(40, innerWidth * 0.1), 190]);
   const show = new Show(glass, margin(), CHOICES[0]!.id);
   addEventListener("resize", () => (show.writing.margin = margin()));
   stir($("stage"), show);
 
+  const asked = $("asked");
+  show.onAsked = (what) => {
+    asked.textContent = what;
+    asked.hidden = what === "";
+  };
+  show.writing.onLaid = (top, left) => (asked.style.transform = `translate(${left - 4}px, ${top - 14}px) translateY(-100%)`);
   show.onNote = (n) => {
     if (n.role === "bass") return;
     document.documentElement.style.setProperty("--lit", `rgb(${noteLight(n.midi).map((c) => shown(c * 1.3)).join(" ")})`);

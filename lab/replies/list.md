@@ -1,5 +1,5 @@
 ---
-title: a list, then a conclusion
+title: laptop won't charge. is it the battery?
 site: claude
 ---
 There are five places to look before you replace the battery:
