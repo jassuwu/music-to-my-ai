@@ -1,8 +1,9 @@
 import type { Direction } from "../core/types";
+import { felt } from "./felt";
 import { v1 } from "./v1";
 
 /** Every answer to "what should this sound like". Adding one is a line here. */
-export const DIRECTIONS: readonly Direction[] = [v1];
+export const DIRECTIONS: readonly Direction[] = [felt, v1];
 
 /** What it used to sound like. Kept to compare against, not offered. */
 export const OLD = v1.id;
