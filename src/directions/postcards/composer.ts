@@ -546,6 +546,8 @@ export class Postcards implements Composer {
     if (m.place === "table") return this.table(p, m, at, cause, from);
     if (!this.leads(p)) return this.beside(p, m, at, cause);
     if (m.opens) p.fresh = true;
+    // A heading and its first words in one piece: the new place still has to open.
+    if (m.heads && (m.place === "prose" || m.place === "quote")) return this.open(p, m, at, cause, false);
     if (m.place === "heading") return this.heading(p, m, at, cause);
     if (m.place === "list") return m.opens ? this.item(p, m, at, cause, from) : this.inItem(p, m, at, cause);
     if (m.chars >= 110 && m.chars > p.usual * 2) return this.lump(p, m, at, cause);
@@ -716,6 +718,7 @@ export class Postcards implements Composer {
   private open(p: Player, m: Moment, at: number, cause: number, thought: boolean): void {
     if (!this.leads(p)) return this.beside(p, m, at, cause);
     if (m.heads) p.fresh = true;
+    p.asking = false;
     if (m.place === "code" || m.place === "table") {
       this.move("I/3", at, this.centre(p));
       return m.place === "code" ? this.code(p, m, at, cause, "") : this.table(p, m, at, cause, "");
