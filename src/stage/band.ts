@@ -33,6 +33,10 @@ export class Band {
   private leaving: Seat[] = [];
   private readonly live = new Map<string, Scene>();
   private readonly begun = new Map<string, ReplyEvent>();
+  /** Replies that are over and may still be ringing. */
+  private readonly rung = new Set<string>();
+  /** Nothing said before this is played after it. */
+  private hushed = -Infinity;
   private pending: Gesture[] = [];
   /** Events booked ahead of time: a replay. Live ones never wait here. */
   private booked: { event: ReplyEvent; scene: Scene }[] = [];
@@ -63,6 +67,9 @@ export class Band {
   use(direction: Direction, packs: ReadonlyMap<string, Pack>, seed: number): void {
     if (this.seat) {
       this.seat.target = 0;
+      // What it had already written is its own to play: nobody else can read it.
+      for (const g of this.pending) this.seat.instrument.play({ ...g, at: Math.max(0, g.at - this.seat.born) });
+      this.pending = [];
       this.leaving.push(this.seat);
     }
     this.seat = {
@@ -90,8 +97,10 @@ export class Band {
     if (e.type === "end") {
       this.live.delete(e.stream);
       this.begun.delete(e.stream);
+      this.rung.add(e.stream);
     } else {
       this.live.set(e.stream, scene);
+      this.rung.delete(e.stream);
       if (e.type === "begin") this.begun.set(e.stream, e);
     }
     this.quietSince = this.now;
@@ -109,9 +118,13 @@ export class Band {
     for (const [stream] of this.live) {
       const e: End = { type: "end", stream, at: this.now, how: "lost", asked: false };
       this.seat?.composer.hear(e, { near: 0, tired: 0, voices: 1, seat: 0, hour: 0 });
-      this.write([{ type: "damp", stream, at: this.now, over, cause: this.now }]);
+      this.rung.add(stream);
     }
+    // The last chord of a reply that's over goes on for seconds. Not through a call.
+    this.hushed = this.now;
     this.pending = this.pending.filter((g) => g.type === "damp" || g.at <= this.now);
+    for (const stream of this.rung) this.write([{ type: "damp", stream, at: this.now, over, cause: this.now }]);
+    this.rung.clear();
     this.live.clear();
     this.begun.clear();
   }
@@ -124,7 +137,7 @@ export class Band {
     if (gestures.length === 0) return;
     for (const g of gestures) {
       // One bad number in a reverb is silence for the rest of the day.
-      if (!sane(g)) continue;
+      if (!sane(g) || (g.type === "note" && g.cause < this.hushed)) continue;
       this.pending.push(g);
       this.onGesture?.(g);
     }
@@ -155,6 +168,7 @@ export class Band {
     for (let i = 0; i < n; i++) this.sum += l[i]! * l[i]! + r[i]! * r[i]!;
     this.count += n;
     this.now = end;
+    if (this.rung.size > 0 && this.live.size === 0 && this.pending.length === 0 && seat?.instrument.silent) this.rung.clear();
     if (this.live.size > 0 || this.pending.length > 0 || this.booked.length > 0 || (seat && !seat.instrument.silent)) this.quietSince = end;
   }
 

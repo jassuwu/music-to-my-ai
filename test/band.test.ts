@@ -82,3 +82,52 @@ test("a reply that's been booked can still be moved to the next room", async () 
   expect(after.length).toBeGreaterThan(3);
   expect(after.every((n) => n < 0.5)).toBe(true);
 });
+
+test("a hush stops the last chord too, not just whoever is still talking", async () => {
+  for (const id of ["felt", "nylon", "postcards", "breath", "raga"]) {
+    const d = direction(id);
+    const band = new Band(RATE);
+    band.use(d, await loadPacks(d.packs), 1);
+    const heard = events(await recording("question"), 0.1);
+    let now = 0;
+    for (const e of heard) {
+      run(band, Math.max(0, e.at - now));
+      now = e.at;
+      band.hear(e, AT_HAND);
+    }
+    const before = loud(run(band, 0.8).subarray(-RATE * 0.3));
+    let late = 0;
+    band.onGesture = (g) => g.type === "note" && late++;
+    band.hush(0.3);
+    run(band, 0.5);
+    const after = loud(run(band, 0.4));
+    band.hush(0.3);
+    expect([id, late]).toEqual([id, 0]);
+    expect([id, after < before / 20]).toEqual([id, true]);
+    // And the next reply is heard, even one that starts on the very same block.
+    band.hear({ ...heard[0]!, at: 0, stream: "next" } as never, AT_HAND);
+    band.hear({ ...heard[1]!, at: 0, stream: "next" } as never, AT_HAND);
+    expect(loud(run(band, 2))).toBeGreaterThan(before / 20);
+  }
+});
+
+test("a direction only ever plays its own notes", () => {
+  const played: Record<string, number[]> = { a: [], b: [] };
+  const fake = (id: "a" | "b", midi: number) => ({
+    ...direction("v1"),
+    id,
+    compose: () => ({
+      hear: (e: { type: string; stream: string; at: number }) => (e.type === "stroke" ? [{ type: "note", stream: e.stream, at: e.at + 0.02, midi, vel: 0.5, hold: Infinity, role: "lead", pan: 0, near: 1, cause: e.at }] : []),
+      tick: () => [],
+    }),
+    build: () => ({ play: (g: { midi: number }) => played[id]!.push(g.midi), render: () => {}, silent: true }),
+  });
+  const band = new Band(RATE);
+  band.use(fake("a", 60) as never, new Map(), 1);
+  const say = { type: "stroke", stream: "s", at: 0, chars: 4 };
+  band.hear(say as never, AT_HAND);
+  band.use(fake("b", 72) as never, new Map(), 1);
+  band.hear(say as never, AT_HAND);
+  run(band, 0.1);
+  expect(played).toEqual({ a: [60], b: [72] });
+});
