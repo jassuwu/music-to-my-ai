@@ -298,6 +298,29 @@ describe("chatgpt.com", () => {
     expect(o.text()).toBe("So here it is.");
   });
 
+  test("the stop button turning up is the warning: something is coming", async () => {
+    el(TURN(2, "<p>An old answer.</p>", COPY));
+    const o = watch("chatgpt");
+    el("<div>your question</div>");
+    await wait(100);
+    expect(o.soon()).toBe(0);
+    const b = el(STOP);
+    await wait(100);
+    expect(o.soon()).toBe(1);
+    // Once is enough, however long it takes to think.
+    for (let i = 0; i < 10; i++) {
+      el("<div>something else moves</div>");
+      await wait(300);
+    }
+    expect(o.soon()).toBe(1);
+    b.remove();
+    await wait(100);
+    el(STOP);
+    await wait(100);
+    expect(o.soon()).toBe(2);
+    expect(o.log).toEqual([]);
+  });
+
   test("a node thrown away and put back longer is the same paragraph", async () => {
     const o = watch("chatgpt");
     el(STOP);
@@ -581,7 +604,7 @@ describe("whatever happens", () => {
   test("a long busy page doesn't get searched without a rest", async () => {
     let clock = 0;
     let searches = 0;
-    const slow = { sure: false, state: () => "unknown" as const, replies: () => (searches++, (clock += 0.006), []) };
+    const slow = { sure: false, busy: () => false, state: () => "unknown" as const, replies: () => (searches++, (clock += 0.006), []) };
     const w = new Watcher(slow, { begin() {}, arrive() {}, end() {} }, () => clock);
     stops.push(w.start());
     for (let i = 0; i < 100; i++) {

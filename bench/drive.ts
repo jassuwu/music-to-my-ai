@@ -30,7 +30,8 @@ export interface Tab {
   close(): Promise<void>;
 }
 export interface Browser {
-  open(url: string, size?: [number, number]): Promise<Tab>;
+  /** With `answer`, every request is answered here and nothing needs a port. */
+  open(url: string, size?: [number, number], answer?: (url: string) => Promise<Response>): Promise<Tab>;
   version: string;
   close(): Promise<void>;
 }
@@ -64,8 +65,10 @@ export async function browser(flags: string[] = []): Promise<Browser> {
   await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
   let id = 0;
   const waiting = new Map<number, { ok: (x: any) => void; no: (e: Error) => void; what: string }>();
+  const listeners = new Set<(m: any) => void>();
   ws!.onmessage = (e) => {
     const m = JSON.parse(String(e.data));
+    if (m.method) for (const l of listeners) l(m);
     const w = waiting.get(m.id);
     if (!w) return;
     waiting.delete(m.id);
@@ -79,11 +82,23 @@ export async function browser(flags: string[] = []): Promise<Browser> {
     });
   return {
     version: (await send("Browser.getVersion")).product,
-    async open(url, [width, height] = [1200, 800]) {
+    async open(url, [width, height] = [1200, 800], answer) {
       const { targetId } = await send("Target.createTarget", { url: "about:blank", width, height });
       const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
       const on = (method: string, params?: object): Promise<any> => send(method, params, sessionId);
       await on("Page.enable");
+      if (answer) {
+        listeners.add((m) => {
+          if (m.method !== "Fetch.requestPaused" || m.sessionId !== sessionId) return;
+          const { requestId, request } = m.params;
+          void answer(request.url)
+            .then(async (r) => on("Fetch.fulfillRequest", {
+              requestId, responseCode: r.status, responseHeaders: [...r.headers].map(([name, value]) => ({ name, value })), body: Buffer.from(await r.arrayBuffer()).toString("base64"),
+            }))
+            .catch(() => {});
+        });
+        await on("Fetch.enable");
+      }
       await on("Page.navigate", { url });
       const evaluate = async <T>(expression: string): Promise<T> => {
         const r = await on("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });

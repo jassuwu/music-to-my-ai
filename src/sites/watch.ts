@@ -26,6 +26,8 @@ export interface Page {
   replies(): ArrayLike<Element>;
   /** Is this one still being written? `unknown` is a fine answer. */
   state(reply: Element): State;
+  /** Has it been asked something? True from the moment you press send, where a page shows it. */
+  busy(): boolean;
   /** Built from watching the real page, so "writing" can be taken at its word. */
   readonly sure: boolean;
 }
@@ -82,6 +84,7 @@ export class Watcher {
   private told = new WeakMap<Node, number>();
   /** Something was added outside the reply: there may be a newer one. */
   private elsewhere = false;
+  private busy = false;
   private met = new WeakSet<Element>();
   private lastGrowth = 0;
   private lastLook = -1;
@@ -216,6 +219,12 @@ export class Watcher {
     if (here && !this.elsewhere) return;
     if (this.live && here && (at - this.lastGrowth < LULL || at - this.lastScan < 0.25)) return;
     const all = this.page.replies();
+    if (!this.live) {
+      // Seconds before the first word, usually. Long enough to get the band in.
+      const busy = this.page.busy();
+      if (busy && !this.busy) this.on.soon?.();
+      this.busy = busy;
+    }
     this.lastScan = this.now();
     this.scanCost = this.lastScan - at;
     const last = all[all.length - 1] ?? null;

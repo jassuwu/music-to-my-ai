@@ -5,11 +5,13 @@ const all = (sel: string): Element[] => [...document.querySelectorAll(sel)];
 
 /** The button that stops it. While it's there, it's writing. */
 const STOP = '[data-testid="stop-button"], button[aria-label*="stop" i], [role="button"][aria-label*="stop" i]';
-const stoppable = (): State => (document.querySelector(STOP) ? "writing" : "unknown");
+const busy = (): boolean => document.querySelector(STOP) !== null;
+const stoppable = (): State => (busy() ? "writing" : "unknown");
 
 /** claude.ai says so itself: `data-is-streaming` flips to "false" once, at the true end. */
 const claude: Page = {
   sure: true,
+  busy,
   replies() {
     const flagged = all("[data-is-streaming]");
     // An artifact's own page looks like a reply and comes after it.
@@ -32,6 +34,7 @@ const TURN = '[data-testid^="conversation-turn-"]';
 const FINISHED = '[data-testid="copy-turn-action-button"], [data-testid="good-response-turn-action-button"]';
 const chatgpt: Page = {
   sure: true,
+  busy,
   replies: () => [...new Set(all('[data-message-author-role="assistant"]').map((m) => m.closest(TURN) ?? m))],
   state: (turn) => (turn.querySelector(FINISHED) ? "done" : stoppable()),
 };
@@ -44,6 +47,7 @@ const YOURS = '[class*="user" i], [data-role="user"]';
 /** Any other chat page: the last thing on it shaped like an answer. */
 const guessed: Page = {
   sure: false,
+  busy,
   replies() {
     const shapes = document.querySelectorAll(MESSAGE);
     let m = shapes[shapes.length - 1];
