@@ -36,7 +36,7 @@ describe("what it asks for", () => {
   });
 
   test("the shortcut isn't one of chrome's own, which chrome would refuse to give out", async () => {
-    for (const key of Object.values((await made()).commands.toggle.suggested_key)) expect(key).not.toMatch(/^(Ctrl|Command)\+Shift\+M$/);
+    for (const key of Object.values((await made()).commands["toggle-mute"].suggested_key)) expect(key).not.toMatch(/^(Ctrl|Command)\+Shift\+M$/);
   });
 
   test("the script in the page brings nothing that could play, fetch or phone", async () => {

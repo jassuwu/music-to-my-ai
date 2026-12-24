@@ -17,7 +17,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { out: { type: "string", default: ".out" }, near: { type: "string", default: "1" }, seed: { type: "string", default: "1" }, site: { type: "string" } },
 });
-const [id = "v1", reply = "question"] = positionals;
+const [id = "orchestra", reply = "question"] = positionals;
 const RATE = 48000;
 
 const d = direction(id);

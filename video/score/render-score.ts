@@ -29,7 +29,7 @@ const repo = resolve(here, "../..");
    repo's own assets/ directory; the sample bytes are byte-identical to the
    ones the extension ships. Same shim shape as site/demo.ts. */
 (globalThis as unknown as { chrome: unknown }).chrome = {
-  runtime: { getURL: (path: string) => join(repo, "video/score/v1", path) },
+  runtime: { getURL: (path: string) => join(repo, "assets", path.replace(/^samples/, "packs")) },
 };
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: unknown, init?: unknown) => {

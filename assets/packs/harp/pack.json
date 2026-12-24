@@ -1,0 +1,18 @@
+{
+ "id": "harp",
+ "rate": 44100,
+ "source": "gleitz/midi-js-soundfonts, FluidR3_GM render",
+ "url": "https://github.com/gleitz/midi-js-soundfonts",
+ "licence": "MIT",
+ "zones": [
+  {"file":"36.mp3","root":36,"vel":0.8,"take":0,"kind":"note","level":-31.1},
+  {"file":"43.mp3","root":43,"vel":0.8,"take":0,"kind":"note","level":-32.3},
+  {"file":"48.mp3","root":48,"vel":0.8,"take":0,"kind":"note","level":-29.2},
+  {"file":"55.mp3","root":55,"vel":0.8,"take":0,"kind":"note","level":-29.8},
+  {"file":"60.mp3","root":60,"vel":0.8,"take":0,"kind":"note","level":-27.3},
+  {"file":"67.mp3","root":67,"vel":0.8,"take":0,"kind":"note","level":-31.6},
+  {"file":"72.mp3","root":72,"vel":0.8,"take":0,"kind":"note","level":-33.4},
+  {"file":"79.mp3","root":79,"vel":0.8,"take":0,"kind":"note","level":-38.5},
+  {"file":"84.mp3","root":84,"vel":0.8,"take":0,"kind":"note","level":-44.4}
+ ]
+}

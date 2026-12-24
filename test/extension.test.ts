@@ -19,9 +19,8 @@ describe("the extension, put together", () => {
     expect(w.loudest()).toBeGreaterThan(0.001);
     const said = JSON.stringify(w.sent).toLowerCase();
     for (const word of SECRET.toLowerCase().match(/[a-z]{4,}/g)!) expect(said).not.toContain(word);
-    // The kept copy too.
     expect(JSON.stringify(w.host.store).toLowerCase()).not.toContain("lighthouse");
-    expect((w.host.store.session.kept as any).events.at(-1)).toMatchObject({ type: "end", how: "done", asked: true });
+    expect(w.events().at(-1)).toMatchObject({ type: "end", how: "done", asked: true });
   });
 
   test("another tab pings and it stops; then it waits a moment, and comes back in", async () => {
@@ -72,23 +71,20 @@ describe("the extension, put together", () => {
     await write(w.start("content", "page-entry", 1), SECRET);
     await wait(12_000);
     expect(w.notes().length).toBeGreaterThan(3);
-    expect(w.host.store.session.kept ?? null).toBeNull();
     expect(w.host.store.session.tally ?? null).toBeNull();
   }, 20000);
 
-  test("just installed, nothing played yet: picking a sound still makes one", async () => {
+  test("just installed, nothing played yet: picking a voice still plays it", async () => {
     w = world();
     w.host.front = 1;
     const popup = w.start("popup", "popup") as any;
     await wait(300);
-    const pick = [...popup.document.querySelectorAll("#sounds input")][1] as any;
+    const pick = [...popup.document.querySelectorAll("#voices input")][1] as any;
     pick.checked = true;
     pick.dispatchEvent(new popup.Event("change"));
     await wait(6000);
     expect(w.notes().length).toBeGreaterThan(5);
-    // It was never a reply, so there's nothing to keep.
-    await wait(4000);
-    expect(w.host.store.session.kept ?? null).toBeNull();
+    expect(w.host.store.local.sound).toBe("kalimba");
   }, 20000);
 
   test("the shortcut means now", async () => {
@@ -96,7 +92,7 @@ describe("the extension, put together", () => {
     w.host.front = 1;
     const writing = write(w.start("content", "page-entry", 1), SECRET.repeat(2));
     await wait(900);
-    w.host.onCommand.tell("toggle");
+    w.host.onCommand.tell("toggle-mute");
     await wait(300);
     w.reset();
     await wait(400);
@@ -120,7 +116,12 @@ describe("the extension, put together", () => {
     await write(w.start("content", "page-entry", 1), SECRET, false);
     w.host.drop("content", 1);
     await wait(300);
-    expect((w.host.store.session.kept as any).events.at(-1)).toMatchObject({ type: "end", how: "lost" });
+    w.reset();
+    await wait(1000);
+    expect(w.notes()).toEqual([]);
+    // Nothing left to wait for: the clock stops, and what it played is written down.
+    await wait(12_000);
+    expect(w.host.store.session.tally).toBeDefined();
   });
 
   test("two tabs, one player, one piece", async () => {
@@ -155,15 +156,13 @@ describe("a day in chrome", () => {
     await wait(500);
     expect(w.players()).toBe(1);
     expect(w.notes().length).toBeGreaterThan(5);
-    const { from, events } = w.kept()!;
-    expect(from).toBe("claude");
-    expect(events[0].type).toBe("begin");
-    // All of it, both sides of the gap. The gap was the model's, so it isn't kept.
+    // It was told how the reply began, and then had the rest of it.
+    const events = w.events();
+    expect(events.filter((e) => e.type === "begin").map((e) => e.stream)).toEqual([events[0].stream, events[0].stream]);
     expect(events.reduce((n, e) => n + (e.chars ?? 0), 0)).toBe(SECRET.length * 2);
-    expect(events.at(-1).at).toBeLessThan(10);
   });
 
-  test("the line to the player goes dead mid-reply: it's picked up again, and remembered as one reply", async () => {
+  test("the line to the player goes dead mid-reply: it's picked up again, and it's one reply", async () => {
     w = world();
     w.host.front = 1;
     const page = w.start("content", "page-entry", 1);
@@ -177,8 +176,8 @@ describe("a day in chrome", () => {
     await wait(600);
     expect(w.notes().length).toBeGreaterThan(5);
     expect(w.players()).toBe(1);
-    const { events } = w.kept()!;
-    expect(events.filter((e) => e.type === "begin").length).toBe(1);
+    const events = w.events();
+    expect(new Set(events.map((e) => e.stream)).size).toBe(1);
     expect(events.at(-1)).toMatchObject({ type: "end", how: "done" });
     // Every character, across the join.
     expect(events.reduce((n, e) => n + (e.chars ?? 0), 0)).toBe(SECRET.repeat(4).length);
@@ -242,8 +241,7 @@ describe("a day in chrome", () => {
     const popup = w.start("popup", "popup");
     await write(page, SECRET.repeat(4));
     await wait(2500);
-    expect(popup.document.getElementById("state")!.textContent).toMatch(/sound/);
-    expect(popup.document.getElementById("state")!.textContent).not.toMatch(/talking|waiting/);
+    expect(popup.document.getElementById("why")!.textContent).toBe("the browser isn't letting any sound out.");
     w.opts.blocked = false;
     w.reset();
     await write(page, "Right. ");
@@ -257,20 +255,20 @@ describe("a day in chrome", () => {
     w.sleep();
     const popup = w.start("popup", "popup");
     await wait(100);
-    expect(popup.document.getElementById("state")!.textContent).toMatch(/browser/);
+    expect(popup.document.getElementById("why")!.textContent).toMatch(/browser/);
   });
 
-  test("the popup left open past the player's bedtime can still play the last one", async () => {
+  test("the popup left open past the player's bedtime can still play a voice", async () => {
     w = world();
     w.host.front = 1;
-    await write(w.start("content", "page-entry", 1), SECRET);
-    await wait(500);
-    const popup = w.start("popup", "popup");
+    const popup = w.start("popup", "popup") as any;
     await wait(200);
     w.closePlayer();
     await wait(100);
     w.reset();
-    (popup.document.getElementById("again") as any).click();
+    const pick = popup.document.querySelector("#voices input:not(:checked)");
+    pick.checked = true;
+    pick.dispatchEvent(new popup.Event("change"));
     await wait(3000);
     expect(w.notes().length).toBeGreaterThan(5);
   });

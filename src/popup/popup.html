@@ -6,21 +6,16 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <div class="pane" id="pane">
-      <canvas aria-hidden="true"></canvas>
-      <label class="switch"><input type="checkbox" role="switch" id="on" aria-label="music" /><span id="on-word" aria-hidden="true">on</span></label>
-    </div>
-    <p id="state" aria-live="polite"></p>
-    <fieldset id="sounds"><legend class="hide">sound</legend></fieldset>
-    <label class="row slide">volume <input type="range" id="volume" min="0" max="100" step="1" /></label>
-    <label class="row"><input type="checkbox" id="away" /> only when you're looking at something else</label>
-    <label class="row" id="over-row" hidden><input type="checkbox" id="over" /> play over other tabs</label>
-    <label class="row" id="skip-row" hidden><input type="checkbox" id="skip" /> <span id="skip-word"></span></label>
-    <footer>
-      <button id="again">play the last one again</button>
-      <button id="save" title="the last one, as a wav file">save it</button>
-      <button id="key" title="change the shortcut"></button>
-    </footer>
+    <section class="voices" id="voices" role="radiogroup" aria-label="voice"></section>
+    <section>
+      <label>volume <input type="range" id="volume" min="0" max="100" step="1" /></label>
+    </section>
+    <section class="sites" id="sites"></section>
+    <section>
+      <label><input type="checkbox" id="mute" /> mute <kbd id="shortcut"></kbd></label>
+      <label><input type="checkbox" id="over" /> play over other tabs</label>
+    </section>
+    <p id="why" role="status"></p>
     <script src="popup.js"></script>
   </body>
 </html>

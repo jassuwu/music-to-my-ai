@@ -37,7 +37,7 @@ const soon = (f: () => void): void => void setTimeout(f, 0);
 
 export class Host {
   readonly contexts = new Set<Ctx>();
-  readonly store = { local: {} as Record<string, unknown>, session: {} as Record<string, unknown> };
+  readonly store = { local: {} as Record<string, unknown>, session: {} as Record<string, unknown>, sync: {} as Record<string, unknown> };
   readonly tabs = new Map<number, { audible: boolean; muted: boolean }>();
   readonly onUpdated = new Signal();
   readonly onRemoved = new Signal();
@@ -46,8 +46,6 @@ export class Host {
   badge = "";
   /** The shortcut Chrome gave us, if it did. */
   shortcut = "⌥⇧M";
-  /** Pages the popup asked for. */
-  readonly opened: string[] = [];
   /** Every message that crosses between parts goes past here. */
   spy: (m: unknown) => void = () => {};
   openPlayer: () => Promise<void> = async () => {};
@@ -86,7 +84,7 @@ export class Host {
           if (!will) reply(undefined);
         });
       });
-    const area = (name: "local" | "session"): any => ({
+    const area = (name: "local" | "session" | "sync"): any => ({
       get: async (keys: string | string[] | null) => {
         const all = host.store[name];
         if (keys === null) return copy(all);
@@ -115,7 +113,7 @@ export class Host {
     };
     if (kind !== "player") {
       api.extension = { inIncognitoContext: tab !== undefined && host.hidden.has(tab) };
-      api.storage = { local: area("local"), ...(kind === "content" ? {} : { session: area("session") }), onChanged: ctx.onStorage };
+      api.storage = { local: area("local"), sync: area("sync"), ...(kind === "content" ? {} : { session: area("session") }), onChanged: ctx.onStorage };
     }
     if (kind === "background" || kind === "popup") {
       if (host.offscreen) {
@@ -130,13 +128,12 @@ export class Host {
       }
       api.tabs = {
         query: async (q: { audible?: boolean; active?: boolean }) =>
-          q.audible ? [...host.tabs].filter(([, t]) => t.audible).map(([id, t]) => ({ id, mutedInfo: { muted: t.muted } })) : [{ id: host.front }],
+          q.active ? [{ id: host.front }] : [...host.tabs].filter(([, t]) => !q.audible || t.audible).map(([id, t]) => ({ id, mutedInfo: { muted: t.muted } })),
         sendMessage: (id: number, m: unknown) => ask(() => [...host.contexts].filter((c) => c.tab === id), m),
-        create: async ({ url }: { url: string }) => void host.opened.push(url),
         onUpdated: host.onUpdated,
         onRemoved: host.onRemoved,
       };
-      api.commands = { onCommand: host.onCommand, getAll: async () => [{ name: "toggle", shortcut: host.shortcut }] };
+      api.commands = { onCommand: host.onCommand, getAll: async () => [{ name: "toggle-mute", shortcut: host.shortcut }] };
       api.action = { setBadgeText: async ({ text }: { text: string }) => void (host.badge = text), setBadgeBackgroundColor: async () => {} };
     }
     ctx.api = api;

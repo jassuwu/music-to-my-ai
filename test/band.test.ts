@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AT_HAND } from "../src/core/types";
-import { direction } from "../src/directions";
+import { CHOICES, direction } from "../src/directions";
 import { Band } from "../src/stage/band";
 import { score } from "../src/stage/perform";
 import { loadPacks } from "../lab/packs";
@@ -16,7 +16,7 @@ const run = (band: Band, seconds: number): Float32Array => {
 const loud = (x: Float32Array): number => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
 
 test("plays live what perform() says it will", async () => {
-  const d = direction("v1");
+  const d = direction("kalimba");
   const heard = events(await recording("question"), 0.5);
   const offline = score(d, heard, 1);
   const band = new Band(RATE);
@@ -33,7 +33,7 @@ test("plays live what perform() says it will", async () => {
 });
 
 test("silent before anything arrives, idle after it ends", async () => {
-  const d = direction("v1");
+  const d = direction("kalimba");
   const band = new Band(RATE);
   band.use(d, await loadPacks(d.packs), 1);
   expect(loud(run(band, 1))).toBe(0);
@@ -48,7 +48,7 @@ test("silent before anything arrives, idle after it ends", async () => {
 });
 
 test("changing direction mid-reply fades rather than cuts", async () => {
-  const d = direction("v1");
+  const d = direction("kalimba");
   const packs = await loadPacks(d.packs);
   const band = new Band(RATE);
   band.use(d, packs, 1);
@@ -63,29 +63,32 @@ test("changing direction mid-reply fades rather than cuts", async () => {
   expect(loud(after)).toBeGreaterThan(0);
 });
 
-test("a reply that's been booked can still be moved to the next room", async () => {
-  const d = direction("nylon");
-  const packs = await loadPacks(d.packs);
-  const near = async (moves: boolean): Promise<number[]> => {
+test("a reply that's been booked can still be moved to the next room", () => {
+  const near = (moves: boolean): number[] => {
     const band = new Band(RATE);
     const seen: number[] = [];
-    band.onGesture = (g) => g.type === "note" && g.at > 3 && seen.push(g.near);
-    band.use(d, packs, 1);
-    for (const e of events(await recording("essay"), 0.5)) band.hear(e, AT_HAND);
+    band.use(
+      {
+        ...direction("kalimba"),
+        compose: () => ({ hear: (_, scene) => (seen.push(scene.near), []), tick: () => [] }),
+        build: () => ({ play() {}, render() {}, silent: true }),
+      },
+      new Map(),
+      1,
+    );
+    for (let i = 0; i < 20; i++) band.hear({ type: "stroke", stream: "s", at: 0.1 + i * 0.2 } as never, AT_HAND);
     run(band, 2);
     if (moves) band.move(0);
-    run(band, 4);
-    return seen;
+    run(band, 3);
+    return seen.slice(-8);
   };
-  expect((await near(false)).every((n) => n === 1)).toBe(true);
-  const after = await near(true);
-  expect(after.length).toBeGreaterThan(3);
-  expect(after.every((n) => n < 0.5)).toBe(true);
+  expect(near(false)).toEqual(Array(8).fill(1));
+  expect(near(true)).toEqual(Array(8).fill(0));
 });
 
 test("a hush stops the last chord too, not just whoever is still talking", async () => {
-  for (const id of ["felt", "nylon", "postcards", "breath", "raga"]) {
-    const d = direction(id);
+  for (const d of CHOICES) {
+    const { id } = d;
     const band = new Band(RATE);
     band.use(d, await loadPacks(d.packs), 1);
     const heard = events(await recording("question"), 0.1);
@@ -114,7 +117,7 @@ test("a hush stops the last chord too, not just whoever is still talking", async
 test("a direction only ever plays its own notes", () => {
   const played: Record<string, number[]> = { a: [], b: [] };
   const fake = (id: "a" | "b", midi: number) => ({
-    ...direction("v1"),
+    ...direction("kalimba"),
     id,
     compose: () => ({
       hear: (e: { type: string; stream: string; at: number }) => (e.type === "stroke" ? [{ type: "note", stream: e.stream, at: e.at + 0.02, midi, vel: 0.5, hold: Infinity, role: "lead", pan: 0, near: 1, cause: e.at }] : []),

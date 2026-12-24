@@ -1,4 +1,3 @@
-import { noteLight, shown } from "../src/look/colour";
 import type { Recording } from "../lab/streams";
 import { Host, type Kind } from "./chrome";
 
@@ -41,7 +40,7 @@ function shut(key: string): void {
   host.drop(kind, tab === undefined ? undefined : Number(tab));
 }
 
-/** What came out, and when, on one clock for all the frames. For measuring: see latency.ts. */
+/** What came out, and when, on one clock for all the frames. For measuring with. */
 interface Out {
   readonly at: number;
   /** When the player heard about the text it answers. */
@@ -142,11 +141,11 @@ async function main(): Promise<void> {
   button("look away", () => front(0));
   button("call starts", () => call(true));
   button("call ends", () => call(false));
-  button("⌥⇧M", () => host.onCommand.tell("toggle"));
+  button("⌥⇧M", () => host.onCommand.tell("toggle-mute"));
   button("popup", () => void popup());
   front(1);
   await popup();
   log("ready");
 }
-Object.assign(window, { bench: { host, play, front, call, popup, frames, shut, noteLight, shown, playing: () => playing } });
+Object.assign(window, { bench: { host, play, front, call, popup, frames, shut, playing: () => playing } });
 void main();

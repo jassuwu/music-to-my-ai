@@ -43,8 +43,6 @@ export function world() {
   let volume = 0;
   let audio: ReturnType<typeof setInterval> | undefined;
   const wins: Window[] = [];
-  /** Files someone was handed. */
-  const files: { name: string; blob: Blob }[] = [];
   /** Pages being watched, right now. */
   const watching = new Set<number>();
   const seeds: number[] = [];
@@ -124,8 +122,6 @@ export function world() {
     (d as any).hasFocus = () => host.front === tab;
     if (kind === "popup") {
       d.write(popupHtml.replace(/<(script|link)[^>]*>(<\/script>)?/g, ""));
-      const pen: any = new Proxy({}, { get: (_, k) => (k === "createRadialGradient" || k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
-      (w as any).HTMLCanvasElement.prototype.getContext = () => pen;
     }
     class Observer extends (w.MutationObserver as any) {
       observe(...a: unknown[]) {
@@ -139,9 +135,7 @@ export function world() {
     }
     run(name, {
       chrome: host.make(kind, tab), window: w, document: d, location: w.location, MutationObserver: Observer, Element: w.Element,
-      matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame: () => 1, devicePixelRatio: 2,
-      AudioContext: Ctx, AudioWorkletNode: Node_, OfflineAudioContext: Ctx,
-      URL: { createObjectURL: (blob: Blob) => (files.push({ name: "", blob }), "#file") },
+      AudioContext: Ctx, AudioWorkletNode: Node_,
       fetch: async (u: string) => ({
         json: async () => (u.endsWith("pack.json") ? { zones: [48, 60, 72, 84].map((root) => ({ file: `${root}.ogg`, root, vel: 0.8, level: -20 })) } : null),
         arrayBuffer: async () => new ArrayBuffer(8),
@@ -156,7 +150,7 @@ export function world() {
   host.openBackground = () => void start("background", "background");
   start("background", "background");
   return {
-    host, sent, gestures, scenes, start, watching, seeds, opts, files,
+    host, sent, gestures, scenes, start, watching, seeds, opts,
     /** What Chrome does after half a minute without a sound. */
     closePlayer: () => {
       clearInterval(audio);
@@ -164,7 +158,8 @@ export function world() {
     },
     sleep: () => host.drop("background"),
     players: () => [...host.contexts].filter((c) => c.kind === "player").length,
-    kept: () => host.store.session.kept as { from: string; events: any[] } | null | undefined,
+    /** Everything the player's been told about replies. */
+    events: () => sent.flatMap((m: any) => (m.t === "event" ? [m.event] : [])),
     notes: () => gestures.filter((g) => g.type === "note"),
     loudest: () => loudest,
     volume: () => volume,

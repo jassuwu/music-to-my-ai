@@ -70,19 +70,6 @@ test("three chairs, kept while you sit, and one more for whoever you're watching
   expect(h.admit(stroke("e", 4, true), 4, 10)[1]!.scene.seat).toBe(3);
 });
 
-test("only when I'm not looking", () => {
-  const h = new House();
-  h.wish({ away: true });
-  h.admit(begin("a"), 0, 10);
-  expect(h.admit(stroke("a", 1, true), 1, 10)).toEqual([]);
-  h.look("a", false, 2);
-  expect(types(h.admit(stroke("a", 3, true), 3, 10))).toEqual(["begin", "stroke"]);
-  h.look("a", true, 4);
-  // Looking again: let go of it rather than leave it hanging.
-  const out = h.admit(stroke("a", 5), 5, 10);
-  expect(types(out)).toEqual(["end"]);
-});
-
 test("gets tired with use, recovers with quiet, and sleeps it off", () => {
   const h = new House();
   expect(h.tired(0)).toBe(0);
