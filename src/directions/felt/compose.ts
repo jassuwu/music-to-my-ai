@@ -866,11 +866,12 @@ export class FeltComposer implements Composer {
     const name = ["IV", "I/3", "ii", "V"][p.row % 4]!;
     const to = settle(CHORDS[name]![0]!, p.row === 0 ? this.centre(p) + 1 : p.step - 1, -0.3);
     const lift = this.turnTo(name, at, to, m.grain);
-    const strings = [this.hand[0]!, this.hand[1]!, this.hand[2]!, this.hand[3]!, this.key.midi(to, this.chord)];
+    const strings = [...this.hand.slice(0, 4), this.key.midi(to, this.chord)];
+    const tune = p.row % 2 ? 0 : strings.length - 1;
     if (p.row % 2) strings.reverse();
     let t = at;
     strings.forEach((midi, i) => {
-      const top = midi === strings[p.row % 2 ? 0 : 4];
+      const top = i === tune;
       this.note(p, t, cause, midi, top ? 0.5 : 0.36, top ? "lead" : "inner", i === 0 ? { lift: 0.5, keep: lift } : {});
       t += 0.027 + 0.008 * p.r();
     });

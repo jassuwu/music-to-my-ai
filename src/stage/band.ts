@@ -25,6 +25,9 @@ const IDLE_AFTER = 1.5;
 /** Further ahead than this and it's a booking, not a message that hurried. */
 const AHEAD = 0.05;
 
+const sane = (g: Gesture): boolean =>
+  Number.isFinite(g.at) && (g.type === "damp" || (Number.isFinite(g.midi) && Number.isFinite(g.vel) && Number.isFinite(g.pan) && g.hold > 0));
+
 export class Band {
   private seat: Seat | null = null;
   private leaving: Seat[] = [];
@@ -115,6 +118,8 @@ export class Band {
   private write(gestures: readonly Gesture[]): void {
     if (gestures.length === 0) return;
     for (const g of gestures) {
+      // One bad number in a reverb is silence for the rest of the day.
+      if (!sane(g)) continue;
       this.pending.push(g);
       this.onGesture?.(g);
     }

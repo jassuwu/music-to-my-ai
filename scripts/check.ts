@@ -25,6 +25,7 @@ if (asks !== '["offscreen","storage"]' || manifest.host_permissions || manifest.
 
 /* It sends nothing anywhere: no address but its own files, no way to send. */
 for await (const file of new Bun.Glob("src/**/*.{ts,html,css}").scan(".")) {
+  if (/directions\/[^/]+\/(lab\/|pack\.ts|check\.ts)/.test(file)) continue; // Tools. Never bundled.
   const text = await Bun.file(file).text();
   for (const m of text.matchAll(/\b(XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|importScripts)\b|\bfetch\(|https?:\/\/[^\s"'`)]+/g)) {
     const fine = (m[0] === "fetch(" && file === "src/stage/packs.ts") || (file.startsWith("src/listen/") && /localhost|127\.0\.0\.1|EventSource/.test(m[0]));
