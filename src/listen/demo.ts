@@ -34,6 +34,9 @@ const WROTE = [
 ];
 const THOUGHT = "maybe it's the order they run in. or the clock. ";
 
+/** Where they'd be working, if they were. */
+export const demoFolder = (key: string): string => ["kitchen", "garden", "attic", "shed", "cellar", "porch"][(parseInt(key.split(" ")[2] ?? "") || 0) % 6]!;
+
 export function demo(agents: Agents, clock: Clock, many = 3, seed = 4): void {
   const r = rng(seed);
   const one = <T>(of: readonly T[]): T => of[Math.floor(r() * of.length)]!;

@@ -4,6 +4,7 @@
  *   bun run listen            claude code and codex, as they write things down
  *   bun run listen --demo     made-up ones. nothing of yours is opened
  *   bun run listen --demo 6   six of them
+ *   PORT=4600 bun run listen  somewhere else
  *
  * Then leave http://localhost:4502 open in a tab.
  */
@@ -13,7 +14,7 @@ import { CHOICES } from "../directions";
 import { bundle } from "../../scripts/build";
 import { packDir, packIds, readPack } from "../../scripts/packs";
 import { Agents } from "./agents";
-import { demo } from "./demo";
+import { demo, demoFolder } from "./demo";
 import { sse, type Feed } from "./feed";
 import { Follow } from "./follow";
 
@@ -36,7 +37,7 @@ export function allowed(req: Request, port: number): boolean {
 
 const GUARD = {
   "cache-control": "no-store",
-  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   "cross-origin-resource-policy": "same-origin",
   "cross-origin-opener-policy": "same-origin",
   "referrer-policy": "no-referrer",
@@ -63,7 +64,8 @@ export class Doors {
       start: (c) => {
         me = c;
         this.open.add(c);
-        c.enqueue(sse(this.hello()));
+        // If I go away, look for me every second. Then who's here.
+        c.enqueue(`retry: 1000\n${sse(this.hello())}`);
       },
       cancel: () => void this.open.delete(me),
     });
@@ -107,7 +109,7 @@ export function serve(port: number, doors: Doors, files: ReadonlyMap<string, str
   });
 }
 
-async function build(): Promise<Map<string, string>> {
+export async function build(): Promise<Map<string, string>> {
   const out = ".out/listen";
   await bundle(["src/listen/page.ts", "src/stage/worklet.ts"], out);
   const files = new Map([
@@ -116,6 +118,8 @@ async function build(): Promise<Map<string, string>> {
     ["/page.js", `${out}/page.js`],
     ["/worklet.js", `${out}/worklet.js`],
     ["/icon.png", "assets/icons/icon-32.png"],
+    ["/rounded.woff2", "site/fonts/rounded.woff2"],
+    ["/rounded-heavy.woff2", "site/fonts/rounded-heavy.woff2"],
   ]);
   for (const id of packIds(CHOICES)) {
     const pack = await readPack(id);
@@ -125,31 +129,54 @@ async function build(): Promise<Map<string, string>> {
   return files;
 }
 
-/** What went wrong, without what it was about: an error can quote a transcript. */
+const SRC = join(import.meta.dir, "..");
+/**
+ * Which line of mine broke. An error can quote a transcript, and a transcript
+ * can be full of file names and other people's stacks, so what it says is cut
+ * off first and only calls that go through my own files count.
+ */
+export function spot(error: unknown): string {
+  if (!(error instanceof Error) || typeof error.stack !== "string") return "somewhere";
+  const { stack, message } = error;
+  const said = message ? stack.indexOf(message) : 0;
+  // The message isn't in it the way it's written: there's no telling the two apart.
+  if (said < 0) return "somewhere";
+  for (const line of stack.slice(said + message.length).split("\n")) {
+    const frame = /^\s*at (?:.*\()?(\/[^()]*\.ts):(\d+)(?::\d+)?\)?$/.exec(line);
+    if (frame && frame[1]!.startsWith(`${SRC}/`)) return `${frame[1]!.slice(SRC.length + 1)}:${frame[2]}`;
+  }
+  return "somewhere";
+}
+
 function hushed(error: unknown): void {
-  const e = error instanceof Error ? error : new Error();
-  const where = /(\w+\.ts:\d+)/.exec(e.stack ?? "")?.[1] ?? "somewhere";
-  console.error(`something went wrong at ${where} (${e.name}). i'm not saying more, it might quote you.`);
+  const kind = error instanceof Error && /^[A-Z][A-Za-z]{0,24}Error$/.test(error.name) ? ` (${error.name})` : "";
+  console.error(`something went wrong at ${spot(error)}${kind}. i'm not saying more, it might quote you.`);
 }
 
 if (import.meta.main) {
   process.on("uncaughtException", hushed);
   process.on("unhandledRejection", hushed);
   const args = process.argv.slice(2);
+  const port = Number(process.env.PORT) || PORT;
   const made = args.includes("--demo");
   const files = await build();
   const clock = { now: () => performance.now() / 1000, later: (s: number, fn: () => void) => void setTimeout(fn, s * 1000) };
   const agents = new Agents((m) => doors.tell(m), clock, Math.random, made);
   const doors = new Doors(() => agents.hello());
   try {
-    serve(PORT, doors, files);
+    serve(port, doors, files);
   } catch {
-    console.error(`something is already on port ${PORT}. probably me, in another window.`);
+    console.error(`something is already on port ${port}. probably me, in another window.`);
     process.exit(1);
   }
-  if (made) demo(agents, clock, Number(args[args.indexOf("--demo") + 1]) || 3);
-  else {
+  console.log(`http://localhost:${port}  ${made ? "made-up agents. nothing of yours is open." : "reading along. leave it open in a tab."}`);
+  if (made) {
+    agents.onMet = (name, key) => console.log(`${name} is in ${demoFolder(key)}, which isn't real either`);
+    demo(agents, clock, Number(args[args.indexOf("--demo") + 1]) || 3);
+  } else {
     const follow = new Follow({ claude: process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), codex: process.env.CODEX_HOME ?? join(homedir(), ".codex") }, agents);
+    // So you can tell which one two is. It's said here and nowhere else.
+    agents.onMet = (name, key, tool) => console.log(`${name} is in ${follow.where(key) || "a folder it didn't mention"} (${tool === "codex" ? "codex" : "claude code"})`);
     follow.sweep();
     follow.ask();
     setInterval(() => follow.poll(), 120);
@@ -158,5 +185,4 @@ if (import.meta.main) {
   }
   setInterval(() => agents.sweep(), 60_000);
   setInterval(() => doors.beat(), 15_000);
-  console.log(`http://localhost:${PORT}  ${made ? "made-up agents. nothing of yours is open." : "reading along. leave it open in a tab."}`);
 }
