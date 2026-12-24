@@ -111,7 +111,11 @@ music to my ai reads the replies on nine ai chat sites, in your browser, while t
 
 the words stay in the tab. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on.
 
-it keeps your settings on your computer, until you remove it. the rest is in memory, until you close the browser. that's the rhythm of the last reply: which site, how long each piece was and when it came, how it ended, whether you were asked something, and one of 256 numbers, so a chat sounds like itself when you come back to it. it's also how many minutes it has played, so it can get quieter, and when another tab last made a sound, so it can stay out of the way. the rhythm and the minutes are never kept from a private window, and the rhythm never from a site you told it to leave alone. a sound from a private window does count as a sound, if you've let it into those.
+it keeps your settings on your computer, until you remove it.
+
+it keeps three more things in memory, until you close the browser. the rhythm of the last reply, so you can play it again: which site, how long each piece was and when it came, how it ended, whether you were asked something, and one of 256 numbers, so a chat sounds like itself when you come back to it. how many minutes it has played, so it can get quieter. and when another tab last made a sound, so it can stay out of the way.
+
+from a private window it keeps neither the rhythm nor the minutes. a sound in one still counts as a sound, if you've let it into those. from a site you told it to leave alone it keeps nothing.
 
 it sends nothing. there's no server, no account and no tracking. i can't see any of it, so i can't share it or sell it.
 
