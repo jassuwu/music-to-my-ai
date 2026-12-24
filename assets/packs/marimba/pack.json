@@ -1,0 +1,154 @@
+{
+ "id": "marimba",
+ "rate": 48000,
+ "source": "Versilian Community Sample Library, marimba",
+ "author": "Versilian Studios (Sam Gossner) and contributors",
+ "url": "https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Marimba",
+ "licence": "CC0 1.0, https://github.com/sgossner/VCSL/blob/master/LICENSE",
+ "zones": [
+  {
+   "file": "41-30.ogg",
+   "root": 40.992,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -6.9
+  },
+  {
+   "file": "41-65.ogg",
+   "root": 40.982,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -9.8
+  },
+  {
+   "file": "48-30.ogg",
+   "root": 48.024,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -7
+  },
+  {
+   "file": "48-65.ogg",
+   "root": 48.018,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -9
+  },
+  {
+   "file": "55-30.ogg",
+   "root": 55.008,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -7
+  },
+  {
+   "file": "55-65.ogg",
+   "root": 55.004,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -7.9
+  },
+  {
+   "file": "59-30.ogg",
+   "root": 59.029,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -7.7
+  },
+  {
+   "file": "59-65.ogg",
+   "root": 59.025,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -8.6
+  },
+  {
+   "file": "65-30.ogg",
+   "root": 65,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -8.3
+  },
+  {
+   "file": "65-65.ogg",
+   "root": 64.996,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -8.5
+  },
+  {
+   "file": "72-30.ogg",
+   "root": 72.046,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -10
+  },
+  {
+   "file": "72-65.ogg",
+   "root": 72.046,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -10.2
+  },
+  {
+   "file": "79-30.ogg",
+   "root": 78.979,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -12.5
+  },
+  {
+   "file": "79-65.ogg",
+   "root": 78.979,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -12.5
+  },
+  {
+   "file": "83-30.ogg",
+   "root": 83,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -10.6
+  },
+  {
+   "file": "83-65.ogg",
+   "root": 83,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -10.7
+  },
+  {
+   "file": "89-30.ogg",
+   "root": 88.979,
+   "vel": 0.3,
+   "take": 0,
+   "kind": "note",
+   "level": -10.5
+  },
+  {
+   "file": "89-65.ogg",
+   "root": 88.975,
+   "vel": 0.65,
+   "take": 0,
+   "kind": "note",
+   "level": -20.2
+  }
+ ]
+}

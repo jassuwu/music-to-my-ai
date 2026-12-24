@@ -1,0 +1,126 @@
+{
+ "id": "vibes",
+ "kbps": 64,
+ "keep": [
+  6.5,
+  3
+ ],
+ "source": "Versilian Community Sample Library, vibraphone, soft mallets",
+ "url": "https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets",
+ "author": "Versilian Studios (Sam Gossner) and contributors",
+ "licence": "CC0 1.0, https://github.com/sgossner/VCSL/blob/master/LICENSE",
+ "base": ".cache/vcsl/Idiophones/Struck Idiophones/Vibraphone/Soft Mallets",
+ "note": "File names say an octave lower than the bars sound. root is what was measured.",
+ "takes": [
+  {
+   "src": "Vibes_soft_F2_v1_rr1_Main.wav",
+   "root": 53,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_F2_v2_rr1_Main.wav",
+   "root": 53,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_A2_v1_rr1_Main.wav",
+   "root": 57,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_A2_v2_rr1_Main.wav",
+   "root": 57,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_C3_v1_rr2_Main.wav",
+   "root": 60,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_C3_v2_rr1_Main.wav",
+   "root": 60,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_E3_v1_rr2_Main.wav",
+   "root": 64,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_E3_v2_rr1_Main.wav",
+   "root": 64,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_G3_v1_rr1_Main.wav",
+   "root": 67,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_G3_v2_rr1_Main.wav",
+   "root": 67,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_B3_v1_rr1_Main.wav",
+   "root": 71,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_B3_v2_rr1_Main.wav",
+   "root": 71,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_D4_v1_rr1_Main.wav",
+   "root": 74,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_D4_v2_rr1_Main.wav",
+   "root": 74,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_F4_v1_rr1_Main.wav",
+   "root": 77,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_F4_v2_rr1_Main.wav",
+   "root": 77,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_A4_v1_rr1_Main.wav",
+   "root": 81,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_A4_v2_rr1_Main.wav",
+   "root": 81,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_C5_v1_rr1_Main.wav",
+   "root": 84,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_C5_v2_rr1_Main.wav",
+   "root": 84,
+   "vel": 0.7
+  },
+  {
+   "src": "Vibes_soft_E5_v1_rr1_Main.wav",
+   "root": 88,
+   "vel": 0.3
+  },
+  {
+   "src": "Vibes_soft_E5_v2_rr1_Main.wav",
+   "root": 88,
+   "vel": 0.7
+  }
+ ]
+}
