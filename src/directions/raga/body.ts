@@ -7,8 +7,8 @@ import { flush, pole } from "../../dsp/util";
  *
  * The balance was set by comparing long-term spectra with a veena recorded close
  * in a small studio (L. Ramakrishnan, Kiravani, CC0, on Wikimedia Commons), then
- * turned down above 2 kHz. That recording is of someone performing. This has
- * to sit beside someone working.
+ * turned down above 1.5 kHz, twice. That recording is of someone performing. This
+ * has to sit beside someone working.
  */
 const MODES: readonly (readonly [hz: number, q: number, gain: number])[] = [
   [104, 3.2, 0.3],
@@ -18,8 +18,8 @@ const MODES: readonly (readonly [hz: number, q: number, gain: number])[] = [
   [560, 5, 0.46],
   [790, 5, 0.46],
   [1120, 4, 0.5],
-  [1650, 3.2, 0.5],
-  [2350, 2.6, 0.34],
+  [1650, 3.2, 0.42],
+  [2350, 2.6, 0.2],
 ];
 const APART = [1.021, 0.982, 1.026, 0.978, 1.019, 0.985, 1.023, 0.981, 1.017];
 

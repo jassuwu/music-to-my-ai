@@ -3,6 +3,7 @@ import { AT_HAND, type Gesture, type Note, type ReplyEvent, type Scene } from ".
 import { raga } from "../src/directions/raga";
 import { BAJ, CHIKARI, JOR, TARAF } from "../src/directions/raga/composer";
 import { RAGAS, goes, mod12, ragaAt, spell, tune, type Phrase } from "../src/directions/raga/ragas";
+import { VOICING } from "../src/directions/raga/instrument";
 import { PluckedString } from "../src/directions/raga/string";
 import { compose, render } from "../src/stage/perform";
 import { events, PACES, recording, stream, type Recording } from "../lab/streams";
@@ -384,9 +385,9 @@ describe("all day", () => {
 });
 
 describe("the string", () => {
-  const ring = (rate: number, freq: number, size: number, seconds: number): Float32Array => {
+  const ring = (rate: number, freq: number, size: number, seconds: number, shut = VOICING.shut): Float32Array => {
     const s = new PluckedString(rate);
-    s.shape(0.003);
+    s.shape(VOICING.glow, VOICING.glow * shut, VOICING.over);
     s.tune(freq, true);
     s.ring(6.5, 2.6, freq, true);
     s.pluck(size, 0.18, 1800, 0.2, freq);
@@ -419,6 +420,25 @@ describe("the string", () => {
         expect(Math.abs(cents), `${f} Hz at ${rate}`).toBeLessThan(1);
       }
     }
+  });
+
+  test("buzzes when it's struck and stops while it's still ringing", () => {
+    /** How much of a stretch is above 2 kHz, dB. */
+    const top = (x: Float32Array, a: number, b: number): number => {
+      let [lo, one, two, hi, all] = [0, 0, 0, 0, 0];
+      const k = 1 - Math.exp((-2 * Math.PI * 2000) / 48000);
+      for (let i = 0; i < b * 48000; i++) {
+        one += (x[i]! - one) * k;
+        two += (x[i]! - one - two) * k;
+        lo = x[i]! - one - two;
+        if (i >= a * 48000) (hi += lo * lo, (all += x[i]! ** 2));
+      }
+      return 10 * Math.log10(hi / all);
+    };
+    const closing = ring(48000, 155.6, 0.35, 1.2);
+    const open = ring(48000, 155.6, 0.35, 1.2, 1);
+    expect(Math.abs(top(closing, 0, 0.06) - top(open, 0, 0.06))).toBeLessThan(4);
+    expect(top(open, 0.4, 1.2) - top(closing, 0.4, 1.2)).toBeGreaterThan(5);
   });
 
   test("only ever loses energy, however hard it's struck", () => {

@@ -21,6 +21,11 @@ import { flush, pole } from "../../dsp/util";
  *
  * One line, no solver, and it can't blow up: it never returns more than came in.
  * Soft notes only touch one point and ring clean. Loud ones roll.
+ *
+ * Left alone, a note rolls until it's nearly gone, and a whole reply of them is
+ * one long buzz. So the bridge is open when the string is struck and closes
+ * under it as it rings: the bloom is at the front of the note and what's left
+ * is the string.
  */
 export class PluckedString {
   private readonly line: Float32Array;
@@ -37,6 +42,9 @@ export class PluckedString {
   private u4 = 0;
   private h1 = 0;
   private h2 = 0;
+  private open = 0;
+  private shut = 0;
+  private closing = 0;
   private lastF = 0;
 
   // Losses round the loop.
@@ -71,10 +79,27 @@ export class PluckedString {
     this.leak = pole(LEAK, rate);
   }
 
-  /** `glow`: how loud a note has to be before it rolls. Smaller buzzes sooner. */
-  shape(glow: number): void {
-    this.h1 = -glow;
-    this.h2 = -4 * glow;
+  /**
+   * `open`: how loud a note has to be before it rolls, as it's struck. Smaller
+   * buzzes sooner. `shut`: the same once it has been ringing, `over` seconds
+   * to get most of the way there.
+   */
+  shape(open: number, shut = open, over = 1): void {
+    this.open = open;
+    this.shut = shut;
+    this.closing = pole(1 / (2 * Math.PI * over), this.rate / BLOCK);
+    this.h1 = -shut;
+    this.h2 = -4 * shut;
+  }
+
+  /** Once a block: open while it's being struck, and closing after. A pull doesn't open it again. */
+  private bridge(n: number): void {
+    const struck = this.phase < 1 && this.hold < 1;
+    if (!struck && -this.h1 > this.shut * 0.99) return;
+    const by = struck ? 0.5 : (this.closing * n) / BLOCK;
+    // Twice as shut sounds like as big a change wherever it starts from.
+    this.h1 *= Math.pow((struck ? this.open : this.shut) / -this.h1, Math.min(1, by));
+    this.h2 = 4 * this.h1;
   }
 
   /** Hz. `now` jumps, otherwise it slides over the next block. */
@@ -115,6 +140,7 @@ export class PluckedString {
 
   /** Adds the force on the bridge into `out`. `drive` shakes the bridge back at it. */
   render(out: Float32Array, n: number, drive: Float32Array | null = null): void {
+    if (this.open !== this.shut) this.bridge(n);
     if (this.phase >= 1 && Math.abs(this.lapTo - this.lap) < 1e-7 && Math.abs(this.e2) < 1e-9 && this.gTo === this.g) {
       this.steady(out, n, drive);
       return;
@@ -275,5 +301,7 @@ export class PluckedString {
   }
 }
 
+/** What `shape` counts in. */
+const BLOCK = 64;
 /** Hz. A string held up by a bridge on one side slowly creeps upward. */
 const LEAK = 0.7;
