@@ -95,7 +95,7 @@ const heard = (): number => (stage ? stage.now() - (stage.ctx.outputLatency || 0
 
 const later = (): Promise<void> => new Promise((r) => ("requestIdleCallback" in globalThis ? requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 30)));
 
-const seats = (): void => void (room && (room.solo = voice.value === "orchestra" ? "" : voice.value));
+const seats = (): void => void room?.cast(voice.value === "orchestra" ? "" : voice.value);
 
 /**
  * After the page, so the page doesn't wait for it, and only if the browser can.

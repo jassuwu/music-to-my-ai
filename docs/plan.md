@@ -16,6 +16,7 @@ So:
   - the room is empty until you press play, and empty again at the end
   - the light in it comes from the newest words
   - an instrument pops in on its first note and pops out when its part is over. It never does anything that isn't a note you can hear
+  - there's one instrument for each part you can hear. One piano is one piano. A one-line answer is four of them and six for its last chord, a long one gets to about twenty. A phone gets one of each at most
   - all of it is made in code: twenty-one instruments, no models to license. three.js draws it, and the extension doesn't have it
   - it loads after the page. No 3d, and you still get the chat and the music. Reduced motion, and they stay where they appear
 - **One demo, in that chat.** Press play, a reply streams in, the orchestra plays it live with the extension's own engine. Or paste your own text.
@@ -38,5 +39,5 @@ Nobody making this can hear, so everything below is a number and none of it says
 - `bun lab/score.ts <reply>` prints who plays when, against the text
 - `bun lab/balance.ts <reply>` prints how loud each family is, second by second
 - `test/orchestra.test.ts` holds it to: nothing without text, half the notes inside a quarter of a second of their text, brass at a heading, nobody holding a note a semitone from anybody, no clipping, an ending
-- `bun bench/room.ts` checks the instruments on the page against the notes: who came in, how late, and whether the room is empty at the end
+- `bun bench/room.ts` checks the instruments on the page against the notes: who came in, how late, whether there are as many as there are parts, and whether the room is empty at the end
 - `bun lab/nine.ts` puts three replies through the original, round one and this, and writes a page to listen to them on

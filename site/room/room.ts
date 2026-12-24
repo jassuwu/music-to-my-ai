@@ -13,10 +13,13 @@ import { light } from "./light";
  * every move it makes is a note the engine wrote, at the time you hear it.
  */
 
-/** How long one stays after it's gone quiet, seconds. Something that rings gets to ring. */
+/** How long one stays after it's gone quiet, seconds. Long enough to sit out a short rest, and something that rings gets to ring. */
 const STAYS: Record<string, number> = { harp: 1.5, timpani: 1.9, cymbal: 2.6, glock: 1.5, kalimba: 1.6, piano: 1.8, "acoustic-guitar": 1.6, bass: 1.6, sitar: 1.8 };
-/** The most of each that are ever here at once. */
-const MOST: Record<string, number> = { violins: 4, violas: 2, celli: 2, horn: 2, trumpet: 2, trombone: 2 };
+/**
+ * How many of each there are, waiting. There's one in the room for every part
+ * you can hear and no more, and this is the most parts each ever gets.
+ */
+const PARTS: Record<string, number> = { violins: 5, violas: 3, celli: 3, basses: 2, horn: 3, trumpet: 2, trombone: 3, clarinet: 2, flute: 2, oboe: 2 };
 /** Where they like to be: which side, how high, how far back. The same side you hear them on. */
 const HOME: Record<string, readonly [number, number, number]> = {
   violins: [-0.6, 0.1, 0], violas: [0.45, 0.15, -0.5], celli: [0.6, -0.25, 0.1], basses: [0.8, -0.2, -1.8],
@@ -213,9 +216,7 @@ export class Room {
   private eye = 10;
   private readonly ndc = new Vector2();
   /** What a note with no name on it is played by. */
-  solo = "";
-  /** The lowest and highest that one's played, so the low notes go to one of it and the high ones to another. */
-  private span: [number, number] = [60, 60];
+  private solo = "";
   /** Nobody else leaves until then. They go one at a time. */
   private door = 0;
 
@@ -266,13 +267,25 @@ export class Room {
   /** Everyone made before they're needed, one at a time, so nobody's entrance is late. */
   async ready(names: readonly string[], breathe: () => Promise<void>): Promise<void> {
     for (const who of names) {
-      const make = this.tall ? 1 : MOST[who] ?? 1;
+      const make = this.tall ? 1 : PARTS[who] ?? 1;
       for (let i = this.pool.filter((f) => f.who === who).length; i < make; i++) {
         this.make(who);
         await breathe();
       }
     }
-    // Drawn once, too small to see, so the shaders are ready as well.
+    this.warm();
+  }
+
+  /** The whole orchestra, or one of something. Made now, not on its first note. */
+  cast(solo: string): void {
+    this.solo = solo;
+    if (!INSTRUMENTS[solo] || this.pool.some((f) => f.who === solo)) return;
+    this.make(solo);
+    this.warm();
+  }
+
+  /** Drawn once, too small to see, so the shaders are ready as well. */
+  private warm(): void {
     const hid = this.pool.filter((f) => !f.out.visible);
     for (const f of hid) {
       f.out.visible = true;
@@ -318,7 +331,6 @@ export class Room {
     this.wake = 0;
   }
   clear(): void {
-    this.span = [60, 60];
     this.waiting = [];
     this.lines.clear();
     for (const f of this.pool) if (f.here) this.leave(f);
@@ -339,25 +351,20 @@ export class Room {
     return f;
   }
 
-  private find(who: string, line: number, midi: number): Flyer | null {
+  private find(who: string, line: number): Flyer | null {
     if (!INSTRUMENTS[who]) return null;
     const mine = this.pool.filter((f) => f.who === who);
-    if (who === this.solo) {
-      const [lo, hi] = (this.span = [Math.min(this.span[0], midi), Math.max(this.span[1], midi)]);
-      const n = this.tall ? 2 : who === "piano" || who === "harp" ? 2 : 3;
-      const k = Math.min(n - 1, Math.floor(((midi - lo) / (hi - lo + 1)) * n));
-      while (mine.length <= k) mine.push(this.make(who));
-      return mine[k]!;
-    }
+    // One piano is one piano, whatever it's playing.
+    if (who === this.solo) return mine[0] ?? this.make(who);
     const free = mine.filter((f) => f.line < 0);
     // Whoever's already here and has a hand free, then someone new, then whoever has been on the longest.
     const here = free.filter((f) => f.here).sort((a, b) => (line < 0 ? b.last - a.last : a.last - b.last));
     if (line < 0 && here[0]) return here[0];
-    if (line >= 0 && here[0] && this.clock - here[0].last > 0.4) return here[0];
+    if (line >= 0 && here[0] && this.clock - here[0].last > 0.3) return here[0];
     const away = free.find((f) => !f.here);
     if (away) return away;
-    const most = this.tall ? 1 : MOST[who] ?? 1;
-    if (mine.length < most) return this.make(who);
+    // A phone hasn't the room for sections. One of each there.
+    if (mine.length < (this.tall ? 1 : PARTS[who] ?? 1)) return this.make(who);
     return here[0] ?? mine.sort((a, b) => a.last - b.last)[0] ?? null;
   }
 
@@ -385,7 +392,7 @@ export class Room {
       this.lines.delete(line);
     }
     if (g.art === "off" || !who || (ago > 0.5 && at + g.hold < this.clock)) return;
-    const f = was && was.who === who ? was : this.find(who, line, g.midi);
+    const f = was && was.who === who ? was : this.find(who, line);
     if (!f) return;
     if (!f.here) this.arrive(f);
     if (line >= 0) {
@@ -402,7 +409,7 @@ export class Room {
     f.rig.hit({ midi: g.midi, vel: g.vel, hold: g.hold, art: g.art ?? "pluck" });
     f.lit = Math.max(f.lit, 0.45 + 0.75 * g.vel);
     f.nod.v += (0.5 + 1.1 * g.vel) * (g.midi % 2 < 1 ? 1 : -1);
-    f.leads = g.role === "lead";
+    f.leads = g.role === "lead" || f.who === this.solo;
     if (f.leads && f.lead < 0.2) this.seat(f);
   }
 
@@ -508,7 +515,7 @@ export class Room {
 
     let count = 0;
     if (t > this.door) {
-      const over = (f: Flyer): number => t - (f.line >= 0 ? f.until + 0.12 : Math.max(f.until + 0.35, f.last + (STAYS[f.who] ?? 1.1)));
+      const over = (f: Flyer): number => t - (f.line >= 0 ? f.until + 0.12 : Math.max(f.until + 1, f.last + (STAYS[f.who] ?? 1.5)));
       const next = this.pool.filter((f) => f.here && over(f) > 0).sort((a, b) => over(b) - over(a))[0];
       if (next) {
         this.leave(next);
