@@ -35,6 +35,7 @@ async function build(): Promise<void> {
     cp("site/fonts", `${OUT}/fonts`, { recursive: true }),
     cp("assets/icons", `${OUT}/icons`, { recursive: true }),
     cp("assets/promo.png", `${OUT}/promo.png`),
+    cp("site/agents.webp", `${OUT}/agents.webp`),
     copyPacks(DIRECTIONS, OUT),
     Bun.write(`${OUT}/replies.json`, JSON.stringify(await Promise.all([...new Glob("*.md").scanSync(FRONT)].sort().map((f) => recording(f.slice(0, -3), {}, FRONT))))),
     Bun.write(`${OUT}/long.json`, JSON.stringify(await Promise.all(LONG.map((id) => recording(id))))),

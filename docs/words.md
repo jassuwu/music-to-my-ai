@@ -25,9 +25,9 @@ All of it is a draft. Change it where it lives, then change it here.
 - **this is all of it.** click the icon and you get this. it's the real one, and it's plugged into this page. pick another sound, or shut me up. (and the popup, working)
 - **it doesn't pass on a word.** your words stay in the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.
 - chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.
+- **yours live in a terminal?** it plays claude code and codex too. every agent gets a line, all of them play one piece, and whoever's waiting for you gets the big letters. (a picture of it) that one comes with the source, not the extension: `bun run listen`. here's how.
 - **get it.** it's a chrome extension, so it needs chrome, on a computer. download the zip and unzip it. open chrome://extensions and turn on developer mode. press "load unpacked" and pick the folder.
 - it's made for claude.ai and chatgpt.com. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy should work too. if one doesn't, tell me.
-- yours lives in a terminal? it can hear claude code and codex too. that's this bit.
 - a toy by jass. source, and where every sound came from, is on github. what it knows.
 
 What the glass says, `site/replies/`. Each has the question it answers.
