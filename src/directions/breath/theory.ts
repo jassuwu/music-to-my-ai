@@ -170,7 +170,7 @@ export function voice(key: Key, chord: Chord, from: Hands, tune: number, parts: 
         const y = from[j];
         if (x !== null && x !== undefined && y !== null && y !== undefined && x !== v[i] && y !== v[j] && Math.sign(v[i]! - x) === Math.sign(v[j]! - y)) {
           const before = mod12(key.midi(x) - key.midi(y));
-          if (before === mod12(gap) && (before === 0 || before === 7)) c += 7;
+          if (before === mod12(gap) && (before === 0 || before === 7)) c += i === 0 || j === 3 ? 16 : 11;
         }
       }
     }
@@ -190,7 +190,7 @@ export function voice(key: Key, chord: Chord, from: Hands, tune: number, parts: 
       const was = from[i];
       if (!parts[i] || was === null || was === undefined) continue;
       if (leans(key, chord, was, v[i]!, floor, v.filter((_, j) => j !== i && parts[j]))) {
-        c -= 3.6;
+        c -= 5.5;
         break;
       }
     }
