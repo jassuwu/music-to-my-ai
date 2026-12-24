@@ -17,5 +17,8 @@ export async function fetchPack(id: string, url: (path: string) => string, ctx: 
       }
     }),
   );
-  return { id, rate: ctx.sampleRate, zones: zones.filter((z) => z !== null) };
+  const heard = zones.filter((z) => z !== null);
+  // None of them, and the browser can't play these at all. Better said than played as silence.
+  if (heard.length === 0) throw new Error(`nothing in ${id} would play`);
+  return { id, rate: ctx.sampleRate, zones: heard };
 }

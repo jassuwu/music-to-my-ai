@@ -9,6 +9,8 @@ import type { Gesture, Scene } from "../src/core/types";
  * browser, the page, and what the notes sound like.
  */
 const code: Record<string, string> = {};
+/** The orchestra looks for its players by name, so it gets its own list. */
+const players = await Bun.file("assets/packs/orchestra/pack.json").json();
 const popupHtml = await Bun.file("src/popup/popup.html").text();
 /** Build the scripts once per file. */
 export async function build(): Promise<void> {
@@ -137,7 +139,7 @@ export function world() {
       chrome: host.make(kind, tab), window: w, document: d, location: w.location, MutationObserver: Observer, Element: w.Element,
       AudioContext: Ctx, AudioWorkletNode: Node_,
       fetch: async (u: string) => ({
-        json: async () => (u.endsWith("pack.json") ? { zones: [48, 60, 72, 84].map((root) => ({ file: `${root}.ogg`, root, vel: 0.8, level: -20 })) } : null),
+        json: async () => (u.endsWith("orchestra/pack.json") ? players : u.endsWith("pack.json") ? { zones: [48, 60, 72, 84].map((root) => ({ file: `${root}.ogg`, root, vel: 0.8, level: -20 })) } : null),
         arrayBuffer: async () => new ArrayBuffer(8),
       }),
     });
