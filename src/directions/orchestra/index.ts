@@ -1,5 +1,5 @@
 import type { Direction } from "../../core/types";
-import { v1 } from "../v1";
+import { kalimba } from "../original";
 
 /** Standing in until the real one is written. */
-export const orchestra: Direction = { ...v1, id: "orchestra", name: "orchestra" };
+export const orchestra: Direction = { ...kalimba, id: "orchestra", name: "orchestra" };
