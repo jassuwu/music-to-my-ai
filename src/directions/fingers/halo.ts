@@ -21,7 +21,8 @@ export class Halo {
   private hold = 1;
   private back = 0;
   private energy = 0;
-  near = 1;
+  /** Share of a played note that gets across the bridge. */
+  feed = 0.02;
 
   constructor(private readonly rate: number) {}
 
@@ -52,11 +53,11 @@ export class Halo {
 
   /** Reads what the bridge is doing, and adds the answer to both ears and the bridge's own send. */
   render(bus: Float32Array, l: Float32Array, r: Float32Array, from: number, n: number): void {
-    const { line, length, gain, loss, z, pitch } = this;
+    const { line, length, gain, loss, z, pitch, feed } = this;
     let energy = 0;
     let { at } = this;
     for (let s = 0; s < n; s++) {
-      const x = bus[s]! * 0.02 + 1e-18;
+      const x = bus[s]! * feed + 1e-18;
       let left = 0;
       let right = 0;
       let keep = 1;

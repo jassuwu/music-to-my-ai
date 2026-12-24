@@ -59,7 +59,7 @@ export class Overhear implements Composer {
 }
 
 const RANKED = new Set(["clause", "sentence", "question", "line"]);
-const MARK: Record<number, string> = { [HOW.hammer]: "h", [HOW.pull]: "p", [HOW.slide]: "s", [HOW.bell]: "o", [HOW.palm]: "m", [HOW.hush]: "#" };
+const MARK: Record<number, string> = { [HOW.hammer]: "h", [HOW.pull]: "p", [HOW.slide]: "s", [HOW.bell]: "o", [HOW.palm]: "m", [HOW.hush]: "#", [HOW.touch]: "~" };
 
 if (import.meta.main) {
   const { values, positionals } = parseArgs({

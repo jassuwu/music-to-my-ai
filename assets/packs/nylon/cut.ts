@@ -2,10 +2,14 @@
  * bun assets/packs/nylon/cut.ts
  *
  * The University of Iowa recorded this guitar a string at a time, a dozen notes
- * to a file. This finds the notes, takes the building's rumble off (everything
- * under 60 Hz; the lowest string is 82), and writes one file each into .cache
- * for scripts/pack.ts to finish. It also writes recipe.json, which is what
- * says which note came from where.
+ * to a file. This finds the notes, voices them, and writes one file each into
+ * .cache for scripts/pack.ts to finish. It also writes recipe.json, which is
+ * what says which note came from where.
+ *
+ * Voicing is what a technician does to a piano: no note should stick out from
+ * the one beside it. The building's rumble comes off, a pluck that clicked is
+ * softened to match its neighbours, hiss goes once the upper partials have died,
+ * and a note duller or brighter than its string gets most of the way back.
  *
  * Two finger noises come from somewhere else: the moments between plucks in a
  * CC0 recording of a nylon-string guitar, .cache/freesound/833157.ogg, from
@@ -83,9 +87,129 @@ export function starts(x: Float32Array, count: number): number[] {
   return found.sort((a, b) => a - b).map((i) => i * hop);
 }
 
+type Kind = "low" | "high" | "shelf";
+
+/** One second-order filter over the whole of x, into a new array. */
+function filter(x: Float32Array, kind: Kind, f: number, q = Math.SQRT1_2, gain = 0): Float32Array {
+  const w = (2 * Math.PI * Math.min(f, RATE * 0.45)) / RATE;
+  const c = Math.cos(w);
+  const al = Math.sin(w) / (2 * q);
+  let b0: number, b1: number, b2: number, a0: number, a1: number, a2: number;
+  if (kind === "shelf") {
+    const A = Math.pow(10, gain / 40);
+    const r = 2 * Math.sqrt(A) * al;
+    [b0, b1, b2] = [A * (A + 1 + (A - 1) * c + r), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - r)];
+    [a0, a1, a2] = [A + 1 - (A - 1) * c + r, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - r];
+  } else {
+    const s = kind === "low" ? 1 - c : 1 + c;
+    [b0, b1, b2] = [s / 2, kind === "low" ? s : -s, s / 2];
+    [a0, a1, a2] = [1 + al, -2 * c, 1 - al];
+  }
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = (b0 * x[i]! + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+    [x2, x1, y2, y1] = [x1, x[i]!, y1, v];
+    y[i] = v;
+  }
+  return y;
+}
+const steep = (x: Float32Array, kind: "low" | "high", f: number): Float32Array => filter(filter(x, kind, f, 0.541), kind, f, 1.307);
+
+const hz = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
+const loud = (x: Float32Array, from: number, to: number): number => {
+  let sum = 0;
+  for (let i = from; i < Math.min(to, x.length); i++) sum += x[i]! ** 2;
+  return 10 * Math.log10(sum / (to - from) + 1e-12);
+};
+
+/**
+ * Where the note itself starts. A finger settling on the string can be louder
+ * than a quiet pluck, but it isn't in tune, so look for the pitch first.
+ */
+function speaks(x: Float32Array, midi: number): number {
+  const size = 2048;
+  const hop = 256;
+  const f = hz(midi - 0.3);
+  const env: number[] = [];
+  for (let at = 0; at + size < Math.min(x.length, RATE * 2.5); at += hop) {
+    let e = 0;
+    for (let h = 1; h <= 4; h++) {
+      const w = (2 * Math.PI * f * h) / RATE;
+      let re = 0;
+      let im = 0;
+      for (let i = 0; i < size; i++) {
+        const v = x[at + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
+        re += v * Math.cos(w * i);
+        im += v * Math.sin(w * i);
+      }
+      e += re * re + im * im;
+    }
+    env.push(10 * Math.log10(e + 1e-12));
+  }
+  const top = Math.max(...env);
+  const from = Math.max(0, env.findIndex((e) => e > top - 9) * hop - 480);
+  // Then to the millisecond, by level.
+  const y = filter(x, "high", Math.max(150, hz(midi) * 0.8));
+  const ms = RATE / 1000;
+  const fine: number[] = [];
+  for (let i = 0; i < 75; i++) fine.push(loud(y, from + i * ms, from + (i + 1) * ms));
+  const most = Math.max(...fine);
+  return Math.max(0, from + Math.round((fine.findIndex((e) => e > most - 13) - 3) * ms));
+}
+
+/** Highest 2 ms against the note's first 400, dB. How much of a click it starts with. */
+const bite = (x: Float32Array): number => {
+  let top = -200;
+  for (let i = 0; i < 25; i++) top = Math.max(top, loud(x, i * 96, (i + 1) * 96));
+  return top - loud(x, 0, RATE * 0.4);
+};
+/** What's above the third partial or so, against the whole, dB. */
+const edge = (x: Float32Array, midi: number): number => {
+  const y = steep(x, "high", Math.max(620, hz(midi) * 2.5));
+  return loud(y, 0, RATE * 0.5) - loud(x, 0, RATE * 0.5);
+};
+
+function voice(x: Float32Array, midi: number): Float32Array {
+  const f = hz(midi);
+  // The knock of the top is part of a pluck; a building is not. Let the first through and close the door.
+  const clean = steep(x, "high", f * 0.68);
+  const thump = filter(x, "high", Math.max(70, f * 0.42));
+  // Past half a second there's nothing up there but the microphone.
+  const dull = steep(clean, "low", Math.min(9000, Math.max(1800, f * 9)));
+  const y = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) {
+    const t = i / RATE;
+    const knock = 0.6 * Math.exp(-((t / 0.06) ** 2));
+    const air = 0.12 + 0.88 * Math.exp(-t / 0.3);
+    y[i] = clean[i]! + (thump[i]! - clean[i]!) * knock + (dull[i]! - clean[i]!) * (1 - air);
+  }
+  const rise = Math.round(0.0025 * RATE);
+  for (let i = 0; i < rise; i++) y[i]! *= 0.5 - 0.5 * Math.cos((Math.PI * i) / rise);
+  // Soften a pluck that clicks: same finger, a little more flesh.
+  for (let turn = 0; turn < 4; turn++) {
+    const over = bite(y) - 6.5;
+    if (over <= 0.3) break;
+    const less = 1 - Math.pow(10, -over / 20);
+    for (let i = 0; i < RATE * 0.12; i++) y[i]! *= 1 - less * Math.exp(-((i / RATE / 0.012) ** 1.5));
+  }
+  return y;
+}
+
+/** Straight line through the points, by least squares. */
+function line(points: readonly (readonly [number, number])[]): (x: number) => number {
+  const n = points.length;
+  const mx = points.reduce((a, p) => a + p[0], 0) / n;
+  const my = points.reduce((a, p) => a + p[1], 0) / n;
+  const top = points.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0);
+  const low = points.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+  return (x) => my + (low ? top / low : 0) * (x - mx);
+}
+
 if (import.meta.main) {
   await mkdir(OUT, { recursive: true });
   const takes: object[] = [];
+  const cuts: { file: string; midi: number; how: string; y: Float32Array }[] = [];
   for (const [string, range, first, count] of FILES) {
     const keep = KEEP[Number(string)]!;
     if (!keep.notes.some((m) => m >= first && m < first + count)) continue;
@@ -96,14 +220,28 @@ if (import.meta.main) {
       for (const midi of keep.notes) {
         const i = midi - first;
         if (i < 0 || i >= count) continue;
-        const from = Math.max(0, at[i]! - 960);
-        const to = Math.min(at[i + 1] ?? x.length, from + 9 * RATE);
+        const near = Math.max(0, at[i]! - 960);
+        const to = Math.min(at[i + 1] ?? x.length, near + 9 * RATE);
+        const from = near + speaks(x.subarray(near, to), midi);
         const file = `${string}-${midi}-${how}.wav`;
-        const y = x.slice(from, to);
-        await Bun.write(join(OUT, file), wav(y, y, RATE));
+        cuts.push({ file, midi, how, y: voice(x.slice(from, to), midi) });
         takes.push({ src: file, root: midi, vel, take: Number(string), keep: how === "pp" ? keep.soft : keep.full, from: src, at: Math.round((from / RATE) * 100) / 100 });
       }
       console.log(src, at.map((a) => (a / RATE).toFixed(1)).join(" "));
+    }
+  }
+  for (const how of ["pp", "mf"]) {
+    const group = cuts.filter((c) => c.how === how);
+    const usual = line(group.map((c) => [c.midi, Math.max(-30, edge(c.y, c.midi))]));
+    for (const c of group) {
+      const was = edge(c.y, c.midi);
+      const gain = Math.max(-9, Math.min(5, (usual(c.midi) - was) * 0.75));
+      const y = filter(c.y, "shelf", Math.max(620, hz(c.midi) * 2), 0.6, gain);
+      let peak = 1e-6;
+      for (const v of y) peak = Math.max(peak, Math.abs(v));
+      for (let i = 0; i < y.length; i++) y[i]! *= 0.9 / peak;
+      await Bun.write(join(OUT, c.file), wav(y, y, RATE));
+      console.log(c.file.padEnd(12), `edge ${was.toFixed(1)} -> ${edge(y, c.midi).toFixed(1)} (usual ${usual(c.midi).toFixed(1)}), bite ${bite(y).toFixed(1)}`);
     }
   }
   // Skin on a wound string, twice. Nothing in them has a pitch.

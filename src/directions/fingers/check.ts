@@ -59,7 +59,7 @@ export function impossible(t: Take): number {
   let bad = 0;
   for (const n of t.notes) {
     const h = n.hint!;
-    if (h.how === HOW.hush) continue;
+    if (h.how === HOW.hush || h.how === HOW.touch) continue;
     for (let s = 0; s < 6; s++) if ((h.lift! >> s) & 1) now[s] = -1;
     now[h.string!] = h.fret! - capo;
     if (!playable(now, capo)) bad++;

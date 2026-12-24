@@ -18,7 +18,7 @@ import { Song } from "./song";
  */
 
 /** How a note is made. `hint.how` on every note; the guitar reads it. */
-export const HOW = { pluck: 0, hammer: 1, pull: 2, slide: 3, bell: 4, palm: 5, hush: 6 } as const;
+export const HOW = { pluck: 0, hammer: 1, pull: 2, slide: 3, bell: 4, palm: 5, hush: 6, touch: 7 } as const;
 
 /**
  * Picking figures. T thumb and tune together, t thumb alone, b the thumb's
@@ -93,6 +93,7 @@ class Part {
   grip = 0;
   inGrip = 0;
   murmur = 0;
+  squeak = -99;
   item = 0;
   inItem = 0;
 
@@ -222,6 +223,9 @@ export class Fingers implements Composer {
     return p.recent.length < 5;
   }
   private gapNow = 0.2;
+  /** The moment being played: when, and what text it answers. */
+  private beat = 0;
+  private why = 0;
 
   /** From the next room, or after hours of it, only the notes that landed. */
   private spare(p: Part): boolean {
@@ -308,6 +312,7 @@ export class Fingers implements Composer {
       if (c < cost) [cost, best] = [c, shape];
     }
     if (!best) return false;
+    this.shift(p, best);
     const before = neck.now.map((f, s) => (f >= 0 && neck.since[s]! > this.now - 3 ? neck.pitch[s]! : -1));
     const bass = song.book.tonic + song.capo + h.bass;
     neck.move(best, (midi) => {
@@ -323,6 +328,20 @@ export class Fingers implements Composer {
     p.lean = null;
     this.prepare(p, before);
     return true;
+  }
+
+  /** Now and then you hear the hand travel. Only on wound strings, only when it goes some way. */
+  private shift(p: Part, to: Frets): void {
+    const { neck, scene } = p;
+    const from = neck.now;
+    if (scene.near < 0.7 || Math.abs(position(to) - position(from)) < 3) return;
+    const held = [0, 1, 2].some((s) => from[s]! > 0 && neck.since[s]! > this.now - 2);
+    if (!held || this.now - p.squeak < 9 || this.song!.r() > 0.5) return;
+    p.squeak = this.now;
+    p.queue.push({
+      type: "note", stream: p.stream, at: this.beat, midi: 60, vel: 0.3, hold: 0.2, role: "color", pan: 0,
+      near: scene.near, cause: this.why, hint: { string: 1, fret: 0, open: neck.midi(1, 0), how: HOW.touch, from: 0, lift: 0 },
+    });
   }
 
   /** A note from the last chord that overstays, one step above where it belongs. */
@@ -631,6 +650,8 @@ export class Fingers implements Composer {
   private play(p: Part, m: Moment): void {
     p.usual += (Math.min(200, m.chars) - p.usual) * 0.12;
     this.gapNow = this.gap(p, m);
+    this.beat = m.at;
+    this.why = m.cause;
     // Whatever was left of the last gesture gives way to this one.
     this.drop(p, m.at);
     let busy = 0;
@@ -784,8 +805,8 @@ export class Fingers implements Composer {
     const under = fret >= 2 ? fret - (song.harmony.scale.includes(song.pc(neck.midi(string, fret - 1))) ? 1 : 2) : fret;
     if (under < fret && neck.reach(string, under) === 0) {
       this.pluck(p, string, under, "lead", 0.5, m.at + 0.012, m.cause);
-      this.pluck(p, string, fret, "lead", 0.52, m.at + 0.13, m.cause, under > 0 ? HOW.slide : HOW.hammer);
-    } else this.pluck(p, string, fret, "lead", 0.56, m.at + 0.012, m.cause);
+      this.pluck(p, string, fret, "lead", 0.52, m.at + 0.13, m.cause, under > 0 ? HOW.slide : HOW.hammer, { ring: 1 });
+    } else this.pluck(p, string, fret, "lead", 0.56, m.at + 0.012, m.cause, HOW.pluck, { ring: 1 });
     p.before = p.lead?.midi ?? -99;
     p.lead = { string, fret, midi: neck.midi(string, fret), at: m.at };
     p.count += 1;
@@ -1021,7 +1042,7 @@ export class Fingers implements Composer {
     let step = 0.05;
     strings.forEach((s, i) => {
       const top = i === strings.length - 1;
-      this.pluck(p, s, neck.now[s]!, top ? "lead" : i === 0 ? "bass" : "inner", strength * (top ? 1.02 : i === 0 ? 0.95 : 0.72), t, e.at);
+      this.pluck(p, s, neck.now[s]!, top ? "lead" : i === 0 ? "bass" : "inner", strength * (top ? 1.02 : i === 0 ? 0.95 : 0.72), t, e.at, HOW.pluck, { ring: 1 });
       t += step;
       step *= 1.13;
     });
@@ -1044,13 +1065,13 @@ export class Fingers implements Composer {
     let step = 0.058;
     strings.forEach((s, i) => {
       const top = i === strings.length - 1;
-      this.pluck(p, s, neck.now[s]!, top ? "lead" : i === 0 ? "bass" : "inner", strength * (top ? 1 : 0.8 + 0.04 * i), t, e.at);
+      this.pluck(p, s, neck.now[s]!, top ? "lead" : i === 0 ? "bass" : "inner", strength * (top ? 1 : 0.8 + 0.04 * i), t, e.at, HOW.pluck, { ring: 1 });
       t += step;
       step *= 1.16;
     });
     const top = strings[strings.length - 1]!;
     if (shape.lift > neck.now[top]!) {
-      this.pluck(p, top, shape.lift, "lead", strength * 0.95, Math.min(e.at + 0.6, t + 0.07), e.at, HOW.hammer);
+      this.pluck(p, top, shape.lift, "lead", strength * 0.95, Math.min(e.at + 0.6, t + 0.07), e.at, HOW.hammer, { ring: 1 });
     }
     p.queue.push(this.damp(p, e, e.at + 6.5, 3));
   }

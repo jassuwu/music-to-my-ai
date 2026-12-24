@@ -100,7 +100,9 @@ describe("the hands", () => {
       const last = new Map<number, number>();
       for (const n of (await take(r, s, seed)).notes) {
         const string = n.hint!.string!;
-        if (n.hint!.how !== HOW.hush) expect(n.at - (last.get(string) ?? -1)).toBeGreaterThan(0.03);
+        // Skin on a string isn't a note on it.
+        if (n.hint!.how === HOW.hush || n.hint!.how === HOW.touch) continue;
+        expect(n.at - (last.get(string) ?? -1)).toBeGreaterThan(0.03);
         last.set(string, n.at);
       }
     }

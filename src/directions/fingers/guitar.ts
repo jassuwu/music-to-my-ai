@@ -11,21 +11,25 @@ import { STRINGS } from "./fretboard";
  * was recorded string by string, so the D on the fourth string and the D on the
  * fifth are different notes here, as they are in your hands.
  */
-const SHAPE = {
+export const SHAPE = {
   /** Level of a note at vel 1, dBFS RMS over its first 400 ms. */
-  loud: -15.5,
+  loud: -24.6,
   /** How far below that vel 0 sits, dB. */
   range: 25,
   /** Lowpass at vel 0 and at vel 1, Hz. */
-  dark: 1900,
-  bright: 7200,
+  dark: 2600,
+  bright: 9000,
+  /** What's left of everything over 700 Hz. A dead room and a close microphone hear more of it than you do. */
+  warm: 0.6,
   /** dB quieter in the next room, and how much of the top goes with it. */
-  far: 7,
+  far: 11.5,
   shut: 0.5,
   /** Share of a note that goes to the walls, close by and next door. */
   wetNear: 0.2,
   wetFar: 0.62,
-} as const;
+  /** What the resting strings are given of it. */
+  halo: 0.02,
+};
 
 const VOICES = 40;
 const SEATS = 4;
@@ -61,6 +65,9 @@ class Voice {
   close = 0;
   z1 = 0;
   z2 = 0;
+  z3 = 0;
+  /** What gets through over 700 Hz. */
+  warm = 1;
   loud = 0;
 }
 
@@ -87,6 +94,9 @@ export class Guitar implements Instrument {
   private readonly bus = new Float32Array(BLOCK);
   private readonly wl = new Float32Array(BLOCK);
   private readonly wr = new Float32Array(BLOCK);
+  private readonly rl = new Float32Array(BLOCK);
+  private readonly rr = new Float32Array(BLOCK);
+  private readonly aWarm: number;
   private readonly walls: Porch;
   private quiet = 0;
 
@@ -99,6 +109,7 @@ export class Guitar implements Instrument {
     for (let i = 0; i < VOICES; i++) this.voices.push(new Voice());
     for (let i = 0; i < SEATS; i++) this.seats.push(new Seat(rate));
     this.packRate = pack.rate;
+    this.aWarm = pole(700, rate);
     // A covered porch: boards underfoot, one wall behind, and then outdoors.
     this.room = new Room(rate, { tail: 1.05, high: 0.42, low: 0.85, size: 0.95, gap: 0.014, cut: 170 });
     this.walls = new Porch(rate);
@@ -134,8 +145,8 @@ export class Guitar implements Instrument {
     const lift = h.lift ?? 0;
     const at = Math.max(this.frame, Math.round(g.at * this.rate));
     for (let i = 0; i < STRINGS; i++) if ((lift >> i) & 1 && i !== string) this.quash(s, i, 0.11, at);
-    if (h.how === HOW.hush) {
-      this.knock(s, g, at);
+    if (h.how === HOW.hush || h.how === HOW.touch) {
+      this.knock(s, g, at, h.how === HOW.touch ? 1 : 0);
       return;
     }
     this.sound(s, string, g, h, at);
@@ -161,12 +172,12 @@ export class Guitar implements Instrument {
   }
 
   /** Nearest recording on this string, by pitch and by how hard it was played. */
-  private choose(s: Seat, string: number, midi: number, vel: number): Zone | null {
+  private choose(s: Seat, string: number, midi: number, vel: number, ring: boolean): Zone | null {
     let best: Zone | null = null;
     let cost = Infinity;
     for (const z of this.neck[string]!) {
       const d = Math.abs(z.root - midi);
-      let c = d + (d > 2.6 ? (d - 2.6) * 2 : 0) + Math.abs(z.vel - vel) * 7;
+      let c = d + (d > 2.6 ? (d - 2.6) * 2 : 0) + Math.abs(z.vel - (ring ? Math.max(vel, 0.62) : vel)) * 7;
       // The same note twice running comes from the fret next door. No two plucks are alike.
       if (z === s.zone[string]) c += 1.4;
       if (c < cost) {
@@ -188,7 +199,7 @@ export class Guitar implements Instrument {
     // A fingertip's worth of error, the same every time this note is played here.
     const cents = 0.022 * Math.sin(at * 0.013 + string * 1.7);
     const vel = clamp(g.vel, 0, 1);
-    const zone = this.choose(s, string, sounding, bell ? 0.35 : how === HOW.palm ? vel + 0.1 : vel);
+    const zone = this.choose(s, string, sounding, bell ? 0.35 : how === HOW.palm ? vel + 0.1 : vel, h.ring === 1);
     if (!zone) return;
     const legato = how === HOW.hammer || how === HOW.pull || how === HOW.slide;
     const old = s.now[string];
@@ -224,7 +235,7 @@ export class Guitar implements Instrument {
     v.climb = 1 / ((legato ? 0.007 : bell ? 0.004 : h.cover ? 0.006 : 0.0008) * rate);
     v.letGo = Infinity;
     v.drop = 1;
-    v.z1 = v.z2 = 0;
+    v.z1 = v.z2 = v.z3 = 0;
 
     let level = SHAPE.loud - SHAPE.range * (1 - vel) - SHAPE.far * (1 - near);
     if (legato) level -= 3.5;
@@ -234,6 +245,7 @@ export class Guitar implements Instrument {
     if (legato) open *= 0.7;
     open *= SHAPE.shut + (1 - SHAPE.shut) * near;
     v.a = v.aEnd = pole(open, rate);
+    v.warm = SHAPE.warm * (0.7 + 0.3 * near);
     v.close = 0;
     if (how === HOW.palm) {
       // Skin on the string by the bridge: it speaks, and it's gone.
@@ -253,12 +265,13 @@ export class Guitar implements Instrument {
     v.send = gain * (SHAPE.wetFar + (SHAPE.wetNear - SHAPE.wetFar) * near);
     s.now[string] = v;
     s.halo.tune(string, h.open ?? g.midi);
-    s.halo.near = near;
+    s.halo.feed = SHAPE.halo;
   }
 
-  /** The heel of the hand coming down on six strings at once. */
-  private knock(s: Seat, g: Note, at: number): void {
-    const zone = this.noises.find((z) => z.take === 0);
+  /** Skin on strings: the heel of the hand coming down, or fingertips leaving a wound one. */
+  private knock(s: Seat, g: Note, at: number, take: number): void {
+    let zone: Zone | undefined;
+    for (const z of this.noises) if (z.take === take) zone = z;
     if (!zone) return;
     const v = this.free();
     v.on = true;
@@ -276,10 +289,11 @@ export class Guitar implements Instrument {
     v.climb = 1 / (0.002 * this.rate);
     v.letGo = Infinity;
     v.drop = 1;
-    v.z1 = v.z2 = 0;
-    v.a = v.aEnd = pole(900, this.rate);
+    v.z1 = v.z2 = v.z3 = 0;
+    v.a = v.aEnd = pole(take ? 2600 : 900, this.rate);
+    v.warm = 1;
     v.close = 0;
-    const gain = db(SHAPE.loud - SHAPE.range * (1 - g.vel) - SHAPE.far * (1 - g.near) - 6 - zone.level);
+    const gain = db(SHAPE.loud - SHAPE.range * (1 - g.vel) - SHAPE.far * (1 - g.near) - (take ? 12 : 6) - zone.level);
     v.loud = gain;
     v.gl = v.gr = gain;
     v.send = gain * 0.3;
@@ -321,16 +335,24 @@ export class Guitar implements Instrument {
     else this.quiet += n;
     if (this.quiet < this.rate * 2.5) {
       this.walls.render(wl, wr, l, r, at, n);
-      this.room.render(wl, wr, l.subarray(at, at + n), r.subarray(at, at + n), n);
+      const { rl, rr } = this;
+      rl.fill(0, 0, n);
+      rr.fill(0, 0, n);
+      this.room.render(wl, wr, rl, rr, n);
+      for (let s = 0; s < n; s++) {
+        l[at + s] = l[at + s]! + rl[s]!;
+        r[at + s] = r[at + s]! + rr[s]!;
+      }
     }
     this.frame += n;
   }
 
   private string(v: Voice, l: Float32Array, r: Float32Array, at: number, n: number): void {
     const { bus, frame } = this;
-    const { data, heads, apart, gl, gr, send, bend, close, aEnd, letGo, drop, climb } = v;
+    const { aWarm } = this;
+    const { data, heads, apart, gl, gr, send, bend, close, aEnd, letGo, drop, climb, warm } = v;
     const last = data.length - 3;
-    let { pos, rate, env, rise, z1, z2, a, bending } = v;
+    let { pos, rate, env, rise, z1, z2, z3, a, bending } = v;
     const share = 1 / heads;
     let s = v.start - frame;
     if (s < 0) s = 0;
@@ -349,6 +371,7 @@ export class Guitar implements Instrument {
       }
       z1 += (x - z1) * a;
       z2 += (z1 - z2) * a;
+      z3 += (z2 - z3) * aWarm;
       if (close > 0) a += (aEnd - a) * close;
       if (rise < 1) rise = Math.min(1, rise + climb);
       if (frame + s >= letGo) env *= drop;
@@ -358,7 +381,7 @@ export class Guitar implements Instrument {
       }
       // Whatever the recording's length, its last 60 ms fade.
       const tail = last - pos;
-      const y = z2 * env * rise * (tail < 2880 ? tail / 2880 : 1);
+      const y = (z3 + (z2 - z3) * warm) * env * rise * (tail < 2880 ? tail / 2880 : 1);
       l[at + s] = l[at + s]! + y * gl;
       r[at + s] = r[at + s]! + y * gr;
       bus[s] = bus[s]! + y * send;
@@ -370,6 +393,7 @@ export class Guitar implements Instrument {
     v.rise = rise;
     v.z1 = flush(z1);
     v.z2 = flush(z2);
+    v.z3 = flush(z3);
     v.a = a;
     v.bending = bending;
   }
