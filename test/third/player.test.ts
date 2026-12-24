@@ -67,10 +67,12 @@ describe("only when i'm looking at something else", () => {
         p.dispatchEvent(new p.Event(n === i ? "focus" : "blur"));
       }
     };
-    return { a, b, go, writing: Promise.all([write(a, SECRET.repeat(40)), write(b, SECRET.repeat(40))]) };
+    /** Neither has finished, or one of them being quiet would mean nothing. */
+    const both = (): boolean => [a, b].every((p) => p.document.querySelector("[data-is-streaming]").getAttribute("data-is-streaming") === "true");
+    return { a, go, both, writing: Promise.all([write(a, SECRET.repeat(14)), write(b, SECRET.repeat(14))]) };
   }
   test("two chats, flicked between: once you've settled, it's only ever the other one", async () => {
-    const { go, writing } = two();
+    const { go, both, writing } = two();
     await pass(3000);
     const other = heard();
     for (let i = 0; i < 10; i++) {
@@ -82,12 +84,13 @@ describe("only when i'm looking at something else", () => {
     w.reset();
     await pass(3000);
     const now = heard();
+    expect(both()).toBe(true);
     await writing;
     expect([other.length, now.length]).toEqual([1, 1]);
     expect(now).not.toEqual(other);
   });
   test("two chats, and the popup over one: it's still only the other", async () => {
-    const { a, writing } = two();
+    const { a, both, writing } = two();
     await pass(3000);
     const other = heard();
     blur(a);
@@ -96,6 +99,7 @@ describe("only when i'm looking at something else", () => {
     w.reset();
     await pass(4000);
     const now = heard();
+    expect(both()).toBe(true);
     await writing;
     expect(other).toHaveLength(1);
     expect(now).toEqual(other);
