@@ -4,8 +4,10 @@ import { AT_HAND, type Damp, type Gesture, type Note, type Pack, type ReplyEvent
 import { again, change, seed as cell } from "../src/directions/postcards/cell";
 import { Postcards } from "../src/directions/postcards/composer";
 import { FIELDS, ground, hold, Key, mod7, type Name } from "../src/directions/postcards/fields";
+import { postcards } from "../src/directions/postcards";
 import { KALIMBA, MARIMBA, Trio, VIBES } from "../src/directions/postcards/trio";
 import { rng } from "../src/music/rng";
+import { Band } from "../src/stage/band";
 import { compose } from "../src/stage/perform";
 
 const REPLIES = ["essay", "question", "list", "code", "thinking", "table", "plan"];
@@ -362,6 +364,34 @@ describe("the instrument", () => {
       return power(run(p, 1.2), 0.8, 1.1);
     };
     expect(after(1)).toBeGreaterThan(after(0) + 8);
+  });
+  test("live, on the audio thread's clock, it's the same music, and it sounds", async () => {
+    const ev = await heard("question", "claude");
+    const written = compose(postcards.compose(1), ev, () => AT_HAND, 9).filter(isNote).map((x) => x.midi);
+    const band = new Band(48000);
+    const live: number[] = [];
+    band.onGesture = (g) => g.type === "note" && live.push(g.midi);
+    band.use(postcards, new Map([["vibes", pack("vibes")], ["marimba", pack("marimba")]]), 1);
+    const l = new Float32Array(128);
+    const r = new Float32Array(128);
+    let sum = 0;
+    const until = (seconds: number): void => {
+      for (let i = 0; i < seconds * 375; i++) {
+        band.render(l, r, 128);
+        for (const v of l) sum += v * v;
+      }
+    };
+    let now = 0;
+    for (const e of ev) {
+      until(e.at - now);
+      now = e.at;
+      band.hear(e, AT_HAND);
+    }
+    until(1);
+    // The clock there moves in blocks, so a piece of text can fall the other side of a rule.
+    expect(live.slice(0, 8)).toEqual(written.slice(0, 8));
+    expect(Math.abs(live.length - written.length)).toBeLessThanOrEqual(3);
+    expect(sum).toBeGreaterThan(1);
   });
   test("no clicks: a tine starts from nothing and gets there smoothly", () => {
     for (const midi of [64, 72, 80, 86]) {
