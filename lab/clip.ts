@@ -1,8 +1,10 @@
 /**
  * The page, filmed: every frame drawn at its own time, however slow the machine
  * is, and the sound worked out from the same notes. Nothing is captured live.
+ * With --still it's one picture, that many seconds in.
  *
  *   CHROME=/path/to/chrome-headless-shell bun lab/clip.ts <out.mp4> [reply] [--sound felt] [--seed 3] [--seconds 10] [--fps 60] [--size 1920x1080] [--at http://localhost:4500]
+ *   CHROME=… bun lab/clip.ts assets/promo.png promo --still 3 --size 1400x560 --scale 1
  */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -19,7 +21,7 @@ const { values: o, positionals } = parseArgs({
   options: {
     sound: { type: "string", default: "felt" }, seed: { type: "string", default: "3" }, seconds: { type: "string", default: "10" },
     fps: { type: "string", default: "60" }, size: { type: "string", default: "1920x1080" }, at: { type: "string", default: "http://localhost:4500" },
-    scale: { type: "string", default: "1.3333" }, notes: { type: "boolean", default: false },
+    scale: { type: "string", default: "1.3333" }, still: { type: "string" },
   },
 });
 const out = positionals[0] ?? ".out/clip.mp4";
@@ -72,8 +74,9 @@ try {
   for (let i = 0; i < 100 && !(await run("!!window.show")); i++) await Bun.sleep(50);
   await run(`(() => {
     document.querySelector(".desk").style.display = "none";
+    ${o.still ? 'document.querySelector(".top p").style.display = "none";' : ""}
     show.stop();
-    show.writing.margin = [${Math.round((h / scale) * 0.2)}, ${Math.round((w / scale) * 0.09)}, ${Math.round((h / scale) * 0.1)}];
+    show.room = () => [${Math.round((h / scale) * 0.2)}, ${Math.round((w / scale) * 0.09)}, ${Math.round((h / scale) * 0.1)}];
     show.onNote = () => {};
     for (let i = 0; i < 90; i++) step(16.667);
   })()`);
@@ -88,26 +91,32 @@ try {
   const notes = ((await run("JSON.stringify(heard)")) as string);
   const gestures = (JSON.parse(notes) as Gesture[]).map((g) => ({ ...g, at: g.at - starts, cause: g.cause - starts, ...(g.type === "note" && (g.hold as number | null) === null ? { hold: Infinity } : {}) })) as Gesture[];
 
-  const d = direction(o.sound!);
-  const { l, r } = render(d.build(48000, await loadPacks(d.packs), 1), gestures, { rate: 48000, from: 0, seconds, volume: 2.2 });
-  const fade = Math.round(0.8 * 48000);
-  for (let i = 0; i < fade; i++) for (const c of [l, r]) c[c.length - 1 - i]! *= i / fade;
-  await Bun.write(`${dir}/sound.wav`, wav(l, r, 48000));
+  if (o.still) {
+    for (let f = 0; f < Number(o.still) * 60; f++) await run("step(16.667)");
+    await Bun.write(out, Buffer.from((await ask("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    console.log(out);
+  } else {
+    const d = direction(o.sound!);
+    const { l, r } = render(d.build(48000, await loadPacks(d.packs), 1), gestures, { rate: 48000, from: 0, seconds, volume: 2.2 });
+    const fade = Math.round(0.8 * 48000);
+    for (let i = 0; i < fade; i++) for (const c of [l, r]) c[c.length - 1 - i]! *= i / fade;
+    await Bun.write(`${dir}/sound.wav`, wav(l, r, 48000));
 
-  const enc = Bun.spawn(
-    ["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-", "-i", `${dir}/sound.wav`, "-vf", `scale=${w}:${h}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p`,
-      "-c:v", "libx264", "-threads", "4", "-preset", "medium", "-crf", "17", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out],
-    { stdin: "pipe", stdout: "inherit", stderr: "inherit" },
-  );
-  for (let f = 0; f < seconds * fps; f++) {
-    await run(`step(${1000 / fps})`);
-    const shot = await ask("Page.captureScreenshot", { format: "jpeg", quality: 95, optimizeForSpeed: true });
-    enc.stdin.write(Buffer.from(shot.data, "base64"));
-    if (f % fps === 0) await enc.stdin.flush();
+    const enc = Bun.spawn(
+      ["ffmpeg", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-", "-i", `${dir}/sound.wav`, "-vf", `scale=${w}:${h}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p`,
+        "-c:v", "libx264", "-threads", "4", "-preset", "medium", "-crf", "17", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", out],
+      { stdin: "pipe", stdout: "inherit", stderr: "inherit" },
+    );
+    for (let f = 0; f < seconds * fps; f++) {
+      await run(`step(${1000 / fps})`);
+      const shot = await ask("Page.captureScreenshot", { format: "jpeg", quality: 95, optimizeForSpeed: true });
+      enc.stdin.write(Buffer.from(shot.data, "base64"));
+      if (f % fps === 0) await enc.stdin.flush();
+    }
+    await enc.stdin.end();
+    if ((await enc.exited) !== 0) throw new Error("ffmpeg");
+    console.log(out);
   }
-  await enc.stdin.end();
-  if ((await enc.exited) !== 0) throw new Error("ffmpeg");
-  console.log(out);
 } finally {
   browser.kill();
   await browser.exited;

@@ -64,6 +64,8 @@ export class Writing {
     if (arrivals.length < this.arrivals.length || arrivals[0] !== this.arrivals[0]) {
       this.shown = 0;
       this.colours = [];
+      // The words go. The light they left stays where it is.
+      this.drawn -= this.up;
       this.up = 0;
       this.onUp(0);
     }

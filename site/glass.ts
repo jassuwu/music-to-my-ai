@@ -27,7 +27,9 @@ const ADVECT = `${HEAD}
 uniform sampler2D v, x; uniform float dt, fade, stain, keep, ratio, slide;
 void main(){
   vec2 from = uv - dt*texture(v, uv).xy*vec2(1./ratio,1.) - vec2(0.,slide);
-  vec4 q = texture(x, from)*step(0.,from.y)*step(from.y,1.);
+  // What scrolls in was never lit. It takes after its neighbour and forgets, so there's no edge.
+  float past = max(-from.y, from.y - 1.);
+  vec4 q = texture(x, vec2(from.x, past > 0. ? clamp(from.y, past, 1. - past) : from.y))*exp(-6.*max(0., past));
   float l = max(max(abs(q.x),abs(q.y)),abs(q.z));
   o = q*mix(stain, fade, smoothstep(keep*.5, keep*2., l));
 }`;

@@ -1,7 +1,7 @@
 import type { Recording } from "../lab/replay";
 import { DIRECTIONS, OLD } from "../src/directions";
 import { noteLight, shown } from "../src/look/colour";
-import { asked } from "./asked";
+import { asked, room } from "./asked";
 import { Show } from "./show";
 import { stir } from "./stir";
 import { surface } from "./surface";
@@ -17,9 +17,7 @@ async function main(): Promise<void> {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const glass = surface($<HTMLCanvasElement>("glass"));
   glass.still = calm;
-  const margin = (): [number, number, number] => (innerWidth < 760 ? [132, 20, 330] : [132, Math.max(40, innerWidth * 0.1), 270]);
-  const show = new Show(glass, margin(), DIRECTIONS[0]!.id);
-  addEventListener("resize", () => (show.writing.margin = margin()));
+  const show = new Show(glass, () => room($("stage"), $("asked")), DIRECTIONS[0]!.id);
   stir(show);
   asked($("asked"), show);
   show.writing.tall = () => $("stage").clientHeight;

@@ -70,3 +70,17 @@ test("a reply too long for the page goes up, and one that fits doesn't", async (
     expect(g.slid > 0).toBe(goes);
   }
 });
+
+test("the next reply doesn't drag the last one's light back down", async () => {
+  const { arrivals } = unfold(await recording("long"), 0, "a", 1);
+  const g = page(1440, 900);
+  const w = new Writing(g, [138, 144, 190]);
+  w.set(arrivals);
+  w.reveal(1e9);
+  for (let i = 0; i < 300; i++) w.follow(1 / 60, 0, false);
+  const slid = g.slid;
+  w.set(unfold(await recording("hello"), 0, "b", 1).arrivals);
+  w.reveal(1e9);
+  for (let i = 0; i < 60; i++) w.follow(1 / 60, 0, false);
+  expect(g.slid).toBeCloseTo(slid);
+});

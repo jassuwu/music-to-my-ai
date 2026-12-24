@@ -64,7 +64,7 @@ https://github.com/jassuwu/music-to-my-ai
 | icon | 128 x 128, drawn 96 with 16 clear all round | yes, `assets/store/icon-128.png` |
 | screenshots, 1 to 5 | 1280 x 800 | no. You have to take them |
 | small tile, optional | 440 x 280 | no |
-| wide tile, optional | 1400 x 560 | `assets/promo.png` is the size, but it says "one note per chunk of the reply", which stopped being true |
+| wide tile, optional | 1400 x 560 | yes, `assets/promo.png`, made by `lab/clip.ts --still` |
 
 Screenshots worth taking, in this order. Use a new chat with nothing private in it, and close the sidebar.
 

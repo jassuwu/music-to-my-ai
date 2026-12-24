@@ -21,7 +21,10 @@
       @media (max-width: 760px) {
         .sounds { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
         .sound { padding: 9px 13px; }
-        .sound span { display: none; }
+        .sound :is(span, kbd), .more { display: none; }
+        /* One row you can push along, so the words keep most of the screen. */
+        #replies { flex-wrap: nowrap; justify-content: start; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; width: calc(100% + 28px); }
+        #replies .chip { flex: none; }
       }
     </style>
   </head>
@@ -30,7 +33,7 @@
     <section class="stage" id="stage">
       <header class="top">
         <h1>pick a sound</h1>
-        <p id="hint">same replies, <span id="count"></span> ways. switch in the middle of a word if you like.</p>
+        <p id="hint">same replies, <span id="count"></span> ways. <span class="more">switch in the middle of a word if you like.</span></p>
       </header>
       <p class="asked" id="asked" hidden></p>
       <div class="desk">

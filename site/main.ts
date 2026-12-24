@@ -1,7 +1,7 @@
 import type { Recording } from "../lab/replay";
 import { CHOICES } from "../src/directions";
 import { noteLight, shown } from "../src/look/colour";
-import { asked } from "./asked";
+import { asked, room } from "./asked";
 import { Show } from "./show";
 import { stir } from "./stir";
 import { surface } from "./surface";
@@ -18,10 +18,7 @@ async function main(): Promise<void> {
 
   const glass = surface($<HTMLCanvasElement>("glass"));
   glass.still = calm;
-  const narrow = (): boolean => innerWidth < 640;
-  const margin = (): [number, number, number] => (narrow() ? [132, 20, 210] : [138, Math.max(40, innerWidth * 0.1), 190]);
-  const show = new Show(glass, margin(), CHOICES[0]!.id);
-  addEventListener("resize", () => (show.writing.margin = margin()));
+  const show = new Show(glass, () => room($("stage"), $("asked")), CHOICES[0]!.id);
   stir(show);
   show.writing.tall = () => $("stage").clientHeight;
   show.page = () => {

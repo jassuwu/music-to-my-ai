@@ -51,7 +51,7 @@ const AWAY: [number, number, boolean][] = [
 
 export async function day(seed: number): Promise<Day> {
   const r = rng(seed * 7919 + 11);
-  const ids = [...new Glob("*.md").scanSync(`${import.meta.dir}/replies`)].map((f) => f.slice(0, -3)).filter((id) => id !== "hello" && id !== "clip").sort();
+  const ids = [...new Glob("*.md").scanSync(`${import.meta.dir}/replies`)].map((f) => f.slice(0, -3)).filter((id) => !["hello", "clip", "promo"].includes(id)).sort();
   // Short ones and code happen a lot. A migration guide doesn't.
   const often: Record<string, number> = { done: 4, yes: 2, error: 3, sql: 2, agent: 4, code: 3, question: 2, which: 2, long: 0.6, poem: 0.4, hindi: 0.5, japanese: 0.5, stopped: 0.8, lost: 0.3 };
   const bag = ids.flatMap((id) => Array.from({ length: Math.round((often[id] ?? 1) * 5) }, () => id));

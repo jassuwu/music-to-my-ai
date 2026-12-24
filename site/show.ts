@@ -49,10 +49,11 @@ export class Show {
 
   constructor(
     readonly glass: Surface,
-    margin: readonly [number, number, number],
+    /** What's left for the words: top, sides, bottom. Asked for whenever it could have changed. */
+    public room: () => readonly [number, number, number],
     public sound: string,
   ) {
-    this.writing = new Writing(glass, margin);
+    this.writing = new Writing(glass, room());
     const loop = (): void => {
       requestAnimationFrame(loop);
       if (!this.lost && document.visibilityState === "visible") this.frame();
@@ -103,8 +104,9 @@ export class Show {
     const early = s ? [] : score(direction(this.sound), unfold(rec, 0, id, seed).events, this.runs, () => sc);
     const from = (s ? s.now() : performance.now() / 1000) + 0.25;
     const { arrivals, events } = unfold(rec, from, id, seed);
-    this.writing.set(arrivals);
     this.onAsked(rec.title);
+    this.writing.margin = this.room();
+    this.writing.set(arrivals);
     this.booked = events;
     this.starts = from;
     this.ends = events[events.length - 1]!.at;
@@ -144,6 +146,7 @@ export class Show {
     }
     const a: Arrival = { at, text, place: "prose", block: this.block, level: 0, ordinal: 0 };
     this.typed = [...this.typed, a];
+    if (this.typed.length === 1) this.writing.margin = this.room();
     this.writing.set(this.typed);
     const stroke = this.reader.read(a);
     if (stroke) s.hear(stroke, this.scene);
@@ -175,7 +178,10 @@ export class Show {
 
   private frame(): void {
     const now = this.now();
-    if (this.glass.resize()) this.writing.fit();
+    if (this.glass.resize()) {
+      this.writing.margin = this.room();
+      this.writing.fit();
+    }
     this.writing.reveal(now);
     const t = performance.now() / 1000;
     this.writing.follow(Math.min(0.1, t - this.lastFrame), this.page(), this.glass.still);

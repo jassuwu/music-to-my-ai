@@ -12,3 +12,11 @@ export function asked(el: HTMLElement, show: Show): void {
     el.style.opacity = String(Math.max(0, 1 - by / 40));
   };
 }
+
+/** What the title, the question and the buttons leave over. They wrap as they please, so it's measured. */
+export function room(stage: HTMLElement, bubble: HTMLElement): readonly [number, number, number] {
+  const under = stage.querySelector(".top")!.getBoundingClientRect().height;
+  const over = stage.querySelector(".desk")!.getBoundingClientRect().height;
+  const asks = bubble.offsetHeight;
+  return [under + (asks ? asks + 20 : 16), innerWidth < 760 ? 20 : Math.max(40, innerWidth * 0.1), over + 34];
+}
