@@ -31,6 +31,8 @@ const REST = 0.2;
 const BEHIND = 1;
 /** A tool that says it's idle may only be slow to write down its last words. */
 const GRACE = 4;
+/** It says it's waiting a moment before it's written down what for. */
+const PAUSE = 0.8;
 /** Nothing from it for this long, and nobody says it's still there. */
 const GONE = 45 * 60;
 /** Strokes kept to draw for a page that opens late. */
@@ -55,6 +57,7 @@ interface One {
   free: number;
   heard: number;
   alive: boolean;
+  status: Status;
   said: ReplyEvent[];
   ending: number;
 }
@@ -97,7 +100,7 @@ export class Agents {
     const start = Math.max(now, a.free);
     const { strokes, sofar, asked } = land(happenings, this.stream(a, true), Math.floor(this.dice() * 2 ** 31), a.open ? a.sofar : FRESH);
     if (strokes.length > 0) {
-      if (!a.open) this.begin(a, start - now);
+      if (!a.open) this.begin(a, start - now, last);
       a.sofar = sofar;
       const breath = start - now > BEHIND ? [{ after: 0, stroke: strokes.map((s) => s.stroke).reduce(join) }] : strokes;
       for (const s of breath) this.send(a, s.stroke, start - now + s.after, last);
@@ -109,12 +112,18 @@ export class Agents {
   }
 
   /** The tool's own word for how a session is. Only what the transcript can't say. */
-  status(key: string, status: Status, alive = true): void {
-    const a = this.all.get(key);
+  status(key: string, status: Status): void {
+    // Someone who needs you is worth knowing about even if they've said nothing since I started.
+    const a = this.all.get(key) ?? (status === "waiting" ? this.know(key, "claude", "") : null);
     if (!a) return;
-    a.alive = alive;
-    if (status === "waiting") this.end(a, "done", true);
-    else if (status === "busy") {
+    a.alive = true;
+    a.status = status;
+    if (status === "waiting") {
+      // If it was a question, the question is on its way and speaks for itself.
+      this.clock.later(PAUSE, () => {
+        if (a.status === "waiting" && a.doing !== "yours") this.needs(a);
+      });
+    } else if (status === "busy") {
       if (a.doing === "yours") this.does(a, "working");
     } else if (a.open || a.doing === "working") {
       // Idle in the middle of a turn: you pressed escape. Unless its last words are still on their way.
@@ -124,6 +133,22 @@ export class Agents {
         if (a.ending === mark && a.heard === heard && (a.open || a.doing === "working")) this.end(a, "stopped", false);
       });
     }
+  }
+
+  /**
+   * It wants a yes before it goes on. What it's asking about is the last thing
+   * it wrote down, so that's what the question is made of.
+   */
+  private needs(a: One): void {
+    const about = a.said[a.said.length - 1];
+    if (a.open && about?.type === "stroke") {
+      const now = this.clock.now();
+      const start = Math.max(now, a.free);
+      const ask: Stroke = { ...about, place: "prose", opens: true, begins: true, stop: "question", past: 0, asking: true, ordinal: 0, level: 0, lines: 0, indent: 0 };
+      this.send(a, ask, start - now, true);
+      a.free = start + REST;
+    }
+    this.end(a, "done", true);
   }
 
   /** The process went away without a word. */
@@ -164,7 +189,7 @@ export class Agents {
       key, tool, id: `a${++this.count}`, number, of: top,
       name: top ? `${top.name}'s helper${number > 1 ? ` ${number}` : ""}` : word(number),
       seed: Math.floor(this.dice() * 2 ** 31),
-      doing: "working", shown: false, turns: 0, open: false, sofar: FRESH, free: 0, heard: this.clock.now(), alive: false, said: [], ending: 0,
+      doing: "working", shown: false, turns: 0, open: false, sofar: FRESH, free: 0, heard: this.clock.now(), alive: false, status: "busy", said: [], ending: 0,
     };
     this.all.set(key, a);
     return a;
@@ -174,11 +199,11 @@ export class Agents {
     return `${a.id}.${a.turns + (next && !a.open ? 1 : 0)}`;
   }
 
-  private begin(a: One, wait: number): void {
+  private begin(a: One, wait: number, last: boolean): void {
     a.turns += 1;
     a.open = true;
     a.sofar = FRESH;
-    this.send(a, { type: "begin", stream: this.stream(a), at: 0, from: a.tool, seed: a.seed }, wait, false);
+    this.send(a, { type: "begin", stream: this.stream(a), at: 0, from: a.tool, seed: a.seed }, wait, last);
   }
 
   private end(a: One, how: End["how"], asked: boolean): void {

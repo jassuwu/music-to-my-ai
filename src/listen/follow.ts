@@ -19,7 +19,7 @@ export interface Roots {
 
 export interface Ears {
   land(key: string, tool: Tool, parent: string, happenings: readonly Happening[]): void;
-  status(key: string, status: Status, alive?: boolean): void;
+  status(key: string, status: Status): void;
   lost(key: string): void;
 }
 
