@@ -585,7 +585,7 @@ export class Postcards implements Composer {
     let keep: number | null = null;
     // Between full stops the field only moves if it has sat a good while.
     const thin = 1 + 0.6 * (1 - p.scene.near) + 0.5 * p.scene.tired;
-    const sat = age - (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 1.9 : 3.1) * thin - slow * 2;
+    const sat = age - (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 2.6 : 4) * thin - slow * 2;
     // And not in the middle of what the tune is saying, if that's nearly over.
     if (down && sat > (p.next === 0 || m.asking ? 0 : 1.2)) {
       const name = m.asking ? (this.field === FIELDS.V || this.field === FIELDS["V+"] ? "vi" : "V") : this.onward(m.grain);
@@ -667,7 +667,8 @@ export class Postcards implements Composer {
   private land(p: Player, m: Moment, at: number, cause: number, slow: number, closes: boolean): void {
     // First sentence of a pair looks up, second looks down.
     const lean = closes ? -1 : p.sentences % 2 ? -1 : 1;
-    const name = at - this.turned > 0.6 ? this.onward(m.grain) : null;
+    // Patterns want something still to go round over: a field gets its time.
+    const name = at - this.turned > (closes ? 0.9 : 2.4 + slow) ? this.onward(m.grain) : null;
     const next = name ? FIELDS[name] : this.field;
     let to = settle(next, p.at + lean, lean * 0.6);
     while (this.key.midi(to, next) > 84) to = settle(next, to - 3, -1);
@@ -833,6 +834,8 @@ export class Postcards implements Composer {
     const to = p.top + door;
     // The low bar takes the same stairs.
     const name = doors[door]!;
+    // Several items in one go: just the outline, or it's a scramble.
+    const quick = at - this.turned < 0.4;
     const keep = this.move(name, at, to, this.key.midi(2 + door - (this.key.do > 61 ? 14 : 7), FIELDS[name]));
     p.sentences = 0;
     const v = 0.5 + 0.025 * Math.min(2, n) - Math.min(0.08, Math.max(0, n - 4) * 0.012);
@@ -842,7 +845,8 @@ export class Postcards implements Composer {
     const mid = this.hand.filter((h) => h < this.key.midi(to, this.field) - 2);
     const inner = [mid[1] ?? mid[0], mid[mid.length - 1]];
     let t = at;
-    if (p.figure === 0) {
+    if (quick) t += 0.05;
+    else if (p.figure === 0) {
       t += beat;
       if (inner[0]) this.note(p, t, cause, inner[0], v - 0.17, "inner", VIBES);
       t += beat * 0.8;
@@ -854,7 +858,7 @@ export class Postcards implements Composer {
       t += beat * 0.9;
     } else t += beat * 1.5;
     this.tune(p, t, cause, to, v + 0.03);
-    if (p.figure === 2 && inner[1]) {
+    if (!quick && p.figure === 2 && inner[1]) {
       t += beat * 0.8;
       this.note(p, t, cause, inner[1], v - 0.2, "inner", VIBES);
     }

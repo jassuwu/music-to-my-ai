@@ -40,9 +40,9 @@ export const PARTS: readonly Part[] = [
 /** dB quieter next door. */
 const FAR = 6;
 /** A tine: its overtone, how far under and how long; the knock of the box. */
-export const TINE = { ratio: 6.3, over: -21, overtone: 0.17, knock: -17, box: 0.05, ring: 2.6, halves: 9.7 };
+export const TINE = { ratio: 6.2, over: -17.5, overtone: 0.17, knock: -8, box: 0.06, ring: 2.65, halves: 8.2 };
 /** Seconds for a tine to fall 60 dB. */
-export const ringing = (midi: number): number => clamp(TINE.ring * 2 ** (-(midi - 64) / TINE.halves), 0.35, 3.4);
+export const ringing = (midi: number): number => clamp(TINE.ring * 2 ** (-(midi - 64) / TINE.halves), 0.3, 3.4);
 
 const BARS = 48;
 const TINES = 20;
