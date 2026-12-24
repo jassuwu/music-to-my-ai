@@ -24,9 +24,10 @@ void main(){
 
 // The bright part of a light goes quickly. What it stains the water with goes slowly.
 const ADVECT = `${HEAD}
-uniform sampler2D v, x; uniform float dt, fade, stain, keep, ratio;
+uniform sampler2D v, x; uniform float dt, fade, stain, keep, ratio, slide;
 void main(){
-  vec4 q = texture(x, uv - dt*texture(v, uv).xy*vec2(1./ratio,1.));
+  vec2 from = uv - dt*texture(v, uv).xy*vec2(1./ratio,1.) - vec2(0.,slide);
+  vec4 q = texture(x, from)*step(0.,from.y)*step(from.y,1.);
   float l = max(max(abs(q.x),abs(q.y)),abs(q.z));
   o = q*mix(stain, fade, smoothstep(keep*.5, keep*2., l));
 }`;
@@ -68,7 +69,7 @@ void main(){
  * itself. Cells that drift, and the seams between them, twice.
  */
 const WEB = `${HEAD}
-uniform float now, ratio;
+uniform float now, ratio, down;
 vec2 two(vec2 q){ return fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453); }
 float seam(vec2 q, float t){
   vec2 i = floor(q), f = fract(q);
@@ -83,7 +84,8 @@ float seam(vec2 q, float t){
   return 1.-smoothstep(0., .5, b-a);
 }
 void main(){
-  vec2 q = uv*vec2(ratio,1.);
+  // The bottom is further away than the words, so it goes by slower.
+  vec2 q = uv*vec2(ratio,1.) - vec2(0.,down*.55);
   float t = now*.55;
   // Bend it first, or it looks like tiles.
   q += .035*vec2(sin(q.y*9.+t*.7)+sin(q.y*17.-t), cos(q.x*8.-t*.6)+sin(q.x*15.+t*.9));
@@ -94,10 +96,11 @@ void main(){
 }`;
 
 const SHOW = `${HEAD}
-uniform sampler2D ink, glow, web, text, high; uniform vec2 px; uniform float now, size, ratio;
+uniform sampler2D ink, glow, web, text, high; uniform vec2 px; uniform float now, size, ratio, lit, big;
 vec3 near(vec2 u){ return texture(ink, u).rgb; }
 vec3 wide(vec2 u){ return texture(glow, u).rgb; }
 float h(vec2 u){ return texture(high, u).a; }
+float core(float u){ return smoothstep(.6, 1., u); }
 float grain(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233)))*43758.5453); }
 
 // What you'd see looking down into it.
@@ -114,12 +117,12 @@ void main(){
   vec2 g = vec2(h(uv+vec2(e.x,0.))-h(uv-vec2(e.x,0.)), h(uv+vec2(0.,e.y))-h(uv-vec2(0.,e.y)));
   float up = h(uv);
   // The letters are rounded all the way over, like a bead of water.
-  vec3 n = normalize(vec3(-g*4.2, 1.));
+  vec3 n = normalize(vec3(-g*mix(2.4, 4.2, big), 1.));
 
   vec3 c = water(uv);
   // They keep light off the water, and gather what they caught at their feet.
   float shade = h(uv + vec2(-.5,1.6)*px*size*.09);
-  c *= 1.-.72*shade*(1.-a);
+  c *= 1.-.8*smoothstep(0., mix(.4, 1., big), shade)*(1.-a);
   float foot = max(0., h(uv+vec2(-.2,1.)*px*size*.17)-up);
   c += (wide(uv)*1.1 + near(uv+vec2(0.,1.)*px*size*.2)*1.4)*(.25+texture(text, uv+vec2(0.,1.)*px*size*.13).rgb)*foot*(1.-a);
 
@@ -133,7 +136,7 @@ void main(){
     // Coloured glass lets its own colour through, and a lit room fills it a little.
     vec3 body = through*(.35+2.1*tint);
     vec3 fill = wide(uv)*1.6 + near(uv)*.5;
-    body += tint*(.10 + fill*1.3)*(.55+.75*smoothstep(.45,1.,up));
+    body += tint*(mix(.26, .11, big) + fill*1.3)*(.55+.75*smoothstep(.45,1.,up));
     // Light from above goes in at the top and pools inside the far edge.
     float pool = smoothstep(.0,.75,dot(n.xy, vec2(-.38,-.92)))*smoothstep(.02,.2,edge);
     body += (tint*.55 + fill*tint*3. + fill*.4)*pool;
@@ -143,10 +146,15 @@ void main(){
     // One lamp, up and to the left: a hard small glint and a soft one round it.
     vec3 lamp = normalize(vec3(-.42,.72,.62));
     float s = max(0., dot(reflect(vec3(0.,0.,-1.), n), lamp));
-    body += vec3(1.,.97,.93)*(1.6*smoothstep(.965,.99,s) + .16*pow(s, 9.));
+    body += vec3(1.,.97,.93)*(mix(.25, 1.6, big)*smoothstep(mix(.9,.965,big),.99,s) + .16*pow(s, 9.));
+    // Too thin to be glass: plain letters, lit from below.
+    body = mix(tint*(.62 + 1.6*fill), body, smoothstep(.26, .52, up));
+    // Over a bright light a letter is the dark thing, not the light one.
+    float glare = smoothstep(.5, 2.2, max(max(near(uv).r, near(uv).g), near(uv).b));
+    body *= 1.-.45*glare*(1.-core(up));
     c = mix(c, body, a);
   }
-  c = 1.-exp(-c*1.6);
+  c = 1.-exp(-c*1.6*lit);
   c = pow(c, vec3(1./2.2));
   c += (grain(gl_FragCoord.xy+fract(now))-.5)/160.;
   o = vec4(c,1.);
@@ -188,6 +196,10 @@ export class Glass {
   size = 48;
   /** No drifting. Lights still come and go. */
   still = false;
+  /** How far down the page we are, in CSS px, and how light it is there, 0-1. */
+  down = 0;
+  lit = 1;
+  private slid = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
@@ -314,6 +326,11 @@ export class Glass {
     }
   }
 
+  /** The words moved up by this much, and take their light with them. */
+  slide(by: number): void {
+    this.slid += by;
+  }
+
   /** `fade`: how much light is left after a second. */
   frame(now: number, fade: number): void {
     const { gl, ink, flow, force, div, high, glow } = this;
@@ -330,13 +347,13 @@ export class Glass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const step = this.size * 0.021;
+      const step = Math.max(this.size * 0.021, 1.05);
       this.run("blur", high[0], { t: this.textTex, d: [step / this.wide, 0] });
       this.run("blur", high[1], { t: high[0].t, d: [0, step / this.tall] });
     }
     if (!this.still) {
       const px = [1 / flow[0].w, 1 / flow[0].h];
-      this.run("advect", flow[1], { v: flow[0].t, x: flow[0].t, dt, fade: Math.pow(0.28, dt), stain: Math.pow(0.28, dt), keep: 1, ratio });
+      this.run("advect", flow[1], { v: flow[0].t, x: flow[0].t, dt, fade: Math.pow(0.28, dt), stain: Math.pow(0.28, dt), keep: 1, slide: 0, ratio });
       flow.reverse();
       this.run("diverge", div, { v: flow[0].t, px });
       for (let i = 0; i < 14; i++) {
@@ -346,12 +363,15 @@ export class Glass {
       this.run("calm", flow[1], { q: force[0].t, v: flow[0].t, px });
       flow.reverse();
     }
-    this.run("advect", ink[1], { v: flow[0].t, x: ink[0].t, dt: this.still ? 0 : dt, fade: Math.pow(fade, dt), stain: Math.pow(0.9, dt), keep: 0.09, ratio });
+    this.run("advect", ink[1], { v: flow[0].t, x: ink[0].t, dt: this.still ? 0 : dt, fade: Math.pow(fade, dt), stain: Math.pow(0.9, dt), keep: 0.09, slide: this.slid / this.tall, ratio });
+    this.slid = 0;
     ink.reverse();
     this.run("glow", glow[0], { x: ink[0].t, d: [1 / glow[0].w, 0] });
     this.run("glow", glow[1], { x: glow[0].t, d: [0, 1 / glow[0].h] });
     const at = this.still ? 3 : now % 1000;
-    this.run("web", this.web, { now: at, ratio });
-    this.run("show", null, { ink: ink[0].t, glow: glow[1].t, web: this.web.t, text: this.textTex, high: high[1].t, px: [1 / this.wide, 1 / this.tall], now: at, size: this.size, ratio });
+    // Small letters haven't the pixels for a sharp glint.
+    const k = Math.min(1, Math.max(0, (this.size * this.dpr - 34) / 50));
+    this.run("web", this.web, { now: at, ratio, down: this.down / this.tall });
+    this.run("show", null, { ink: ink[0].t, glow: glow[1].t, web: this.web.t, text: this.textTex, high: high[1].t, px: [1 / this.wide, 1 / this.tall], now: at, size: this.size, ratio, lit: this.lit, big: k * k * (3 - 2 * k) });
   }
 }

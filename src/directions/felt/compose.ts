@@ -168,7 +168,7 @@ export class FeltComposer implements Composer {
   private gap(p: Player, total: number): number {
     const x = total / 150;
     const age = 0.135 + 0.13 * (1 - Math.exp(-x / 22)) + 0.42 * (1 - Math.exp(-x / 170));
-    return age * (1 + 2.4 * (1 - p.scene.near)) * (1 + 1.3 * p.scene.tired) * (1 + 0.35 * (p.scene.voices - 1));
+    return age * (1 + 2.4 * (1 - p.scene.near)) * (1 + 2.2 * p.scene.tired) * (1 + 0.35 * (p.scene.voices - 1));
   }
 
   private stroke(p: Player, s: Stroke): void {
@@ -965,13 +965,24 @@ export class FeltComposer implements Composer {
     // The hand leaves that place empty, so the note above has nothing to rub on.
     const sigh = t === at;
     const mi = mod7(to) === 2;
+    // Always the same place, never quite the same way in.
+    const way = p.r();
     const chord = { ...CHORDS.I![0]!, name: "I", want: sigh ? (mi ? [4, 0, 1] : [2, 4]) : mi ? [4, 0, 2] : [2, 4, 0] };
     const root = this.key.midi(0) - (this.key.midi(0) - 24 > 41 ? 36 : 24);
     this.chord = chord;
     this.hand = voice(this.key, chord, this.hand, { bass: root, tune: this.key.midi(to), low: 48, high: Math.min(67, this.key.midi(to) - 3), count: Math.min(3, chord.want.length) });
     const lift = mask(this.key, chord);
-    this.roll(p, t, at, [root, ...this.hand], this.key.midi(sigh ? to + 1 : to), 0.5 + carry, 0.044, lift, 1.1);
-    if (sigh) this.note(p, p.lead + 0.3, at, this.key.midi(to), 0.46 + carry, "lead");
+    const hand = way < 0.3 ? [root, this.hand[this.hand.length - 1]!, ...this.hand.slice(0, -1)] : way < 0.45 ? [root, ...this.hand.slice(0, 2)] : [root, ...this.hand];
+    const slow = 0.04 + 0.022 * p.r();
+    this.roll(p, t, at, hand, this.key.midi(sigh ? to + 1 : to), 0.5 + carry, slow, lift, 1.1);
+    if (sigh) this.note(p, p.lead + 0.26 + 0.1 * p.r(), at, this.key.midi(to), 0.46 + carry, "lead");
+    // Sometimes the tune looks back once before it lets go: its first two notes, high and small.
+    if (way > 0.55) {
+      const up = this.key.midi(to) > 74 ? 0 : 7;
+      const head = this.idea[1]! > 0 ? [to + up, to + up + (mi ? 2 : 4)] : [to + up + (mi ? 2 : 4), to + up];
+      const from = p.lead + (sigh ? 0.62 : 0.34);
+      head.slice(way > 0.8 ? 1 : 0).forEach((q, i) => this.note(p, from + i * (0.17 + 0.05 * p.r()), at, this.key.midi(q), 0.24 + carry, "color"));
+    }
     this.bass = root + 12 <= 49 ? root + 12 : root;
     this.later.push(this.damp(p, t + 3.4, 2.2, at));
   }

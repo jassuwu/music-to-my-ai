@@ -3,8 +3,8 @@ import { noteLight, type Rgb } from "../src/look/colour";
 import type { Surface } from "./surface";
 
 /**
- * Lays a reply out as big glass words, sized so all of it fits, and lets it
- * appear as it lands. Each piece takes the colour of the note it caused and
+ * Lays a reply out as big glass words and lets it appear as it lands. As big as
+ * fits; one too long for that goes up as it grows, the way it does in a chat. Each piece takes the colour of the note it caused and
  * keeps it, so a finished reply is its own harmony, written down.
  */
 interface Run {
@@ -43,8 +43,15 @@ export class Writing {
   /** 1: the words. 0: all the player ever gets, which is how long they were. */
   private words = 1;
 
-  /** Where the top left of it ended up. */
+  /** Where the top left of it ended up, and how far it has gone up since. */
   onLaid: (top: number, left: number) => void = () => {};
+  onUp: (by: number) => void = () => {};
+  /** The height there is to write on. */
+  tall: () => number = () => this.glass.tall;
+  private up = 0;
+  private drawn = 0;
+  /** Doesn't fit on one page. */
+  private over = false;
 
   constructor(
     private readonly glass: Surface,
@@ -57,6 +64,8 @@ export class Writing {
     if (arrivals.length < this.arrivals.length || arrivals[0] !== this.arrivals[0]) {
       this.shown = 0;
       this.colours = [];
+      this.up = 0;
+      this.onUp(0);
     }
     this.arrivals = [...arrivals];
     this.largest = largest;
@@ -64,10 +73,12 @@ export class Writing {
   }
 
   fit(): void {
-    const { wide, tall } = this.glass;
+    const { wide } = this.glass;
+    const tall = this.tall();
     const [top, side, bottom] = this.margin;
     const most = Math.min(this.largest, (wide - side * 2) * 0.105);
-    let lo = 11;
+    // Any smaller and it isn't glass any more.
+    let lo = Math.min(34, Math.max(23, wide * 0.026));
     let hi = Math.max(lo, most);
     // Biggest that fits. Eight halvings is a tenth of a pixel.
     for (let i = 0; i < 8; i++) {
@@ -76,6 +87,7 @@ export class Writing {
       else hi = mid;
     }
     const high = this.lay(lo);
+    this.over = high > tall - top - bottom + 1;
     const down = top + Math.max(0, (tall - top - bottom - high) * 0.42);
     this.runs = this.runs.map((r) => ({ ...r, y: r.y + down }));
     this.onLaid(down, side);
@@ -108,7 +120,7 @@ export class Writing {
       if (first.place === "code") {
         pen.font = style.font(px);
         const widest = Math.max(...text.split("\n").map((l) => pen.measureText(l).width), 1);
-        px *= Math.min(1, (right - left) / widest);
+        px = Math.max(Math.min(px, 14), px * Math.min(1, (right - left) / widest));
       }
       pen.font = style.font(px);
       const line = px * style.lead;
@@ -118,11 +130,14 @@ export class Writing {
       if (first.place === "list") add(i, first.ordinal > 0 && first.level === 1 ? `${first.ordinal}` : "•", left - size * 0.82, size * 0.4);
       let x = left;
       let at = 0;
-      for (const bit of text.split(first.place === "code" ? /(\n| +)/ : /(\s+)/)) {
+      for (const bit of text.split(/(\n| +)/)) {
         if (bit === "") continue;
-        if (first.place === "code" && bit === "\n") {
-          x = left;
-          y += line;
+        if (bit === "\n") {
+          // The last one is the end of the block, not a line in it.
+          if (at + 1 < text.trimEnd().length || first.place === "code") {
+            x = left;
+            y += line;
+          }
         } else if (/^\s+$/.test(bit)) x += x === left && first.place !== "code" ? 0 : pen.measureText(bit.replace(/\n/g, " ")).width;
         else {
           const w = pen.measureText(bit).width;
@@ -160,12 +175,29 @@ export class Writing {
     this.draw();
   }
 
+  /** Once a frame: keep the last line in sight. `page` is how far the page itself has been scrolled. */
+  follow(dt: number, page: number, calm: boolean): void {
+    let low = 0;
+    for (const r of this.runs) if (r.piece < this.shown && r.y > low) low = r.y;
+    const want = !this.over ? 0 : Math.max(0, low + this.size * 0.5 - (this.tall() - this.margin[2]));
+    const before = this.up;
+    this.up = calm || Math.abs(want - this.up) < 0.3 ? want : this.up + (want - this.up) * (1 - Math.exp(-dt * 5));
+    if (this.up !== before) this.onUp(this.up);
+    this.page = page;
+    const to = this.up + page;
+    if (Math.abs(to - this.drawn) < 0.05) return;
+    this.glass.slide(to - this.drawn);
+    this.drawn = to;
+    this.draw();
+  }
+  private page = 0;
+
   get done(): boolean {
     return this.shown >= this.arrivals.length;
   }
 
   /** A note sounds: let its light go under the words that asked for it. */
-  sound(n: Note): void {
+  sound(n: Note, spot: readonly [number, number] | null = null): void {
     let piece = Math.max(0, this.shown - 1);
     while (piece > 0 && this.arrivals[piece]!.at > n.cause + 0.02) piece--;
     // One piece can be a whole chord. Each note after the first goes a word further back.
@@ -179,11 +211,12 @@ export class Writing {
     const low = n.role === "bass";
     const soft = n.role === "inner";
     const power = (low ? 0.75 : soft ? 1.1 : 2.6) * (0.25 + n.vel) * (0.35 + 0.65 * n.near) * (run.dim ? 0.6 : 1);
+    if (spot) return this.glass.light(spot[0], spot[1] - (n.midi - 60) * 0.7, [c[0] * power, c[1] * power, c[2] * power], low ? 90 : 34, [60, 0]);
     const reach = Math.max(9, this.size * (low ? 1.7 : soft ? 0.55 : 0.72));
     // Higher than the middle floats up, lower sinks.
     const rise = Math.max(-1, Math.min(1, (n.midi - 62) / 18));
     const lean = ((n.midi * 37) % 7) / 3 - 1;
-    this.glass.light(run.x + run.w / 2, run.y - run.size * 0.28 + (low ? run.size * 0.5 : 0), [c[0] * power, c[1] * power, c[2] * power], reach, [
+    this.glass.light(run.x + run.w / 2, run.y - this.drawn - run.size * 0.28 + (low ? run.size * 0.5 : 0), [c[0] * power, c[1] * power, c[2] * power], reach, [
       lean * this.size * 1.5,
       -rise * this.size * 3.2 * (0.4 + n.vel),
     ]);
@@ -200,7 +233,8 @@ export class Writing {
   }
 
   /** Light one word again, by hand. Returns which piece it was. */
-  at(x: number, y: number): number | null {
+  at(x: number, onScreen: number): number | null {
+    const y = onScreen + this.drawn;
     const r = this.runs.find((q) => q.piece < this.shown && x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - q.size && y <= q.y + q.size * 0.35);
     return r ? r.piece : null;
   }
@@ -215,13 +249,13 @@ export class Writing {
     const { pen, dpr, paper } = this.glass;
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, paper.width, paper.height);
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pen.setTransform(dpr, 0, 0, dpr, 0, -this.drawn * dpr);
     pen.textBaseline = "alphabetic";
     pen.lineJoin = "round";
     for (const r of this.runs) {
-      if (r.piece >= this.shown) continue;
+      if (r.piece >= this.shown || r.y < this.drawn - r.size || r.y > this.drawn + this.glass.tall + r.size) continue;
       const c = this.colours[r.piece];
-      const on = r.dim ? 0.5 : 1;
+      const on = r.dim ? 0.76 : 1;
       const most = c ? Math.max(...c) : 1;
       // Stained, not painted: the colour at full strength, with a little of the room in it.
       const tint = PLAIN.map((p, i) => Math.round(255 * Math.min(1, (c ? (c[i]! / most) * 0.86 + p * 0.16 : p * 0.8) * on)));
@@ -242,6 +276,18 @@ export class Writing {
       }
     }
     pen.globalAlpha = 1;
+    if (this.up > 0) {
+      // What has gone up goes under the title and is gone.
+      pen.setTransform(dpr, 0, 0, dpr, 0, -this.page * dpr);
+      const top = this.margin[0];
+      const g = pen.createLinearGradient(0, top * 0.55, 0, top * 1.15);
+      g.addColorStop(0, "#000");
+      g.addColorStop(1, "#0000");
+      pen.globalCompositeOperation = "destination-out";
+      pen.fillStyle = g;
+      pen.fillRect(0, -this.glass.tall, this.glass.wide, this.glass.tall + top * 1.15);
+      pen.globalCompositeOperation = "source-over";
+    }
     this.glass.written();
   }
 }

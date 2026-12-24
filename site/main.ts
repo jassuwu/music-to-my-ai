@@ -1,6 +1,7 @@
 import type { Recording } from "../lab/replay";
 import { CHOICES } from "../src/directions";
 import { noteLight, shown } from "../src/look/colour";
+import { asked } from "./asked";
 import { Show } from "./show";
 import { stir } from "./stir";
 import { surface } from "./surface";
@@ -21,14 +22,15 @@ async function main(): Promise<void> {
   const margin = (): [number, number, number] => (narrow() ? [132, 20, 210] : [138, Math.max(40, innerWidth * 0.1), 190]);
   const show = new Show(glass, margin(), CHOICES[0]!.id);
   addEventListener("resize", () => (show.writing.margin = margin()));
-  stir($("stage"), show);
-
-  const asked = $("asked");
-  show.onAsked = (what) => {
-    asked.textContent = what;
-    asked.hidden = what === "";
+  stir(show);
+  show.writing.tall = () => $("stage").clientHeight;
+  show.page = () => {
+    glass.down = scrollY;
+    glass.lit = 1 - 0.62 * Math.min(1, scrollY / (innerHeight * 0.8));
+    return scrollY;
   };
-  show.writing.onLaid = (top, left) => (asked.style.transform = `translate(${left - 4}px, ${top - 14}px) translateY(-100%)`);
+
+  asked($("asked"), show);
   show.onNote = (n) => {
     if (n.role === "bass") return;
     document.documentElement.style.setProperty("--lit", `rgb(${noteLight(n.midi).map((c) => shown(c * 1.3)).join(" ")})`);
@@ -83,7 +85,14 @@ async function main(): Promise<void> {
     const id = (e.target as Element).closest<HTMLElement>("[data-say]")?.dataset.say;
     if (!id) return;
     void wake();
-    if (scrollY > innerHeight * 0.4) scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    // Down here the words are out of sight, so the light goes under what was pressed.
+    const row = (e.target as Element).closest<HTMLElement>(".hear button");
+    show.spot = row
+      ? (k) => {
+          const r = row.getBoundingClientRect();
+          return [r.left + r.width * (0.02 + 0.96 * k), r.top + r.height / 2];
+        }
+      : null;
     if (current === id && show.mood === "playing") show.stop();
     else void say(id);
   });
@@ -91,6 +100,7 @@ async function main(): Promise<void> {
   let before = "";
   words.addEventListener("keydown", () => void wake());
   words.addEventListener("input", () => {
+    show.spot = null;
     const now = words.value;
     let same = 0;
     while (same < before.length && same < now.length && before[same] === now[same]) same++;

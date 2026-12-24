@@ -27,6 +27,8 @@ jobs:
       - name: types
         run: bun run typecheck
 
+      - run: bun test
+
       - run: bun run package
 
       # gh is already on the runner, so the one workflow that can publish

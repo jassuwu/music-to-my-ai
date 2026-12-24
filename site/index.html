@@ -16,8 +16,8 @@
   </head>
   <body>
     <!-- hi. the letters are a height map and the light is a small fluid. site/glass.ts -->
+    <canvas id="glass" aria-hidden="true"></canvas>
     <section class="stage" id="stage">
-      <canvas id="glass" aria-hidden="true"></canvas>
       <div class="hide" id="read" aria-live="off"></div>
       <header class="top">
         <h1>music to my ai</h1>
@@ -29,7 +29,7 @@
         <div class="chips" id="chips" hidden role="group" aria-label="things for it to say"></div>
         <form class="say" id="say">
           <label class="hide" for="words">type something and hear it</label>
-          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="or be the ai. type something, then press enter" />
+          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="or be the ai. type something" />
         </form>
       </div>
     </section>

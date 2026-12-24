@@ -81,7 +81,9 @@ describe("time", () => {
     for (const { n } of takes.filter((t) => t.site !== "instant")) {
       const by = new Map<number, number[]>();
       for (const x of n) by.set(x.cause, [...(by.get(x.cause) ?? []), x.at]);
-      for (const at of by.values()) expect(Math.max(...at) - Math.min(...at)).toBeLessThan(0.66);
+      // Coming home at the end can take its time. Nothing is waiting behind it.
+      const last = Math.max(...by.keys());
+      for (const [cause, at] of by) expect(Math.max(...at) - Math.min(...at)).toBeLessThan(cause === last ? 1.2 : 0.66);
     }
   });
   test("never more than about six gestures in a second", () => {

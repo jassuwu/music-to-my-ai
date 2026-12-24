@@ -1,5 +1,5 @@
 /**
- * bun src/directions/raga/lab/picture.ts <reply | file.f32> [--hour 10] [--seed 1] [--site pace] [--from 0] [--for 12] [--top 4000]
+ * bun lab/raga/picture.ts <reply | file.f32> [--hour 10] [--seed 1] [--site pace] [--from 0] [--for 12] [--top 4000]
  *
  * A spectrogram as a png, small enough to look at often. Under it, the wave;
  * ticks where notes were struck (white) or pulled (green).

@@ -1,15 +1,15 @@
 /**
- * bun src/directions/raga/lab/measure.ts [reply ...] [--hour 10] [--seed 1] [--site pace] [--near 1] [--wav]
+ * bun lab/raga/measure.ts [reply ...] [--hour 10] [--seed 1] [--site pace] [--near 1] [--wav]
  *
  * Loudness to ITU-R BS.1770-4, gated; true peak at four times the rate; where
  * the energy sits; processor time, not wall time, because the Mac is shared.
  */
 import { parseArgs } from "node:util";
-import { AT_HAND, type Note } from "../../../core/types";
-import { compose, render } from "../../../stage/perform";
-import { events, recording } from "../../../../lab/streams";
-import { wav } from "../../../../lab/wav";
-import { raga } from "..";
+import { AT_HAND, type Note } from "../../src/core/types";
+import { compose, render } from "../../src/stage/perform";
+import { events, recording } from "../streams";
+import { wav } from "../wav";
+import { raga } from "../../src/directions/raga";
 
 export interface Sums {
   readonly lufs: number;

@@ -1,7 +1,7 @@
 /**
  * Cuts the felt pack from the original recordings.
  *
- *   bun src/directions/felt/pack.ts [assets/packs/felt/recipe.json]
+ *   bun lab/felt/pack.ts [assets/packs/felt/recipe.json]
  *
  * Fetches the originals into .cache the first time (about 200 MB).
  *
@@ -26,9 +26,9 @@
  */
 import { mkdir, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { rms } from "../../../lab/packs";
-import { wav } from "../../../lab/wav";
-import { pitch } from "./pitch";
+import { rms } from "../packs";
+import { wav } from "../wav";
+import { pitch } from "../../src/directions/felt/pitch";
 
 interface Take {
   src: string;

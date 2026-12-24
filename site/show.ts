@@ -33,6 +33,13 @@ export class Show {
   private typed: Arrival[] = [];
   private block = 0;
 
+  /** Somewhere else for the light to go, if the words are out of sight. `k` is how far through it is, 0-1. */
+  spot: ((k: number) => readonly [number, number]) | null = null;
+  /** How far down the page is. */
+  page: () => number = () => 0;
+  private starts = 0;
+  private lastFrame = 0;
+
   mood: Mood = "idle";
   onMood: (m: Mood) => void = () => {};
   /** What the reply is a reply to. Empty when you're the one talking. */
@@ -99,6 +106,7 @@ export class Show {
     this.writing.set(arrivals);
     this.onAsked(rec.title);
     this.booked = events;
+    this.starts = from;
     this.ends = events[events.length - 1]!.at;
     if (s) for (const e of events) s.hear(e, sc);
     else this.take(early.map((g) => ({ ...g, at: g.at + from, cause: g.cause + from })));
@@ -169,12 +177,15 @@ export class Show {
     const now = this.now();
     if (this.glass.resize()) this.writing.fit();
     this.writing.reveal(now);
+    const t = performance.now() / 1000;
+    this.writing.follow(Math.min(0.1, t - this.lastFrame), this.page(), this.glass.still);
+    this.lastFrame = t;
     if (this.due.length > 0) {
       this.due.sort((a, b) => a.at - b.at);
       while (this.due.length > 0 && this.due[0]!.at <= now) {
         const n = this.due.shift()!;
         // The tab was away. Nobody needs a hundred lights at once.
-        if (now - n.at < 0.4) this.writing.sound(n);
+        if (now - n.at < 0.4) this.writing.sound(n, this.spot?.(Math.min(1, (n.at - this.starts) / Math.max(1, this.ends - this.starts))));
         this.writing.colour(n);
         this.lastLight = now;
         this.onNote(n);
@@ -183,6 +194,6 @@ export class Show {
     while (this.booked.length > 0 && this.booked[0]!.at <= now) this.onBooked(this.booked.shift()!);
     if (this.mood === "playing" && now > this.ends + 0.1 && now - this.lastLight > 2.2 && this.due.length === 0) this.set("over");
     // After the end the light hangs on a little longer, as the notes do.
-    this.glass.frame(performance.now() / 1000, now > this.ends ? 0.5 : 0.36);
+    this.glass.frame(t, now > this.ends ? 0.5 : 0.36);
   }
 }

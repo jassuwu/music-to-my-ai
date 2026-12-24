@@ -1,35 +1,55 @@
 # music to my ai
 
-your ai talks, this plays it. one note per chunk of the reply, nothing to configure.
+your ai talks, this plays it.
 
-a chrome extension that turns a streaming llm answer into music while it arrives. every piece of text that lands strikes exactly one note. no loops, no backing track, nothing playing alongside the stream. the stream is the instrument.
+a chrome extension. when a reply streams in, every bit of text that lands plays a note, and the notes are a piece of music that knows what it's playing: you can hear it think, hear it write code, hear a list go by, and hear when it's done without looking. nothing plays unless something is being written. no loop, no drone, no backing track.
 
-[hear it before you install it](https://music-to-my-ai.jass.gg). the demo on that page runs this repo's engine, not a recording.
+[hear it before you install it](https://music-to-my-ai.jass.gg). that page runs this repo's band, not a recording.
+
+## what you'll hear
+
+| | |
+|---|---|
+| thinking | low and slow, like someone humming next door |
+| talking | a tune. commas breathe, full stops don't quite close |
+| code | dry and even, a line at a time |
+| a list | one small figure, a step along each time |
+| stuck | the last chord just hangs there |
+| done | it comes home |
+| your turn | it stops on the doorstep |
+
+most of the day you aren't looking at the tab, so then it plays from the next room: softer, darker, fewer notes. it thins out as a reply gets long and as the day does. it stops for a call or a song in another tab. several replies at once play one piece.
+
+pick a sound in the popup. there are a few and they're nothing like each other.
+
+## what it knows
+
+your words never leave the tab they're in. the part that plays gets told how long each bit was, how it ended and what kind of thing it was in. two permissions, no servers, no analytics, and `bun run check` fails if anything in `src/` tries to call out.
+
+chrome will still tell you it can read nine chat sites. it has to. that's where the replies are.
 
 ## works on
 
-claude.ai and chatgpt.com have hand-tuned adapters, built by measuring their live dom. chatjimmy, gemini, t3.chat, deepseek, grok, perplexity and mistral share a generic one that makes a stream prove itself before anything sounds: three growths in two seconds, never shrinking. timestamps and loading dots can't fake that. every site gets its own checkbox.
+claude.ai and chatgpt.com were measured on the live pages. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it works out as it goes: text that keeps growing and never shrinks is a reply.
 
-## controls
-
-six voices, one volume slider, per-site checkboxes, mute with a shortcut (`⌘⇧M`). picking a voice plays it. that's the whole popup.
-
-## build it yourself
+## build it
 
 ```
 bun install
 bun run build     # dist/, load unpacked at chrome://extensions
-bun run check     # manifest, sites, samples and versions agree
-bun run package   # a zip anyone can unzip and load unpacked
-bun run site      # dist-site/, the demo page
+bun test          # includes three simulated working days
+bun run check     # permissions, privacy, licences, versions
+bun run package   # the zip
+bun run site      # dist-site/. add --serve to look at it, /choose to compare sounds
+bun run bench     # fake chat pages that stream like the real ones
 ```
 
-releasing is a tag. bump the version in `manifest.json` and `package.json`, push `v1.2.3`, and the workflow builds the zip and cuts the release with it. a tag that disagrees with the manifest fails instead of shipping. ci runs the same checks on every push, and hangs the built zip off each one so a branch can be installed without cloning it.
+releasing is a tag. bump the version in `manifest.json` and `package.json`, push `v2.3.4`, and the workflow builds the zip and cuts the release.
 
-no bundler framework, no plugins. `bun build` does everything an extension needs. `tracker/` is the decision log, `CONTEXT.md` the glossary, and the git history is a diary that includes the day this thing had four names.
+## where things are
 
-`video/` is the launch film, and the one place with a second toolchain, because a video needs react and a browser. it earns that. `bun run score` renders the soundtrack by running `src/core/{mapping,sampler}` over a script of chunk arrivals, and remotion renders the picture from the same script. the music in the film is the extension's output, and the note and the word cannot drift apart.
+`src/read` turns text into strokes. `src/directions` are the sounds, each a composer and an instrument. `src/stage` is the band, the room and the thing that decides when to be quiet. `src/extension` is the bit chrome sees. `lab/` is how you work on music you can't hear: it renders replies to audio, measures them, and [puts a whole working day through in a second](docs/day.md). [docs/sound.md](docs/sound.md) is how to make a new sound. `video/` is version one's film and still runs version one's engine.
 
 ## credits
 
-samples from [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (fluidr3_gm render, mit). look and voice lifted from [jass.gg](https://jass.gg), because it's his tool.
+every sound and its licence is in [docs/packs.md](docs/packs.md). short version: university of iowa, freesound and vcsl recordings, all free to ship, and the rest is worked out from scratch as it plays. letters on the site are m plus rounded 1c. it's by [jass](https://jass.gg).

@@ -1,6 +1,6 @@
 """Listening with the eyes: what a render looks like next to real felt.
 
-    .venv/bin/python src/directions/felt/lab/look.py .out/x.wav [more.wav] [--png]
+    .venv/bin/python lab/felt/look.py .out/x.wav [more.wav] [--png]
 
 Prints energy per octave, attack shape, silence and stereo, with the same
 numbers from real felt pianos beside them. --png draws a spectrogram.
