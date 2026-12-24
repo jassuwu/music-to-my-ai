@@ -107,7 +107,7 @@ N is a number, or a name for a made-up one.
 - N's helper · N and its helper · N and 3 helpers · N's helpers are still at it · and 3 more are working
 - nobody yet. i'm listening. · start claude code or codex in a terminal. or put your hand in the water. · they'll be along. until then there's the water.
 - press one to sit next to it. the others move back. · N is in music-to-my-ai. press it to sit next to it. · you're sitting next to N, in music-to-my-ai. press it again to get up.
-- when someone's waiting: N is in music-to-my-ai. · two is in music-to-my-ai, four is in jass.gg.
+- when someone's waiting: N is in music-to-my-ai. · two is in kitchen, four is in shed.
 - i can't hear them any more · the window i run in has closed, or i broke. this starts me again: bun run listen
 - turn the sound on · it's silent until you click. browsers insist. · one moment · this browser won't let me · everything else still works.
 - play them here instead · another tab of mine has the sound. · the sound broke. reload me.
