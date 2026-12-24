@@ -62,7 +62,8 @@ export class PluckedString {
   /** Peak at the bridge, let down slowly: one block can be shorter than a swing. */
   level = 0;
 
-  constructor(private readonly rate: number, lowest = 36) {
+  /** `coupling`: how hard a shaking bridge moves this one. */
+  constructor(private readonly rate: number, private readonly coupling = 0, lowest = 36) {
     let n = 1;
     while (n < rate / lowest + 16) n <<= 1;
     this.line = new Float32Array(n);
@@ -113,12 +114,12 @@ export class PluckedString {
   }
 
   /** Adds the force on the bridge into `out`. `drive` shakes the bridge back at it. */
-  render(out: Float32Array, n: number, drive: Float32Array | null, coupling: number): void {
+  render(out: Float32Array, n: number, drive: Float32Array | null = null): void {
     if (this.phase >= 1 && Math.abs(this.lapTo - this.lap) < 1e-7 && Math.abs(this.e2) < 1e-9 && this.gTo === this.g) {
-      this.steady(out, n, drive, coupling);
+      this.steady(out, n, drive);
       return;
     }
-    const { line, mask, h1, h2, round, spot, size, step, hold, leak } = this;
+    const { coupling, line, mask, h1, h2, round, spot, size, step, hold, leak } = this;
     let { at, lap, u1, u2, u3, u4, lastF, g, a, f1, f2, drift, phase, e1, e2 } = this;
     const slide = (this.lapTo - lap) / n;
     const dg = (this.gTo - g) / n;
@@ -202,8 +203,8 @@ export class PluckedString {
   }
 
   /** The same string when nobody is touching it, which is nearly always. */
-  private steady(out: Float32Array, n: number, drive: Float32Array | null, coupling: number): void {
-    const { line, mask, h1, h2, leak, g, a, lap } = this;
+  private steady(out: Float32Array, n: number, drive: Float32Array | null): void {
+    const { coupling, line, mask, h1, h2, leak, g, a, lap } = this;
     let { at, u1, u2, u3, u4, lastF, f1, f2, drift } = this;
     const whole = Math.floor(lap) - 1;
     const x = lap - whole;

@@ -72,10 +72,16 @@ class Hand {
   over = 0;
   rate = 0;
   size = 0;
+  /** Nothing left to do: every bend is over and nothing swings. */
+  still = true;
+  /** MIDI, as of the last `move`. Kept in an array because a number handed back from a call is an allocation. */
+  readonly now = new Float64Array(1);
 
-  /** MIDI, `t` seconds after the stroke. */
-  pitch(t: number): number {
+  /** `frames` after the stroke. */
+  move(frames: number, rate: number): void {
+    const t = frames / rate;
     let p = this.base;
+    let moving = this.from !== 0 && t < this.grace + this.glide;
     if (this.from !== 0) p += this.from * (1 - ease((t - this.grace) / Math.max(0.01, this.glide)));
     let was = 0;
     let moved = 0;
@@ -84,8 +90,11 @@ class Hand {
       p += (this.to[k]! - was) * x;
       was = this.to[k]!;
       if (k === 0) moved = x;
+      if (x < 1) moving = true;
     }
-    if (this.rate > 0) {
+    // The first pull ends the swing.
+    if (this.rate > 0 && moved < 1) {
+      moving = true;
       const t0 = (this.from !== 0 ? this.grace + this.glide : 0) + 0.14;
       if (t > t0) {
         const grow = Math.min(1, (t - t0) / 0.35) * (1 - moved);
@@ -95,7 +104,8 @@ class Hand {
         p += (grow * (x * (this.under + this.over) - this.under)) / 100;
       }
     }
-    return p;
+    this.now[0] = p;
+    this.still = !moving && this.fired >= this.pulls;
   }
 }
 
@@ -110,6 +120,9 @@ class Player {
   nearTo = 1;
   pan = 0;
   panTo = 0;
+  /** What near and pan come to: gain, left, right, darkness, room. Worked out only when they move. */
+  readonly mix = new Float64Array(5);
+  settled = false;
   z1 = 0;
   z2 = 0;
   /** The plectrum's own noise. */
@@ -160,6 +173,7 @@ export class RagaInstrument implements Instrument {
   private readonly bodyR: Body;
   private readonly room: Room;
   private readonly slow: number;
+  private readonly loud: number;
   private readonly aTick: number;
   private readonly tickFall: number;
   private readonly r: Rng;
@@ -167,7 +181,7 @@ export class RagaInstrument implements Instrument {
   constructor(private readonly rate: number, seed: number, readonly v: Voicing = VOICING) {
     for (let i = 0; i < PLAYERS; i++) this.players.push(new Player(rate, v.glow));
     for (let i = 0; i < SYMPATHETIC; i++) {
-      const s = new PluckedString(rate);
+      const s = new PluckedString(rate, v.shake);
       s.shape(v.glow * 0.6);
       this.taraf.push(s);
       // Laid out across the neck, low on one side and high on the other, never far.
@@ -179,6 +193,7 @@ export class RagaInstrument implements Instrument {
     this.bodyR = new Body(rate, 1, v.plain, v.top);
     this.room = new Room(rate, { tail: 1.25, high: 0.28, low: 0.95, size: 0.9, gap: 0.011, cut: 170 });
     this.slow = pole(1.2, rate / STEP);
+    this.loud = db(v.loud);
     this.aTick = pole(900, rate);
     this.tickFall = Math.pow(10, -3 / (0.022 * rate));
     this.r = rng(seed ^ 0x51ed27);
@@ -229,6 +244,7 @@ export class RagaInstrument implements Instrument {
       if (p.stream === "") break;
     }
     quiet.stream = stream;
+    quiet.settled = false;
     quiet.nearTo = -1;
     return quiet;
   }
@@ -277,6 +293,7 @@ export class RagaInstrument implements Instrument {
     }
     p.nearTo = n.near;
     if (n.role === "lead") p.panTo = n.pan;
+    if (p.nearTo !== p.near || p.panTo !== p.pan) p.settled = false;
 
     const string = h.string ?? BAJ;
     const vel = clamp(n.vel, 0, 1);
@@ -316,8 +333,8 @@ export class RagaInstrument implements Instrument {
       }
       if (h.pull && !asleep) {
         // The finger moves and the string goes with it, with a little of the finger in it.
-        const t = (this.frame - hand.start) / this.rate;
-        const here = hand.pitch(t);
+        hand.move(this.frame - hand.start, this.rate);
+        const here = hand.now[0]!;
         hand.base = n.midi;
         hand.from = here - n.midi;
         hand.grace = 0;
@@ -325,6 +342,7 @@ export class RagaInstrument implements Instrument {
         hand.start = this.frame;
         hand.pulls = hand.fired = 0;
         hand.rate = 0;
+        hand.still = false;
         s.pluck(size * 0.42, spot * 1.6, soft * 0.6, 1, f);
         return;
       }
@@ -346,7 +364,9 @@ export class RagaInstrument implements Instrument {
       hand.under = h.under ?? 0;
       hand.over = h.over ?? 0;
       hand.rate = h.rate ?? 0;
-      s.tune(hz(hand.pitch(0)), asleep);
+      hand.move(0, this.rate);
+      hand.still = false;
+      s.tune(hz(hand.now[0]!), asleep);
     } else s.tune(f, asleep);
 
     if (mute > 0) {
@@ -379,6 +399,25 @@ export class RagaInstrument implements Instrument {
     }
   }
 
+  /** Moves a player's chair a little towards where it should be. */
+  private place(p: Player): void {
+    const { v, rate, slow } = this;
+    p.near += (p.nearTo - p.near) * slow;
+    p.pan += (p.panTo - p.pan) * slow;
+    if (Math.abs(p.nearTo - p.near) + Math.abs(p.panTo - p.pan) < 1e-3) {
+      p.near = p.nearTo;
+      p.pan = p.panTo;
+      p.settled = true;
+    }
+    const near = clamp(p.near, 0, 1);
+    const th = (clamp(p.pan, -1, 1) * 0.62 + 1) * (Math.PI / 4);
+    p.mix[0] = db(-v.far * (1 - near));
+    p.mix[1] = Math.cos(th) * Math.SQRT2;
+    p.mix[2] = Math.sin(th) * Math.SQRT2;
+    p.mix[3] = pole(950 * Math.pow(17, near), rate);
+    p.mix[4] = v.wetFar + (v.wetNear - v.wetFar) * near;
+  }
+
   private block(): void {
     const { rate, v, drive, one, bl, br, wl, wr, tl, tr, outL, outR } = this;
     const end = this.frame + STEP;
@@ -396,13 +435,21 @@ export class RagaInstrument implements Instrument {
       this.hush -= STEP;
       if (this.hush <= 0) this.retune();
     }
+    if (this.silent) {
+      // Most of a working day.
+      outL.fill(0);
+      outR.fill(0);
+      this.frame = end;
+      return;
+    }
     drive.fill(0);
     bl.fill(0);
     br.fill(0);
     wl.fill(0);
     wr.fill(0);
 
-    for (const p of this.players) {
+    for (let k = 0; k < PLAYERS; k++) {
+      const p = this.players[k]!;
       if (p.stream === "") continue;
       const { bus } = p;
       let alive = p.tick > 1e-6;
@@ -420,13 +467,14 @@ export class RagaInstrument implements Instrument {
             s.pluck(h.size * (quick ? 0.4 : 0.12), 0.24, quick ? 1800 : 900, 1, f);
             h.fired++;
           }
-          if (h.from !== 0 || h.pulls > 0 || h.rate > 0) {
-            const f = hz(h.pitch(t));
+          if (!h.still) {
+            h.move(this.frame - h.start, rate);
+            const f = hz(h.now[0]!);
             p.freq[i] = f;
             s.tune(f);
           }
         }
-        s.render(bus, STEP, null, 0);
+        s.render(bus, STEP);
         if (s.level < 2e-7 && !s.busy) {
           s.still();
           p.awake[i] = 0;
@@ -445,15 +493,13 @@ export class RagaInstrument implements Instrument {
           bus[s] = bus[s]! + (p.tickLp - p.tickBp) * 3;
         }
       }
-      p.near += (p.nearTo - p.near) * this.slow;
-      p.pan += (p.panTo - p.pan) * this.slow;
-      const near = clamp(p.near, 0, 1);
-      const gain = db(-v.far * (1 - near));
-      const a = pole(950 * Math.pow(17, near), rate);
-      const wet = v.wetFar + (v.wetNear - v.wetFar) * near;
-      const th = (clamp(p.pan, -1, 1) * 0.62 + 1) * (Math.PI / 4);
-      const gl = Math.cos(th) * Math.SQRT2;
-      const gr = Math.sin(th) * Math.SQRT2;
+      if (!p.settled) this.place(p);
+      const { mix } = p;
+      const gain = mix[0]!;
+      const gl = mix[1]!;
+      const gr = mix[2]!;
+      const a = mix[3]!;
+      const wet = mix[4]!;
       let { z1, z2 } = p;
       for (let s = 0; s < STEP; s++) {
         z1 += (bus[s]! * gain - z1) * a;
@@ -478,7 +524,7 @@ export class RagaInstrument implements Instrument {
         if (shaking > 1e-6) this.tarafAwake[i] = 1;
         if (!this.tarafAwake[i]) continue;
         one.fill(0);
-        t.render(one, STEP, drive, v.shake);
+        t.render(one, STEP, drive);
         if (t.level < 2e-7 && shaking <= 1e-6) {
           t.still();
           this.tarafAwake[i] = 0;
@@ -506,7 +552,7 @@ export class RagaInstrument implements Instrument {
     outL.set(bl);
     outR.set(br);
     this.room.render(wl, wr, outL, outR, STEP);
-    const g = db(v.loud);
+    const g = this.loud;
     for (let s = 0; s < STEP; s++) {
       outL[s] = outL[s]! * g;
       outR[s] = outR[s]! * g;

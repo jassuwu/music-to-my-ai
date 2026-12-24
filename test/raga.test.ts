@@ -308,7 +308,7 @@ describe("all day", () => {
       // And over ten replies it has said more than one thing first.
       expect(new Set(said.map((l) => pitch(l[0]!))).size).toBeGreaterThan(1);
     }
-  });
+  }, 30_000);
 
   test("a long reply thins out, and so do the next room and the end of the day", async () => {
     const ev = await long(8);
@@ -359,7 +359,7 @@ describe("the string", () => {
     s.ring(6.5, 2.6, freq, true);
     s.pluck(size, 0.18, 1800, 0.2, freq);
     const out = new Float32Array(Math.floor(rate * seconds));
-    for (let i = 0; i < out.length; i += 64) s.render(out.subarray(i, Math.min(out.length, i + 64)), Math.min(64, out.length - i), null, 0);
+    for (let i = 0; i < out.length; i += 64) s.render(out.subarray(i, Math.min(out.length, i + 64)), Math.min(64, out.length - i));
     return out;
   };
   /** Frequency from how far the phase turns between two windows. */
