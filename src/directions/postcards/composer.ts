@@ -3,7 +3,7 @@ import { join } from "../../music/gather";
 import { pick, rng, wobble, type Rng } from "../../music/rng";
 import { again, change, seed, type Cell } from "./cell";
 import {
-  FIELDS, ground, hold, Key, LANES, mask, mod12, mod7, OPENINGS, ROWS, rubs, settle, STREET, WALKS, type Field, type Name,
+  FIELDS, ground, hold, Key, LANES, mask, mod12, mod7, OPENINGS, ROWS, rubs, settle, STREETS, WALKS, type Field, type Name,
 } from "./fields";
 import { KALIMBA, MARIMBA, VIBES } from "./trio";
 
@@ -25,8 +25,9 @@ import { KALIMBA, MARIMBA, VIBES } from "./trio";
 const TIGHT = 0.12;
 /** A must waits at most this long for room. */
 const LATE = 0.1;
-/** Onsets in any one second. */
+/** Onsets in any one second. One more for what can't wait, and never two. */
 const BUSY = 6;
+const LAST = BUSY + 1;
 /** A full stop holds this long in case a new paragraph comes with it. Longer than a tick. */
 const PAUSE = 0.014;
 /** Handed over this early, to land exactly on time. */
@@ -88,7 +89,7 @@ class Player {
   last = -9;
   busy = -9;
   breath = 0;
-  readonly onsets = new Float64Array(BUSY).fill(-9);
+  readonly onsets = new Float64Array(LAST).fill(-9);
   beat = 0;
   brushed = false;
   place: Stroke["place"] | "" = "";
@@ -128,6 +129,7 @@ class Player {
   spark = -9;
   // Everything else.
   item = 0;
+  street = STREETS[0]!;
   figure = 0;
   top = 9;
   row = 0;
@@ -259,8 +261,8 @@ export class Postcards implements Composer {
     if (must) need = Math.max(TIGHT, p.breath * 0.4);
     else if (matters) need = Math.max(TIGHT * (1 + 1.6 * (1 - p.scene.near) + p.scene.tired), p.breath * (m.asking ? 0.4 : 0.8));
     // Ordinary words leave one place a second free for what can't wait.
-    let open = Math.max(p.last + need, p.busy, p.onsets[(p.beat + (must ? 0 : 1)) % BUSY]! + 1);
-    if (must) open = Math.max(p.last + 0.045, Math.min(open, now + LATE));
+    let open = Math.max(p.last + need, p.busy, p.onsets[(p.beat + (must ? 1 : 2)) % LAST]! + 1);
+    if (must) open = Math.max(p.last + 0.045, Math.min(open, now + LATE), p.onsets[p.beat]! + 1);
     else if (p.scene.voices > 1 && !this.leads(p) && this.crowd(now) > 3) open = Math.max(open, now + 0.1);
 
     if (now >= open || p.last < 0) {
@@ -296,6 +298,8 @@ export class Postcards implements Composer {
     const n = this.hand[p.round[p.turn++ % p.round.length]!];
     if (n === undefined) return false;
     p.brushed = true;
+    p.onsets[p.beat] = s.at;
+    p.beat = (p.beat + 1) % LAST;
     this.note(p, s.at, s.at, n, 0.22 + 0.04 * p.r(), "inner", VIBES);
     return true;
   }
@@ -315,7 +319,7 @@ export class Postcards implements Composer {
     p.last = at;
     p.busy = until;
     p.onsets[p.beat] = at;
-    p.beat = (p.beat + 1) % BUSY;
+    p.beat = (p.beat + 1) % LAST;
     p.breath = 0;
     p.brushed = false;
   }
@@ -376,7 +380,7 @@ export class Postcards implements Composer {
     this.field = FIELDS[name];
     this.bass = bass ?? ground(this.key, this.field, this.bass);
     const top = this.key.midi(tune, this.field);
-    this.hand = hold(this.key, this.field, this.hand, 57, Math.max(67, Math.min(74, top - 2)));
+    this.hand = hold(this.key, this.field, this.hand, 60, Math.max(70, Math.min(76, top - 2)));
     // The marimba's own three: the low note's octave and what sits round it.
     const mid: number[] = [];
     for (let s = this.key.step(49); s <= this.key.step(64); s++) {
@@ -424,6 +428,8 @@ export class Postcards implements Composer {
   private phrase(p: Player, at: number): void {
     if (p.fresh) {
       p.fresh = false;
+      // Back from wherever the code or the list went.
+      p.at = Math.max(this.centre(p) - 3, Math.min(this.centre(p) + 3, p.at));
       p.paragraphs += 1;
       p.sentences = 0;
       // Every paragraph starts from the same three notes. Over a long reply
@@ -506,13 +512,18 @@ export class Postcards implements Composer {
     return settle(this.field, step);
   }
 
-  /** Asking: only ever upward, for as long as it's asking. */
-  private climb(p: Player): number | null {
-    for (let s = Math.max(p.high + 1, p.at - 9); s <= p.high + 4; s++) {
+  /** Asking: only ever upward. What's left above is for the question mark, and the door. */
+  private climb(p: Player, top = 77): number | null {
+    for (let s = p.high + 1; s <= p.high + 4; s++) {
       const n = this.key.midi(s, this.field);
-      if (n <= 86 && n >= 64 && !rubs(this.key, this.field, s) && this.field.rest.includes(mod7(s))) return s;
+      if (n > top) return null;
+      if (n >= 64 && !rubs(this.key, this.field, s) && this.field.rest.includes(mod7(s))) return s;
     }
     return null;
+  }
+  /** One up from here, or the one after if that one grinds. */
+  private above(step: number): number {
+    for (let s = step + 1; ; s++) if (!rubs(this.key, this.field, s)) return s;
   }
 
   // ---------------------------------------------------------------- playing
@@ -555,12 +566,13 @@ export class Postcards implements Composer {
     const asks = m.stop === "question";
     const slow = this.gap(p, m.total);
     const age = at - this.turned;
+    const blurts = asks && !p.asking;
     if (m.asking && !p.asking) {
-      p.high = m.stop === "question" ? p.at : Math.min(p.at, this.centre(p)) - 2;
+      p.high = Math.min(p.at, this.centre(p)) - 2;
       p.rests = 0;
     }
     p.asking = m.asking;
-    if (asks) return this.wonder(p, m, at, cause);
+    if (asks) return this.wonder(p, at, cause, blurts);
     // A sentence of four words isn't a phrase. It takes a few to make one.
     const closes = m.opens || over(m.ended) || (over(m.stop) && p.closes);
     if (lands && (closes || (at - p.began > 1.7 + slow && p.strokes >= 5))) return this.land(p, m, at, cause, slow, closes);
@@ -573,7 +585,9 @@ export class Postcards implements Composer {
     let keep: number | null = null;
     // Between full stops the field only moves if it has sat a good while.
     const thin = 1 + 0.6 * (1 - p.scene.near) + 0.5 * p.scene.tired;
-    if (down && age > (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 1.9 : 3.1) * thin + slow * 2) {
+    const sat = age - (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 1.9 : 3.1) * thin - slow * 2;
+    // And not in the middle of what the tune is saying, if that's nearly over.
+    if (down && sat > (p.next === 0 || m.asking ? 0 : 1.2)) {
       const name = m.asking ? (this.field === FIELDS.V || this.field === FIELDS["V+"] ? "vi" : "V") : this.onward(m.grain);
       keep = this.move(name, at, p.stand);
     }
@@ -678,21 +692,23 @@ export class Postcards implements Composer {
   }
 
   /** The question mark. Up, onto something that leans, and left there. */
-  private wonder(p: Player, m: Moment, at: number, cause: number): void {
-    const keep = this.field === FIELDS["V+"] ? null : this.move("V+", at, p.at + 1);
-    let to = this.climb(p);
-    if (to === null) to = this.fit(p.high + 1, false, 1);
+  private wonder(p: Player, at: number, cause: number, blurts: boolean): void {
+    const keep = this.field === FIELDS["V+"] ? null : this.move("V+", at, p.high + 1);
     this.trace?.(at, "asks");
-    this.tune(p, at, cause, to, 0.53);
     let t = at;
+    if (blurts) {
+      // The whole question in one piece: it still has to go up from somewhere.
+      this.tune(p, at, cause, this.climb(p) ?? this.above(p.high), 0.46);
+      t = at + 0.12;
+    }
+    this.tune(p, t, cause, this.climb(p, 81) ?? this.above(p.high), 0.53);
     if (keep !== null) this.floor(p, at + 0.01, cause, 0.42, keep);
-    t = this.strum(p, at + 0.045, cause, [0, 2, 3], 0.28, 0.045);
+    t = Math.max(t, this.strum(p, at + 0.045, cause, [0, 2, 3], 0.28, 0.045));
     p.since = 0;
     p.asking = false;
     p.next = p.now.length ? 1 : 0;
     this.onset(p, at, t);
     p.breath = 0.35;
-    void m;
   }
 
   /** The lid: a low bar, the vibraphone opening upwards, the first note of the tune on top. */
@@ -790,11 +806,11 @@ export class Postcards implements Composer {
   private street(p: Player, item: number): void {
     p.item = item;
     p.figure = Math.floor(p.r() * 3);
-    // Thirds or fifths over the bass, all the way up.
-    const over = p.r() < 0.5 ? 2 : 4;
-    p.top = over;
-    while (this.key.midi(p.top) < 67) p.top += 7;
-    if (this.key.midi(p.top + 5) > 85) p.top -= p.top > 7 ? 7 : 0;
+    p.street = pick(p.r, STREETS);
+    // Mi's door to do's is six steps, and the top has to fit them all.
+    p.top = 2 + p.street.over;
+    while (this.key.midi(p.top) < 65) p.top += 7;
+    if (this.key.midi(p.top + 5) > 86) p.top -= 7;
   }
 
   /** One small figure an item: low, middle, top. Next item, next door. */
@@ -811,12 +827,14 @@ export class Postcards implements Composer {
     }
     const n = p.item++;
     // Up the street and back down it.
-    const lap = STREET.length * 2 - 2;
-    const door = n % lap < STREET.length ? n % lap : lap - (n % lap);
+    const { doors } = p.street;
+    const lap = doors.length * 2 - 2;
+    const door = n % lap < doors.length ? n % lap : lap - (n % lap);
     const to = p.top + door;
     // The low bar takes the same stairs.
-    const low = this.key.midi(FIELDS[STREET[door]!].bass);
-    const keep = this.move(STREET[door]!, at, to, low >= 60 ? low - 12 : low);
+    const name = doors[door]!;
+    const keep = this.move(name, at, to, this.key.midi(2 + door - (this.key.do > 61 ? 14 : 7), FIELDS[name]));
+    p.sentences = 0;
     const v = 0.5 + 0.025 * Math.min(2, n) - Math.min(0.08, Math.max(0, n - 4) * 0.012);
     this.trace?.(at, `item ${n + 1}`);
     this.floor(p, at, cause, v - 0.02, keep, 0.5);
@@ -850,7 +868,7 @@ export class Postcards implements Composer {
     const down = this.down(p, m, at);
     const lift = this.swell(m);
     if (over(m.stop) && at - p.sung > 0.3) {
-      const to = m.stop === "question" ? (this.climb(p) ?? p.at) : this.fit(p.at - 2, true, -1);
+      const to = m.stop === "question" ? this.above(p.at) : this.fit(p.at + [-2, 1, -3, -1][p.sentences++ % 4]!, true, -1);
       const mark = p.at;
       this.tune(p, at, cause, to, 0.42);
       if (m.stop !== "question") p.at = mark;
@@ -996,11 +1014,12 @@ export class Postcards implements Composer {
     // Do or mi, whichever is nearer below.
     let to = p.at - 1;
     while (mod7(to) !== 0 && mod7(to) !== 2) to -= 1;
-    if (key.midi(to) < 66) to = settle(FIELDS.I, p.at, 0, [0, 2]);
+    while (key.midi(to) < 66 || (mod7(to) !== 0 && mod7(to) !== 2)) to += 1;
     if (key.midi(to) > 82) to -= 7;
     // The way there: from the note above, or over the top, or up from under.
     const ways: readonly (readonly number[])[] = [[1], [2, 1], [-1, 1], [1, -2], [4, 1], [3, 1], [-3, 1]];
-    const way = pick(p.r, ways).filter((s) => key.midi(to + s) <= 86 && !(s === 0));
+    const way = pick(p.r, ways).filter((s) => key.midi(to + s) <= 86 && key.midi(to + s) >= 64);
+    if (way.length === 0) way.push(1);
     const keep = this.move("V", at, to + 1);
     const v = 0.46 + carry;
     this.floor(p, at, at, v - 0.04, keep, 0.4);
@@ -1012,9 +1031,9 @@ export class Postcards implements Composer {
     this.note(p, at + 0.02, at, this.hand[1]!, v - 0.18, "inner", VIBES);
     t += way.length > 1 ? 0.16 : 0.24;
     this.trace?.(t, "home");
-    const low = key.midi(0) - (key.midi(0) - 12 > 47 ? 24 : 12);
+    const low = key.do - (key.do > 61 ? 24 : 12);
     this.field = FIELDS.I;
-    this.hand = hold(key, FIELDS.I, this.hand, 57, Math.min(73, key.midi(to) - 2));
+    this.hand = hold(key, FIELDS.I, this.hand, 57, Math.max(68, Math.min(76, key.midi(to) - 2)));
     this.note(p, t, at, low, v + 0.06, "bass", MARIMBA, { lift: 0.7, keep: mask(key, FIELDS.I) });
     this.strum(p, t + 0.04, at, [0, 1, 2, 3], v - 0.1, 0.045);
     this.tune(p, t + 0.012, at, to, v + 0.08);
@@ -1027,10 +1046,9 @@ export class Postcards implements Composer {
   private doorstep(p: Player, at: number, carry: number): void {
     const v = 0.46 + carry;
     const keep = this.move("V+", at, p.at + 1);
-    let a = settle(this.field, p.at + 1, 0.8);
-    if (this.key.midi(a, this.field) > 81) a = settle(this.field, a - 4, 0);
-    let b = settle(this.field, a + 2, 1.2);
-    if (b <= a) b = settle(this.field, a + 3, 1.2);
+    // From too high up there's no going higher: start again further down.
+    const a = this.above(this.key.midi(p.at, this.field) > 84 ? p.at - 6 : p.at);
+    const b = this.above(a + 1);
     this.trace?.(at, "doorstep");
     this.floor(p, at, at, v - 0.04, keep, 0.8);
     this.tune(p, at + 0.01, at, a, v);
@@ -1063,14 +1081,14 @@ export class Postcards implements Composer {
     p: Player, at: number, cause: number, midi: number, vel: number, role: Role, who: number,
     hint?: Record<string, number>, hold = Infinity,
   ): void {
-    const { near, tired, seat } = p.scene;
+    const { near, tired, seat, voices } = p.scene;
     if (at - this.struck[(this.stroked + 9) % 10]! > 0.045) {
       this.struck[this.stroked] = at;
       this.stroked = (this.stroked + 1) % 10;
     }
-    const chair = [0, 0.3, -0.3][seat % 3]!;
+    const chair = [0, 0.34, -0.34][seat % 3]!;
     // Marimba a little left, kalimba a little right, the vibraphone laid out between.
-    const side = who === MARIMBA ? -0.14 + (midi - 55) * 0.006 : who === KALIMBA ? 0.16 + (midi - 75) * 0.006 : (midi - 66) * 0.02;
+    const side = (voices > 1 ? 0.5 : 1) * (who === MARIMBA ? (midi < 50 ? -0.06 : -0.24) : who === KALIMBA ? 0.24 + (midi - 75) * 0.008 : (midi - 65) * 0.032);
     const v = vel * (0.9 + 0.1 * near) * (1 - 0.13 * tired) + 0.02 * wobble(p.r);
     const note: Note = {
       type: "note", stream: p.id, at, midi, vel: Math.max(0.06, Math.min(0.95, v)), hold, role,

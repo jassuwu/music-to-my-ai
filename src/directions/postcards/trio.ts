@@ -33,9 +33,9 @@ interface Part {
   readonly soft: number;
 }
 export const PARTS: readonly Part[] = [
-  { loud: -22, range: 25, dark: 900, bright: 3600, near: 0.26, far: 0.6, soft: 0.5 },
-  { loud: -19, range: 24, dark: 520, bright: 2600, near: 0.18, far: 0.55, soft: 0.44 },
-  { loud: -22.5, range: 24, dark: 1500, bright: 5200, near: 0.27, far: 0.6, soft: 0 },
+  { loud: -22.6, range: 25, dark: 1000, bright: 4400, near: 0.26, far: 0.6, soft: 0.5 },
+  { loud: -23, range: 24, dark: 620, bright: 3200, near: 0.18, far: 0.55, soft: 0.44 },
+  { loud: -22.8, range: 24, dark: 1500, bright: 5200, near: 0.27, far: 0.6, soft: 0 },
 ];
 /** dB quieter next door. */
 const FAR = 6;
@@ -172,7 +172,7 @@ export class Trio implements Instrument {
     v.drop = fall(0.16, this.rate);
     v.env = 1;
     // Ears hear the top sooner than the bottom.
-    const even = g.midi > 67 ? (67 - g.midi) * 0.17 : g.midi < 50 ? (50 - g.midi) * 0.15 : 0;
+    const even = g.midi > 67 ? (67 - g.midi) * 0.17 : 0;
     this.place(v, g, db(part.loud - part.range * (1 - vel) - FAR * (1 - near) - 2 * veil + even - zone.level));
     v.wet = part.far + (part.near - part.far) * near + 0.12 * veil;
     const tone = part.dark * (part.bright / part.dark) ** vel * 2 ** (((g.midi - 60) / 12) * 0.7);
@@ -213,7 +213,7 @@ export class Trio implements Instrument {
     v.env = 1;
     v.up = 0;
     // The flesh of a thumb: slower off the tine when it's soft.
-    v.climb = 1 / ((0.0035 - 0.0018 * vel) * rate);
+    v.climb = 1 / ((0.0042 - 0.0018 * vel) * rate);
     const ring = ringing(g.midi);
     const k = 6.908 / ring;
     const even = g.midi > 72 ? (72 - g.midi) * 0.18 : 0;
@@ -224,7 +224,7 @@ export class Trio implements Instrument {
     // Filed by hand: each tine a hair off, always the same hair.
     const f = hz(g.midi + 0.018 * Math.sin(g.midi * 12.9898));
     const open = part.dark * (part.bright / part.dark) ** vel * (0.5 + 0.5 * near);
-    const muffle = 1 / (1 + ((f * TINE.ratio) / open) ** 2 * 0.25);
+    const muffle = 1 / (1 + ((f * TINE.ratio) / open) ** 2 * 0.4);
     this.spin(v, 0, f, ring, 1);
     this.spin(v, 1, f * (TINE.ratio + 0.25 * Math.sin(g.midi * 78.233)), TINE.overtone, db(TINE.over) * 2.2 * muffle);
     this.spin(v, 2, 205 + 9 * ((own * 7) % 5) + (g.midi - 72) * 2, TINE.box, db(TINE.knock) * (0.7 + 0.6 * vel) * near);

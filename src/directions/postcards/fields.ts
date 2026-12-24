@@ -77,8 +77,14 @@ export const LANES: readonly (readonly Name[])[] = [
   ["bIII", "IV", "bVII", "V"],
   ["ii", "bVI", "bVII", "V"],
 ];
-/** A list walks up the street, a door at a time, and back if it's a long street. */
-export const STREET: readonly Name[] = ["I", "ii", "iii", "IV", "V+", "vi"];
+/**
+ * A list walks up the street, a door at a time, and back if it's a long street.
+ * Bass and top climb together, a third apart or a fifth.
+ */
+export const STREETS: readonly { readonly doors: readonly Name[]; readonly over: number }[] = [
+  { doors: ["I/3", "IV", "V+", "vi", "bVII", "I"], over: 2 },
+  { doors: ["iii", "IV", "V+", "vi", "bVII", "I"], over: 4 },
+];
 export const ROWS: readonly (readonly Name[])[] = [
   ["IV", "I/3", "ii", "V"],
   ["IV+", "V+", "iii", "vi"],
@@ -140,8 +146,8 @@ export function ground(key: Key, field: Field, last: number): number {
   let cost = Infinity;
   for (let o = -4; o <= 1; o++) {
     const p = key.midi(field.bass + o * 7, field);
-    if (field.bass === 0 ? p < 48 || p > 60 : p < 38 || p > 55) continue;
-    const c = Math.abs(p - last) + Math.max(0, p - 48) * 0.7;
+    if (field.bass === 0 ? p < 50 || p > 61 : p < 43 || p > 57) continue;
+    const c = Math.abs(p - last) + Math.max(0, p - 52) * 0.7;
     if (c < cost) [cost, best] = [c, p];
   }
   return best;
