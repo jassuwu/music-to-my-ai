@@ -27,8 +27,10 @@ button { cursor: pointer; }
 .stage { position: relative; height: 100vh; height: 100svh; min-height: 480px; overflow: hidden; }
 .top { position: absolute; inset: 0 0 auto; padding: 22px 28px; display: flex; gap: 16px; align-items: baseline; pointer-events: none; }
 .top > * { pointer-events: auto; }
-.top p { margin: 0; color: var(--soft); }
-.top .chip { margin-left: auto; text-decoration: none; }
+.top p { margin: 0; flex: 1; color: var(--soft); }
+.top h1, .top .chip { white-space: nowrap; }
+.top .chip { flex: none; text-decoration: none; }
+.top .chip + .chip { margin-left: -8px; }
 .stage { user-select: none; -webkit-user-select: none; }
 .stage input { user-select: text; -webkit-user-select: text; }
 /* What was asked, in the kind of bubble you'd have asked it in. */
@@ -58,7 +60,7 @@ section + section { margin-top: 104px; }
 .soft { color: var(--soft); }
 .agents { display: block; width: 100%; height: auto; border-radius: 18px; margin: 28px 0; }
 .whole { display: flex; gap: 40px; align-items: center; justify-content: space-between; }
-#pocket { flex: none; display: block; border: 0; border-radius: 12px; max-width: 100%; box-shadow: 0 18px 60px rgb(5 3 14 / 0.55); }
+#pocket { flex: none; display: block; border: 0; border-radius: 12px; box-shadow: 0 18px 60px rgb(5 3 14 / 0.55); }
 .hear { display: grid; gap: 6px; margin: 24px -14px 0; padding: 0; list-style: none; }
 .hear button {
   display: grid; grid-template-columns: 10em 1fr; gap: 16px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 13px 18px;
@@ -85,9 +87,24 @@ footer { color: var(--soft); font-size: 15px; margin-top: 96px; }
   .desk { padding: 0 14px 16px; }
   .chip { padding: 8px 13px; font-size: 15px; }
   .top { justify-content: space-between; align-items: center; }
-  .top p { order: 1; width: 100%; font-size: 15px; line-height: 1.4; }
+  .top p { order: 1; flex: 1 0 100%; font-size: 15px; line-height: 1.4; }
   .hear button { grid-template-columns: 1fr; gap: 0; }
   main { padding: 64px 20px 60px; }
   .whole { display: grid; gap: 28px; justify-items: center; }
+  .top h1 { flex: 1; }
+  .top .chip { order: 0; }
+  /* One row you can push along, so the words keep the screen. */
+  #chips { flex-wrap: nowrap; justify-content: start; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 3px 14px; width: calc(100% + 28px); }
+  #chips .chip { flex: none; }
+}
+@media (max-width: 371px) { #pocket { zoom: 0.96; } }
+@media (max-width: 351px) { #pocket { zoom: 0.84; } }
+/* High contrast throws our colours away, and colour was all that said which one's playing. */
+@media (forced-colors: active) {
+  .chip, .hear button, .say input { border: 1px solid; }
+  .chip[aria-pressed="true"], .chip[aria-checked="true"], .hear button[aria-pressed="true"], .sound[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .hear button[aria-pressed="true"] :is(b, span) { color: inherit; }
+  .hear b::before { forced-color-adjust: none; background: CanvasText; }
+  .hear button[aria-pressed="true"] b::before { background: HighlightText; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

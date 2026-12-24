@@ -43,11 +43,12 @@ function open(show = talker()) {
   let far!: Far;
   Object.assign(inside, { plug: (f: Far) => (far = f), ResizeObserver: class { observe() {} } });
   const frame = Object.assign(new EventTarget(), { contentWindow: inside, style: {} });
-  pocket(frame as never, show as never);
+  const heard: boolean[] = [];
+  const turn = pocket(frame as never, show as never, (yes) => void heard.push(yes));
   const told: ToPopup[] = [];
   far.open((m) => told.push(m));
   const now = () => told.filter((m) => m.t === "now").at(-1) as Extract<ToPopup, { t: "now" }>;
-  return { show, far, told, now, inside, frame };
+  return { show, far, told, now, inside, frame, turn, heard: () => heard.at(-1) };
 }
 
 describe("the popup on the site", () => {
@@ -60,6 +61,35 @@ describe("the popup on the site", () => {
     expect(now().playing).toEqual([]);
     expect(far.kept!.events[0]!.at).toBe(0);
     expect(told.map((m) => m.t).filter((t) => t !== "now").filter((t, i, a) => t !== a[i - 1])).toEqual(["begin", "stroke", "kept"]);
+  });
+
+  test("the page's own mute undoes whatever shut it up", () => {
+    const { show, far, turn, heard } = open();
+    const full = show.volume;
+    expect(heard()).toBe(true);
+    for (const how of [{ on: false }, { skip: ["this page", "elsewhere"] }, { away: true }]) {
+      far.change(how);
+      expect([show.volume, heard()]).toEqual([0, false]);
+      turn(true);
+      expect([show.volume, heard()]).toEqual([full, true]);
+    }
+    expect(far.settings.skip).toEqual(["elsewhere"]);
+    turn(false);
+    expect([show.volume, heard(), far.settings.on]).toEqual([0, false, false]);
+  });
+
+  test("what you ask to hear again is heard, even if you're looking", async () => {
+    const { show, far, now } = open();
+    show.say("hello");
+    show.onMood("over");
+    far.change({ away: true });
+    expect(show.volume).toBe(0);
+    far.ask({ to: "player", t: "again", sound: "felt" });
+    await settle();
+    expect(now().again).toBe(true);
+    expect(show.volume).toBeGreaterThan(0.5);
+    show.onMood("over");
+    expect(show.volume).toBe(0);
   });
 
   test("its volume is the page's, and off or not here is silence", () => {

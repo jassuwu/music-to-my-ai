@@ -6,4 +6,4 @@ site: slow
 seventeen twenties is 340. seventeen threes is 51. so 391. let me go round once more before i say it out loud.
 </thinking>
 <!-- wait 0.9 -->
-391. i checked.
+it's 391. i checked.

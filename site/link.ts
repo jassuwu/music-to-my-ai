@@ -1,5 +1,6 @@
 import { PACES, stream, type Piece, type Recording } from "../lab/replay";
 import type { Arrival } from "../src/core/types";
+import { looksLikeCode } from "./words";
 
 /**
  * Something you typed, as a link that plays it in your own time. It all goes
@@ -20,12 +21,13 @@ export function trim(text: string, most = MOST): string {
   const t = text.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (t.length <= most) return t;
   const cut = t.slice(0, most);
-  return cut.slice(0, Math.max(cut.lastIndexOf(" "), cut.lastIndexOf("\n"), most * 0.8)).trimEnd();
+  return cut.slice(0, Math.max(cut.lastIndexOf(" "), cut.lastIndexOf("\n"), most * 0.8)).replace(/[\ud800-\udbff]$/, "").trimEnd();
 }
 
 /** A block of text nobody typed, arriving the way a reply does. */
 export function pasted(text: string): Recording {
-  const { pieces, last } = stream(trim(text), text.length < 240 ? PACES.slow! : PACES.claude!, text.length + 1);
+  const said = looksLikeCode(text) ? "```\n" + trim(text, MOST - 8) + "\n```" : trim(text);
+  const { pieces, last } = stream(said, text.length < 240 ? PACES.slow! : PACES.claude!, text.length + 1);
   return { id: "pasted", title: "", site: "you", pieces, end: { at: last + 0.4, how: "done" } };
 }
 

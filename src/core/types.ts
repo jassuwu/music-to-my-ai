@@ -37,6 +37,8 @@ export interface Arrival {
   readonly level: number;
   /** 1-based position among siblings: third item, second row. 0 when it has none. */
   readonly ordinal: number;
+  /** A list with dots. It counts all the same, but nobody sees the numbers. */
+  readonly dots?: boolean;
 }
 
 /** How a piece of text leaves off, weakest to strongest. */

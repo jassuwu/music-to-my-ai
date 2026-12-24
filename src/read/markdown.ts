@@ -12,6 +12,7 @@ export class Markdown {
   private place: Place = "prose";
   private level = 0;
   private ordinal = 0;
+  private dots = false;
   /** Items so far at each nesting level. */
   private items: number[] = [];
   private rows = 0;
@@ -32,7 +33,7 @@ export class Markdown {
       if (last && last.block === this.block && last.place === this.place) {
         out[out.length - 1] = { ...last, text: last.text + t };
       } else {
-        out.push({ at, text: t, place: this.place, block: this.block, level: this.level, ordinal: this.ordinal });
+        out.push({ at, text: t, place: this.place, block: this.block, level: this.level, ordinal: this.ordinal, ...(this.dots ? { dots: true } : {}) });
       }
     };
 
@@ -132,6 +133,7 @@ export class Markdown {
       this.items.length = Math.min(this.items.length, level + 1);
       this.items[level] = m[3] ? Number(m[3]) : (this.items[level] ?? 0) + 1;
       this.start("list", level, this.items[level]!);
+      this.dots = !m[3];
       return m[0].length;
     }
     if (/^\s*\|/.test(line)) {
@@ -159,6 +161,7 @@ export class Markdown {
     this.place = place;
     this.level = level;
     this.ordinal = ordinal;
+    this.dots = false;
     this.broken = false;
   }
 }

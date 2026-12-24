@@ -44,7 +44,6 @@ async function main(): Promise<void> {
   const mark = (): void => {
     for (const b of document.querySelectorAll<HTMLElement>("[data-say]")) b.setAttribute("aria-pressed", String(b.dataset.say === current && show.mood === "playing"));
   };
-  show.onMood = mark;
 
   const play = async (rec: Recording): Promise<void> => {
     current = rec.id;
@@ -83,6 +82,7 @@ async function main(): Promise<void> {
 
   let before = "";
   let sounding: Promise<unknown> | null = null;
+  let woke = -Infinity;
   /** Inside a click or a key. */
   const wake = (): Promise<unknown> => {
     if (sounding) return sounding;
@@ -90,7 +90,8 @@ async function main(): Promise<void> {
     sounding = show.open().then(
       () => {
         $("loud").hidden = true;
-        $("chips").hidden = false;
+        $("chips").hidden = $("mute").hidden = false;
+        woke = performance.now();
       },
       () => {
         $("loud").textContent = "this browser won't let me make sound";
@@ -111,30 +112,68 @@ async function main(): Promise<void> {
   $("loud").addEventListener("click", () => void wake().then(() => (sent ? play(sent) : say("hello"))));
   document.addEventListener("click", (e) => {
     const id = (e.target as Element).closest<HTMLElement>("[data-say]")?.dataset.say;
-    if (!id) return;
+    // The second half of a double click lands on whatever has just turned up there.
+    if (!id || performance.now() - woke < 400) return;
     void wake();
-    // Down here the words are out of sight, so the light goes under what was pressed.
-    const row = (e.target as Element).closest<HTMLElement>(".hear button");
+    under((e.target as Element).closest<HTMLElement>(".hear button"));
+    if (current === id && show.mood === "playing") show.stop();
+    else void say(id);
+  });
+  /** Down there the words are out of sight, so the light goes under what was pressed. */
+  const under = (row: HTMLElement | null): void => {
     show.spot = row
       ? (k) => {
           const r = row.getBoundingClientRect();
           return [r.left + r.width * (0.02 + 0.96 * k), r.top + r.height / 2];
         }
       : null;
-    if (current === id && show.mood === "playing") show.stop();
-    else void say(id);
-  });
+  };
 
-  words.addEventListener("keydown", () => void wake());
+  // Next to you for the first sentence, and then not.
+  const far = $("far");
+  let leaving = 0;
+  const back = (): void => {
+    clearTimeout(leaving);
+    far.setAttribute("aria-pressed", "false");
+    show.move(1);
+  };
+  far.addEventListener("click", () => {
+    if (far.getAttribute("aria-pressed") === "true") return show.stop();
+    under(far);
+    void wake()
+      .then(() => say("talk"))
+      .then(() => {
+        current = "";
+        mark();
+        far.setAttribute("aria-pressed", "true");
+        leaving = window.setTimeout(() => show.move(0), 3200);
+      });
+  });
+  show.onMood = (m) => {
+    mark();
+    if (m !== "playing") back();
+  };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    words.blur();
+    show.stop();
+  });
+  words.addEventListener("keydown", (e) => {
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) void wake();
+  });
   words.addEventListener("input", () => {
     show.spot = null;
     const now = words.value;
     let same = 0;
     while (same < before.length && same < now.length && before[same] === now[same]) same++;
+    // Not half an emoji.
+    if (same > 0 && /[\ud800-\udbff]/.test(now[same - 1]!)) same--;
     const gone = before.length - same;
     const come = now.slice(same);
     before = now;
     current = "";
+    $("read").textContent = now;
     void wake().then(() => {
       if (gone > 0 && show.typing) show.untype(gone);
       if (come) show.type(come);
@@ -169,7 +208,7 @@ async function main(): Promise<void> {
       shut = !shut;
       for (const x of blinds) {
         x.setAttribute("aria-pressed", String(shut));
-        x.textContent = shut ? "give me the words back" : "show me what it's told";
+        x.textContent = shut ? "give me the words back" : x === blinds[0] ? "hide the words" : "show me what it's told";
       }
       const away = scrollY > 200;
       if (away) scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
@@ -184,7 +223,15 @@ async function main(): Promise<void> {
     });
 
   show.wake = wake;
-  pocket($<HTMLIFrameElement>("pocket"), show);
+  // One switch, and it's the popup's. Whatever in there shuts it up shows up here, and this undoes it.
+  const mute = $("mute");
+  let audible = true;
+  const turn = pocket($<HTMLIFrameElement>("pocket"), show, (yes) => {
+    audible = yes;
+    mute.setAttribute("aria-pressed", String(!yes));
+    mute.textContent = yes ? "mute" : "muted";
+  });
+  mute.addEventListener("click", () => turn(!audible));
 
   // In silence first: a page can't make a sound until it's touched. It can show one.
   if (sent) {

@@ -1,11 +1,13 @@
 import type { Arrival, Note } from "../src/core/types";
 import { noteLight, type Rgb } from "../src/look/colour";
 import type { Surface } from "../src/look/surface";
+import { CLOSING, isBack, isDense, startsBack } from "./words";
 
 /**
  * Lays a reply out as big glass words and lets it appear as it lands. As big as
- * fits; one too long for that goes up as it grows, the way it does in a chat. Each piece takes the colour of the note it caused and
- * keeps it, so a finished reply is its own harmony, written down.
+ * fits; one too long for that goes up as it grows, the way it does in a chat.
+ * Each piece takes the colour of the note it caused and keeps it, so a finished
+ * reply is its own harmony, written down.
  */
 interface Run {
   readonly piece: number;
@@ -16,6 +18,8 @@ interface Run {
   readonly font: string;
   readonly size: number;
   readonly dim: boolean;
+  /** Written from the right. */
+  readonly back: boolean;
 }
 interface Style {
   readonly font: (px: number) => string;
@@ -142,10 +146,16 @@ export class Writing {
       }
       pen.font = style.font(px);
       const line = px * style.lead;
+      // From the right, some of them. Then it's all laid the usual way and turned round.
+      const back = first.place !== "code" && startsBack(text);
       const add = (piece: number, s: string, x: number, w: number): void => {
-        runs.push({ piece, text: s, x, y: y + line * 0.78, w, font: style.font(px), size: px, dim });
+        runs.push({ piece, text: s, x: back ? left + right - x - w : x, y: y + line * 0.78, w, font: style.font(px), size: px, dim, back: isBack(s) });
       };
-      if (first.place === "list") add(i, first.ordinal > 0 && first.level === 1 ? `${first.ordinal}` : "•", left - size * 1.02, size * 0.4);
+      if (first.place === "list") {
+        const mark = first.ordinal > 0 && first.level === 1 && !first.dots ? `${first.ordinal}` : "•";
+        const w = pen.measureText(mark).width;
+        add(i, mark, left - Math.max(size * 1.02, w + size * 0.3), w);
+      }
       let x = left;
       let at = 0;
       for (const bit of text.split(/(\n| +)/)) {
@@ -158,20 +168,45 @@ export class Writing {
           }
         } else if (/^\s+$/.test(bit)) x += x === left && first.place !== "code" ? 0 : pen.measureText(bit.replace(/\n/g, " ")).width;
         else {
+          const put = (s: string, start: number): void => {
+            const w = pen.measureText(s).width;
+            // Letters that join up can't be drawn apart. The word's there when all of it is.
+            if (isBack(s)) add(from[start + s.length - 1]!, s, x, w);
+            // A word can arrive in two goes. Each half is lit by its own note.
+            else
+              for (let k = 0; k < s.length; ) {
+                let m = k + 1;
+                while (m < s.length && from[start + m] === from[start + k]) m++;
+                const before = pen.measureText(s.slice(0, k)).width;
+                add(from[start + k]!, s.slice(k, m), x + before, pen.measureText(s.slice(0, m)).width - before);
+                k = m;
+              }
+            x += w;
+          };
           const w = pen.measureText(bit).width;
-          if (x + w > right && x > left && first.place !== "code") {
+          const fits = first.place === "code" || x + w <= right;
+          const dense = !fits && isDense(bit);
+          if (!fits && !dense && x > left) {
             x = left;
             y += line;
           }
-          // A word can arrive in two goes. Each half is lit by its own note.
-          for (let k = 0; k < bit.length; ) {
-            let m = k + 1;
-            while (m < bit.length && from[at + m] === from[at + k]) m++;
-            const before = pen.measureText(bit.slice(0, k)).width;
-            add(from[at + k]!, bit.slice(k, m), x + before, pen.measureText(bit.slice(0, m)).width - before);
-            k = m;
+          if (fits || (!dense && w <= right - left)) put(bit, at);
+          else {
+            // Longer than a line, or no spaces to break it at.
+            let held = "";
+            let start = at;
+            for (const { segment, index } of new Intl.Segmenter().segment(bit)) {
+              if (x + pen.measureText(held + segment).width > right && (held !== "" || x > left) && !CLOSING.test(segment)) {
+                if (held) put(held, start);
+                x = left;
+                y += line;
+                held = "";
+                start = at + index;
+              }
+              held += segment;
+            }
+            put(held, start);
           }
-          x += w;
         }
         at += bit.length;
       }
@@ -229,12 +264,14 @@ export class Writing {
     const low = n.role === "bass";
     const soft = n.role === "inner";
     const power = (low ? 0.75 : soft ? 1.1 : 2.6) * (0.25 + n.vel) * (0.35 + 0.65 * n.near) * (run.dim ? 0.6 : 1);
+    // Small letters are lost over a light that suits big ones.
+    const kind = spot ? 1 : Math.min(1, Math.max(0.42, run.size / 64));
     if (spot) return this.glass.light(spot[0], spot[1] - (n.midi - 60) * 0.7, [c[0] * power, c[1] * power, c[2] * power], low ? 90 : 34, [60, 0]);
     const reach = Math.max(9, this.size * (low ? 1.7 : soft ? 0.55 : 0.72));
     // Higher than the middle floats up, lower sinks.
     const rise = Math.max(-1, Math.min(1, (n.midi - 62) / 18));
     const lean = ((n.midi * 37) % 7) / 3 - 1;
-    this.glass.light(run.x + run.w / 2, run.y - this.drawn - run.size * 0.28 + (low ? run.size * 0.5 : 0), [c[0] * power, c[1] * power, c[2] * power], reach, [
+    this.glass.light(run.x + run.w / 2, run.y - this.drawn - run.size * 0.28 + (low ? run.size * 0.5 : 0), [c[0] * power * kind, c[1] * power * kind, c[2] * power * kind], reach, [
       lean * this.size * 1.5,
       -rise * this.size * 3.2 * (0.4 + n.vel),
     ]);
@@ -248,6 +285,12 @@ export class Writing {
     this.colours[piece] = noteLight(n.midi);
     for (let p = piece - 1; p >= 0 && !this.colours[p]; p--) this.colours[p] = this.colours[piece]!;
     this.draw();
+  }
+
+  /** Stopped half way. What hadn't come yet isn't coming. */
+  halt(): void {
+    this.arrivals = this.arrivals.slice(0, this.shown);
+    this.settle();
   }
 
   /** Nothing more is coming. Whatever hadn't had its note yet goes with the last one that did. */
@@ -282,6 +325,7 @@ export class Writing {
     pen.clearRect(0, 0, paper.width, paper.height);
     pen.setTransform(dpr, 0, 0, dpr, 0, -this.drawn * dpr);
     pen.textBaseline = "alphabetic";
+    pen.textAlign = "left";
     pen.lineJoin = "round";
     for (const r of this.runs) {
       if (r.piece >= this.shown || r.y < this.drawn - r.size || r.y > this.drawn + this.glass.tall + r.size) continue;
@@ -295,6 +339,7 @@ export class Writing {
       if (this.words > 0.01) {
         pen.globalAlpha = this.words;
         pen.font = r.font;
+        pen.direction = r.back ? "rtl" : "ltr";
         pen.fillText(r.text, r.x, r.y);
         // Fatter than the font goes, so there's some glass to look into.
         if (r.size > 24) pen.strokeText(r.text, r.x, r.y);

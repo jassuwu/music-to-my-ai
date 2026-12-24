@@ -7,11 +7,12 @@ All of it is a draft. Change it where it lives, then change it here.
 - music to my ai
 - your ai talks, this plays it. a chrome extension for claude and chatgpt. · get it
 - buttons: turn the sound on · one moment · this browser won't let me make sound · what is this? · think · write code · make a list · ask me something · a poem
-- show me what it's told · give me the words back
-- the box: or be the ai. type something, or paste it
+- mute · muted
+- hide the words · give me the words back
+- the box: type something, or paste it
 - after you've typed: copy a link that plays it · copied. send it to someone · it's in the address bar now
 - when you open one: somebody typed this for you. · hear it
-- **you can hear what it's doing.** nothing to learn. if it sounds unfinished, it is. press one.
+- **you can hear what it's doing.** nothing to learn. if it sounds unfinished, it is. the colours are the notes. press one.
 - thinking: low and slow, like someone humming next door.
 - talking: a tune. commas breathe. full stops don't quite close.
 - code: dry and even, a line at a time. the indents are the melody.
@@ -19,11 +20,11 @@ All of it is a draft. Change it where it lives, then change it here.
 - stuck: the last chord just hangs there.
 - done: it comes home. go and look.
 - your turn: it stops on the doorstep. it asked you something.
-- **all day, though.** most of the day you're not looking at the tab. then it plays from the next room: softer, darker, fewer notes. the endings still carry.
+- **all day, though.** most of the day you're not looking at the tab. then it plays from the next room: softer, darker, fewer notes. the endings still carry. · button: hear it leave the room
 - a long reply thins out as it goes. a call or a song in another tab, and it stops. two replies at once play one piece, not two.
 - and nothing plays unless something is being written. no loop, no drone, no backing track.
-- **this is all of it.** click the icon and you get this. it's the real one, and it's plugged into this page. pick another sound, or shut me up. (and the popup, working)
-- **it doesn't pass on a word.** your words stay in the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.
+- **this is all of it.** once it's in chrome, click its icon and you get this. it's the real one, plugged into this page. pick another sound, or shut me up. (and the popup, working)
+- **the words stay put.** they never leave the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either. · button: show me what it's told
 - chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.
 - **yours live in a terminal?** it plays claude code and codex too. every agent gets a line, all of them play one piece, and whoever's waiting for you gets the big letters. (a picture of it) that one comes with the source, not the extension: `bun run listen`. here's how.
 - **get it.** it's a chrome extension, so it needs chrome, on a computer. download the zip and unzip it. open chrome://extensions and turn on developer mode. press "load unpacked" and pick the folder.
@@ -33,7 +34,7 @@ All of it is a draft. Change it where it lives, then change it here.
 What the glass says, `site/replies/`. Each has the question it answers.
 
 - what am i listening to? / me, talking. every word or so plays a note. / nobody wrote the tune. and when i'm done, you can tell.
-- what's 17 times 23? / seventeen twenties is 340. seventeen threes is 51. so 391. let me go round once more before i say it out loud. / 391. i checked.
+- what's 17 times 23? / seventeen twenties is 340. seventeen threes is 51. so 391. let me go round once more before i say it out loud. / it's 391. i checked.
 - deal the cards fairly / a shuffle, nine lines
 - what should i pack? / for a weekend: one coat, the good headphones, a book you won't open, less than that
 - book me a table / sure. is this the kind of dinner where you want to talk, or the kind where you want to eat?

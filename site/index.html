@@ -22,6 +22,7 @@
       <header class="top">
         <h1>music to my ai</h1>
         <p>your ai talks, this plays it. <span>a chrome extension for claude and chatgpt.</span></p>
+        <button class="chip" id="mute" type="button" aria-pressed="false" hidden>mute</button>
         <a class="chip" href="#get">get it</a>
       </header>
       <p class="asked" id="asked" hidden></p>
@@ -31,8 +32,8 @@
         <div class="chips" id="chips" hidden role="group" aria-label="things for it to say"></div>
         <form class="say" id="say">
           <label class="hide" for="words">type something and hear it</label>
-          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="or be the ai. type something, or paste it" />
-          <button class="chip" type="button" data-blind aria-pressed="false">show me what it's told</button>
+          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="type something, or paste it" />
+          <button class="chip" type="button" data-blind aria-pressed="false">hide the words</button>
         </form>
       </div>
     </section>
@@ -40,7 +41,7 @@
     <main>
       <section>
         <h2>you can hear what it's doing</h2>
-        <p>nothing to learn. if it sounds unfinished, it is. press one.</p>
+        <p>nothing to learn. if it sounds unfinished, it is. the colours are the notes. press one.</p>
         <ul class="hear" id="hear">
           <li><button type="button" data-say="think"><b>thinking</b><span>low and slow, like someone humming next door.</span></button></li>
           <li><button type="button" data-say="talk"><b>talking</b><span>a tune. commas breathe. full stops don't quite close.</span></button></li>
@@ -55,6 +56,7 @@
       <section>
         <h2>all day, though</h2>
         <p>most of the day you're not looking at the tab. then it plays from the next room: softer, darker, fewer notes. the endings still carry.</p>
+        <p><button class="chip" id="far" type="button" aria-pressed="false">hear it leave the room</button></p>
         <p>a long reply thins out as it goes. a call or a song in another tab, and it stops. two replies at once play one piece, not two.</p>
         <p>and nothing plays unless something is being written. no loop, no drone, no backing track.</p>
       </section>
@@ -62,14 +64,14 @@
       <section class="whole">
         <div>
           <h2>this is all of it</h2>
-          <p>click the icon and you get this. it's the real one, and it's plugged into this page. pick another sound, or shut me up.</p>
+          <p>once it's in chrome, click its icon and you get this. it's the real one, plugged into this page. pick another sound, or shut me up.</p>
         </div>
         <iframe id="pocket" src="popup.html" title="the popup, working" width="332" height="555" loading="lazy"></iframe>
       </section>
 
       <section>
-        <h2>it doesn't pass on a word</h2>
-        <p>your words stay in the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.</p>
+        <h2>the words stay put</h2>
+        <p>they never leave the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.</p>
         <p class="soft">chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.</p>
         <button class="chip" data-blind type="button" aria-pressed="false">show me what it's told</button>
       </section>

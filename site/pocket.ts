@@ -13,9 +13,11 @@ const HERE = "this page";
  * reading and the player it's talking to: what the page says shows up in it,
  * and what's set in it goes for the page.
  *
- * Call it last: it listens in on the hooks `show` has by then.
+ * Call it last: it listens in on the hooks `show` has by then. `heard` is told
+ * whether any of it can be. What comes back turns it all off, or on again,
+ * whatever it was in here that had shut it up.
  */
-export function pocket(frame: HTMLIFrameElement, show: Show): void {
+export function pocket(frame: HTMLIFrameElement, show: Show, heard: (yes: boolean) => void = () => {}): (on: boolean) => void {
   let settings: Settings = { ...SETTINGS, sound: show.sound };
   let kept: Kept | null = null;
   /** The words of it. The popup never has those, the page does. */
@@ -28,10 +30,12 @@ export function pocket(frame: HTMLIFrameElement, show: Show): void {
   const house = new House();
 
   const reading = (): boolean => settings.on && !settings.skip.includes(HERE);
-  const audible = (): boolean => reading() && !(settings.away && document.visibilityState === "visible");
+  // Something they asked to hear again is for them, wherever they're looking.
+  const audible = (): boolean => reading() && (again || !(settings.away && document.visibilityState === "visible"));
   const level = (): void => {
     house.wish({ volume: settings.volume, muted: !audible() });
     show.volume = house.level(0);
+    heard(audible());
   };
   const report = (): void => tell({ t: "now", playing: talking && reading() ? [{ ...talking }] : [], quiet: false, again, trouble: "" });
 
@@ -75,6 +79,7 @@ export function pocket(frame: HTMLIFrameElement, show: Show): void {
     show.spot = round;
     show.play(words);
     again = words === keptWords;
+    level();
     report();
   }
 
@@ -83,12 +88,12 @@ export function pocket(frame: HTMLIFrameElement, show: Show): void {
     get settings() { return settings; },
     get kept() { return kept; },
     change(s) {
-      const heard = show.loud;
+      const loud = show.loud;
       const turned = (s.on === true && !settings.on) || (s.sound !== undefined && s.sound !== settings.sound);
       change(s);
       if (s.sound !== undefined) void show.use(s.sound);
       // It was only showing until now. They've asked to hear it.
-      if (!turned || heard || !talking) return;
+      if (!turned || loud || !talking) return;
       show.spot = round;
       void show.wake().then(() => show.last && show.play(show.last));
     },
@@ -144,6 +149,7 @@ export function pocket(frame: HTMLIFrameElement, show: Show): void {
     // Stopped half way. It isn't worth keeping.
     if (m === "idle") talking = null;
     again = false;
+    level();
     report();
   };
 
@@ -175,4 +181,5 @@ export function pocket(frame: HTMLIFrameElement, show: Show): void {
   level();
   frame.addEventListener("load", plug);
   plug();
+  return (yes) => change(yes ? { on: true, away: false, skip: settings.skip.filter((s) => s !== HERE) } : { on: false });
 }

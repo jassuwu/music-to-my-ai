@@ -32,7 +32,13 @@ async function main(): Promise<void> {
     for (const b of document.querySelectorAll<HTMLElement>("[data-sound]")) b.setAttribute("aria-checked", String(show.loud && b.dataset.sound === show.sound));
     for (const b of document.querySelectorAll<HTMLElement>("[data-reply]")) b.setAttribute("aria-pressed", String(b.dataset.reply === reply && show.mood === "playing"));
   };
-  show.onMood = mark;
+  let round = 0;
+  show.onMood = (m) => {
+    mark();
+    // Until you've picked: the same one again, so all you have to do is change the sound.
+    clearTimeout(round);
+    if (m === "over" && show.loud) round = window.setTimeout(() => document.visibilityState === "visible" && show.mood === "over" && void play(), 600);
+  };
   // Until someone presses something it's a silent film, and nothing says it's playing.
   const open = async (): Promise<void> => {
     $("loud").textContent = "one moment";

@@ -3,6 +3,7 @@ import type { Note } from "../src/core/types";
 import { unfold } from "../lab/replay";
 import { FRONT, recording } from "../lab/streams";
 import type { Surface } from "../src/look/surface";
+import { link, opened, pasted } from "../site/link";
 import { Writing } from "../site/writing";
 import { CHOICES } from "../src/directions";
 import { score } from "../src/stage/perform";
@@ -102,4 +103,84 @@ test("no letter ends up too dark to read, or left out", async () => {
     }
     expect(g.words.filter((r) => r.colour === "rgb(122 116 151)")).toEqual([]);
   }
+});
+
+/** What's on the page once it's all there, a line at a time, left to right. */
+function lines(text: string, wide = 390): string[] {
+  const { arrivals } = unfold(pasted(text), 0, "a", 1);
+  const g = page(wide, 780);
+  const w = new Writing(g, [132, 20, 210]);
+  w.set(arrivals);
+  w.reveal(1e9);
+  const rows = new Map<number, { text: string; x: number }[]>();
+  for (const r of g.words) {
+    expect(r.x).toBeGreaterThanOrEqual(-1);
+    expect(r.x + r.text.length * g.size * 0.5).toBeLessThan(wide + 1);
+    rows.set(Math.round(r.y), [...(rows.get(Math.round(r.y)) ?? []), r]);
+  }
+  return [...rows].sort((a, b) => a[0] - b[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map((x) => x.text).join(" "));
+}
+
+describe("whatever gets pasted", () => {
+  test("a word longer than the page goes on to the next line", () => {
+    const word = "donaudampfschifffahrtselektrizitaetenhauptbetriebswerkbauunterbeamte";
+    const rows = lines(`the ${word} rang`);
+    expect(rows.length).toBeGreaterThan(3);
+    expect(rows.join("").replace(/ /g, "")).toBe(`the${word}rang`);
+  });
+
+  test("chinese and japanese break anywhere, and never before a full stop", () => {
+    const text = "雨が降ると道路の匂いが変わる。古い石は水を吸って、少しずつ暗くなる。それから、音も変わる。";
+    const rows = lines(text);
+    expect(rows.length).toBeGreaterThan(2);
+    expect(rows.join("").replace(/ /g, "")).toBe(text);
+    for (const r of rows) expect(r).not.toMatch(/^[。、]/);
+  });
+
+  test("arabic and hebrew start from the right, in whole words", () => {
+    const words = "مرحبا بالعالم هذا نص قصير".split(" ");
+    expect(lines(words.join(" "), 1440).join(" ").split(" ")).toEqual([...words].reverse());
+    expect(lines("שלום לכולם, מה שלומכם", 1440)[0]).toBe("שלומכם מה לכולם, שלום");
+  });
+
+  test("an emoji is never cut in half", () => {
+    const text = "👩‍👩‍👧 went out 🌧️ and 🇮🇳 came back 👍🏽 ".repeat(8).trim();
+    const whole = new Set([...new Intl.Segmenter().segment(text)].map((s) => s.index));
+    let at = 0;
+    for (const p of pasted(text).pieces) (expect(whole.has(at)).toBe(true), (at += p.text.length));
+    expect(opened(link(pasted(text).pieces))!.pieces.map((p) => p.text).join("")).toBe(text);
+  });
+
+  test("a list with dots has dots, one with numbers has numbers, and a long number has room", () => {
+    expect(lines("- one\n- two", 1440)).toEqual(["• one", "• two"]);
+    expect(lines("1. one\n2. two", 1440)).toEqual(["1 one", "2 two"]);
+    const { arrivals } = unfold(pasted("391. checked"), 0, "a", 1);
+    const g = page(1440, 900);
+    const w = new Writing(g, [138, 144, 190]);
+    w.set(arrivals);
+    w.reveal(1e9);
+    const [number, word] = g.words;
+    expect(number!.x + 3 * g.size * 0.5).toBeLessThan(word!.x);
+  });
+
+  test("code is code, with or without the fences", () => {
+    const code = "function wait(ms) {\n  return new Promise((r) => {\n    setTimeout(r, ms);\n  });\n}";
+    const py = "def wait(ms):\n    for i in range(ms):\n        yield i\n    return None";
+    for (const c of [code, py, "```\n" + code + "\n```"]) expect(new Set(unfold(pasted(c), 0, "a", 1).arrivals.map((a) => a.place))).toEqual(new Set(["code"]));
+    for (const c of ["one line, and that's it;", "dear all,\n\nthe pipes will be off on tuesday.\nplease fill a jug.\n\nthanks", "you wait an hour  \nfor the bus  \nthen two of them"]) expect(unfold(pasted(c), 0, "a", 1).arrivals.some((a) => a.place === "code")).toBe(false);
+  });
+});
+
+test("stopped is stopped: the rest of it doesn't go on turning up", async () => {
+  const { arrivals } = unfold(await recording("hello", {}, FRONT), 0, "a", 1);
+  const g = page(1440, 900);
+  const w = new Writing(g, [138, 144, 190]);
+  w.set(arrivals);
+  w.reveal(1.2);
+  const there = g.words.map((r) => `${r.text}@${r.x},${r.y}`);
+  w.halt();
+  w.reveal(1e9);
+  expect(there.length).toBeGreaterThan(1);
+  expect(g.words.map((r) => `${r.text}@${r.x},${r.y}`)).toEqual(there);
+  expect(w.done).toBe(true);
 });

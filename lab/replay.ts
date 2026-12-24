@@ -80,10 +80,13 @@ export function stream(source: string, pace: Pace, seed: number): { pieces: Piec
     if (part.startsWith("</thinking>")) { channel = undefined; continue; }
     const wait = /^<!-- wait ([\d.]+) -->/.exec(part);
     if (wait) { at += Number(wait[1]); continue; }
+    // An emoji is several characters that only mean something together.
+    const whole = /[^\x00-\u02ff\u2000-\u206f]/.test(part) ? new Set([...new Intl.Segmenter().segment(part)].map((s) => s.index)) : null;
     for (let i = 0; i < part.length; ) {
       // Tokens end on word edges far more often than inside words.
       let j = Math.min(part.length, i + Math.max(1, Math.round(pace.size(r))));
       if (j < part.length && r() < 0.8) while (j < part.length && /\w/.test(part[j]!) && /\w/.test(part[j - 1]!)) j++;
+      while (whole && j < part.length && !whole.has(j)) j++;
       pieces.push({ at, text: part.slice(i, j), ...(channel ? { channel } : {}) });
       i = j;
       at += pace.gap(r);

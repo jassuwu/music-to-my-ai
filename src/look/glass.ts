@@ -117,7 +117,6 @@ uniform sampler2D ink, glow, web, text, high, sway; uniform vec2 px; uniform flo
 vec3 near(vec2 u){ return texture(ink, u).rgb; }
 vec3 wide(vec2 u){ return texture(glow, u).rgb; }
 float h(vec2 u){ return texture(high, u).a; }
-float core(float u){ return smoothstep(.6, 1., u); }
 float grain(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233)))*43758.5453); }
 
 // What you'd see looking down into it.
@@ -142,6 +141,9 @@ void main(){
   // They keep light off the water, and gather what they caught at their feet.
   float shade = h(at + vec2(-.5,1.6)*px*size*.09);
   c *= 1.-mix(.5,.8,big)*smoothstep(0., mix(.4, 1., big), shade)*(1.-a);
+  // On its way from one to the other a letter is as bright as what's behind it. A thin dark line round it carries it over.
+  float glare = smoothstep(.3, 1.7, max(max(near(uv).r, near(uv).g), near(uv).b));
+  c *= 1.-.55*glare*smoothstep(.03, .5, up)*(1.-a);
   float foot = max(0., h(at+vec2(-.2,1.)*px*size*.17)-up);
   c += (wide(uv)*1.1 + near(uv+vec2(0.,1.)*px*size*.2)*1.4)*(.25+texture(text, at+vec2(0.,1.)*px*size*.13).rgb)*foot*(1.-a)*mix(.5,1.,big);
 
@@ -165,12 +167,12 @@ void main(){
     // One lamp, up and to the left: a hard small glint and a soft one round it.
     vec3 lamp = normalize(vec3(-.42,.72,.62));
     float s = max(0., dot(reflect(vec3(0.,0.,-1.), n), lamp));
-    body += vec3(1.,.97,.93)*(mix(.12, 1.6, big)*smoothstep(mix(.9,.965,big),.99,s) + mix(.05,.16,big)*pow(s, 9.));
+    vec3 glint = vec3(1.,.97,.93)*(mix(.12, 1.6, big)*smoothstep(mix(.9,.965,big),.99,s) + mix(.05,.16,big)*pow(s, 9.));
+    body += glint;
     // Too thin to be glass: plain letters, lit from below.
     body = mix(tint*(.72 + 1.6*fill), body, smoothstep(mix(.5,.26,big), mix(.95,.52,big), up));
-    // Over a bright light a letter is the dark thing, not the light one.
-    float glare = smoothstep(.5, 2.2, max(max(near(uv).r, near(uv).g), near(uv).b));
-    body *= 1.-.45*glare*(1.-core(up));
+    // Over a bright light a letter is the dark thing, not the light one: the same colour, deep.
+    body = mix(body, tint*tint*.2 + glint*.6*big, .88*glare);
     c = mix(c, body, a);
   }
   c = 1.-exp(-c*1.6*lit);

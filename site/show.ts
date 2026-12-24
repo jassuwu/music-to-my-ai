@@ -151,6 +151,7 @@ export class Show {
     this.ends = Infinity;
     this.reader = null;
     this.typed = [];
+    this.writing.halt();
     this.set("idle");
   }
 
