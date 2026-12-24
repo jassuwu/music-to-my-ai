@@ -30,6 +30,8 @@ const BUSY = 6;
 const LAST = BUSY + 1;
 /** A full stop holds this long in case a new paragraph comes with it. Longer than a tick. */
 const PAUSE = 0.014;
+/** Seconds a passing vibraphone note takes to go, with the pedal half down. A chord gets longer. */
+const AIR = 3;
 /** Handed over this early, to land exactly on time. */
 const AHEAD = 0.011;
 
@@ -640,13 +642,13 @@ export class Postcards implements Composer {
     return at;
   }
 
-  private strum(p: Player, at: number, cause: number, which: readonly number[], vel: number, gap: number): number {
+  private strum(p: Player, at: number, cause: number, which: readonly number[], vel: number, gap: number, air = 5.5): number {
     let t = at;
     which.forEach((i, k) => {
       const n = this.hand[i];
       if (n === undefined) return;
       if (k) t += gap * (0.8 + 0.4 * p.r());
-      this.note(p, t, cause, n, vel + 0.015 * k + 0.03 * p.r(), "inner", VIBES);
+      this.note(p, t, cause, n, vel + 0.015 * k + 0.03 * p.r(), "inner", VIBES, { air });
     });
     return t;
   }
@@ -1042,7 +1044,7 @@ export class Postcards implements Composer {
     this.field = FIELDS.I;
     this.hand = hold(key, FIELDS.I, this.hand, 57, Math.max(68, Math.min(76, key.midi(to) - 2)));
     this.note(p, t, at, low, v + 0.06, "bass", MARIMBA, { lift: 0.7, keep: mask(key, FIELDS.I) });
-    this.strum(p, t + 0.04, at, [0, 1, 2, 3], v - 0.1, 0.045);
+    this.strum(p, t + 0.04, at, [0, 1, 2, 3], v - 0.1, 0.045, 0);
     this.tune(p, t + 0.012, at, to, v + 0.08);
     // The vibraphone says the last note too, an octave down, and keeps it.
     this.bass = low + 12;
@@ -1059,7 +1061,7 @@ export class Postcards implements Composer {
     this.trace?.(at, "doorstep");
     this.floor(p, at, at, v - 0.04, keep, 0.8);
     this.tune(p, at + 0.01, at, a, v);
-    this.strum(p, at + 0.06, at, [0, 1, 3], v - 0.14, 0.05);
+    this.strum(p, at + 0.06, at, [0, 1, 3], v - 0.14, 0.05, 0);
     this.tune(p, at + 0.2, at, b, v + 0.08);
     this.tune(p, at + 0.44, at, b, v - 0.08);
     this.let(p, at + 5.5, 2.6, at);
@@ -1081,7 +1083,7 @@ export class Postcards implements Composer {
 
   /** Louder into the middle of a sentence, softer out of it. */
   private swell(m: Moment): number {
-    return 0.05 * Math.sin(Math.PI * Math.min(1, (m.sofar + m.chars * 0.5) / 180)) - 0.015;
+    return 0.1 * Math.sin(Math.PI * Math.min(1, (m.sofar + m.chars * 0.5) / 180)) - 0.045;
   }
 
   private note(
@@ -1099,7 +1101,7 @@ export class Postcards implements Composer {
     const v = vel * (0.9 + 0.1 * near) * (1 - 0.13 * tired) + 0.02 * wobble(p.r);
     const note: Note = {
       type: "note", stream: p.id, at, midi, vel: Math.max(0.06, Math.min(0.95, v)), hold, role,
-      pan: Math.max(-0.5, Math.min(0.5, side + chair)), near, cause, hint: { ...hint, who },
+      pan: Math.max(-0.5, Math.min(0.5, side + chair)), near, cause, hint: { ...(who === VIBES && role === "inner" ? { air: AIR } : null), ...hint, who },
     };
     this.later.push(note);
   }

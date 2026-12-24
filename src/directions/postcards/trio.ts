@@ -60,6 +60,8 @@ class Bar {
   until = Infinity;
   env = 1;
   drop = 1;
+  /** The dampers half down: a little lost every sample. */
+  sag = 1;
   gl = 0;
   gr = 0;
   wet = 0;
@@ -158,6 +160,11 @@ export class Trio implements Instrument {
     if (!zone) return;
     // The mallet lands on a bar that's already moving, and takes over from it.
     for (const o of this.bars) if (o.on && o.who === who && o.midi === g.midi && o.stream === g.stream && o.start < at) this.let(o, at, fall(0.09, this.rate));
+    // Marimba bars don't have a pedal. Down low, two neighbours at once is mud,
+    // so the last one gets a hand on it.
+    if (who === MARIMBA && g.midi < 62) {
+      for (const o of this.bars) if (o.on && o.who === who && o.midi !== g.midi && Math.abs(o.midi - g.midi) < 3.5 && o.stream === g.stream && o.start < at) this.let(o, at, fall(0.45, this.rate));
+    }
     const v = this.free();
     v.on = true;
     v.stream = g.stream;
@@ -171,6 +178,7 @@ export class Trio implements Instrument {
     // A mallet left on the bar.
     v.drop = fall(0.16, this.rate);
     v.env = 1;
+    v.sag = g.hint?.air ? fall(g.hint.air, this.rate) : 1;
     // Ears hear the top sooner than the bottom.
     const even = g.midi > 67 ? (67 - g.midi) * 0.17 : 0;
     this.place(v, g, db(part.loud - part.range * (1 - vel) - FAR * (1 - near) - 2 * veil + even - zone.level));
@@ -224,7 +232,7 @@ export class Trio implements Instrument {
     // Filed by hand: each tine a hair off, always the same hair.
     const f = hz(g.midi + 0.018 * Math.sin(g.midi * 12.9898));
     const open = part.dark * (part.bright / part.dark) ** vel * (0.5 + 0.5 * near);
-    const muffle = 1 / (1 + ((f * TINE.ratio) / open) ** 2 * 0.4);
+    const muffle = 1 / (1 + ((f * TINE.ratio) / open) ** 2 * 0.4 + ((f * TINE.ratio) / 5200) ** 4);
     this.spin(v, 0, f, ring, 1);
     this.spin(v, 1, f * (TINE.ratio + 0.25 * Math.sin(g.midi * 78.233)), TINE.overtone, db(TINE.over) * 2.2 * muffle);
     this.spin(v, 2, 205 + 9 * ((own * 7) % 5) + (g.midi - 72) * 2, TINE.box, db(TINE.knock) * (0.7 + 0.6 * vel) * near);
@@ -265,10 +273,11 @@ export class Trio implements Instrument {
 
   private bar(v: Bar, n: number): void {
     const { dl, dr, wl, wr, frame } = this;
-    const { x, rate, a, gl, gr, wet, drop } = v;
+    const { x, rate, a, gl, gr, wet, drop, sag } = v;
     const last = x.length - 2;
     const dry = 1 - wet * 0.5;
     const lift = v.until - frame;
+    const go = Math.min(drop, sag);
     let { pos, env, z1, z2 } = v;
     for (let s = Math.max(0, v.start - frame); s < n; s++) {
       const i = pos | 0;
@@ -279,7 +288,7 @@ export class Trio implements Instrument {
       // Nothing here above 3 kHz to speak of: a straight line is close enough.
       z1 += (x[i]! + (x[i + 1]! - x[i]!) * (pos - i) - z1) * a;
       z2 += (z1 - z2) * a;
-      if (s >= lift) env *= drop;
+      env *= s >= lift ? go : sag;
       const yl = z2 * gl * env;
       const yr = z2 * gr * env;
       dl[s]! += yl * dry;
