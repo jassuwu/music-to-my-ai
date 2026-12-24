@@ -21,9 +21,9 @@ const WANT: Record<string, { lo: number; hi: number; gap?: number; takes?: numbe
   "violas sus": { lo: 48, hi: 79, stereo: true }, "violas spic": { lo: 48, hi: 79, takes: 2 }, "violas pizz": { lo: 48, hi: 79 },
   "celli sus": { lo: 36, hi: 74, stereo: true }, "celli spic": { lo: 36, hi: 74, takes: 2 }, "celli pizz": { lo: 36, hi: 69 },
   "basses sus": { lo: 28, hi: 55 }, "basses spic": { lo: 28, hi: 55, takes: 2 }, "basses pizz": { lo: 28, hi: 55 },
-  "flute sus": { lo: 60, hi: 96 }, "oboe sus": { lo: 58, hi: 88 }, "clarinet sus": { lo: 50, hi: 89 }, "bassoon sus": { lo: 34, hi: 70 },
+  "flute sus": { lo: 60, hi: 96 }, "oboe sus": { lo: 58, hi: 86 }, "clarinet sus": { lo: 50, hi: 89 }, "bassoon sus": { lo: 34, hi: 70 },
   "flute stac": { lo: 69, hi: 96, gap: 7 }, "oboe stac": { lo: 58, hi: 85, gap: 7 }, "clarinet stac": { lo: 50, hi: 85, gap: 8 }, "bassoon stac": { lo: 34, hi: 70, gap: 7 },
-  "horn sus": { lo: 36, hi: 79, layers: 2 }, "trombone sus": { lo: 36, hi: 68, layers: 2 }, "trumpet sus": { lo: 52, hi: 84, layers: 2 }, "tuba sus": { lo: 31, hi: 61 },
+  "horn sus": { lo: 36, hi: 79, layers: 2 }, "trombone sus": { lo: 36, hi: 68, layers: 2 }, "trumpet sus": { lo: 55, hi: 84, layers: 2 }, "tuba sus": { lo: 31, hi: 61 },
   "harp pluck": { lo: 28, hi: 98, gap: 7 }, "timpani hit": { lo: 41, hi: 55, gap: 6, layers: 2 }, "timpani roll": { lo: 41, hi: 56, gap: 6 },
   "cymbal swell": { lo: 60, hi: 60 }, "cymbal hit": { lo: 60, hi: 60 }, "glock hit": { lo: 79, hi: 108, gap: 12 },
 };
@@ -144,7 +144,9 @@ async function check(z: OrchestraZone): Promise<void> {
   if (z.art !== "swell") {
     if (env.findIndex((d) => d > steady - 40) > 2) fail(z, "starts with silence");
     if (held ? ready > 0.3 || z.ready > 0.3 : z.ready > 0.08) fail(z, `slow, ready at ${z.ready}`);
-    if (Math.abs(ready - z.ready) > 0.05) fail(z, `ready is ${ready.toFixed(3)}, written ${z.ready}`);
+    // Some attacks linger around 6 dB under, so anywhere from 7.5 to 4.5 under will do.
+    const passes = (under: number): number => (env.findIndex((d) => d > steady - under) * block) / RATE;
+    if (z.ready < passes(7.5) - 0.03 || z.ready > passes(4.5) + 0.03) fail(z, `ready is ${ready.toFixed(3)}, written ${z.ready}`);
   } else if (!z.peak || z.peak > n / RATE) fail(z, "no peak");
 
   if (z.inst !== "cymbal") {

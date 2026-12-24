@@ -86,7 +86,7 @@ add("basses", "pizz", "G#1 C#2 E2", (n) => `${S}Solo Contrabass/Pizz/BKCtbss_Piz
 
 const W = "Woodwinds/";
 add("flute", "sus", "C3 E3 A3 C4 E4 A4 C5 E5 A5", (n) => `${W}Flute/susvib/LDFlute_susvib_${n}_v1_1.wav`, 0.6);
-add("oboe", "sus", "A#2 D3 F3 A#3 D4 F4 A#4 D5", (n) => `${W}Oboe/Vib/Oboe_Vib_${n}_v3_Main.wav`, 0.6);
+add("oboe", "sus", "A#2 D3 F3 A#3 D4 F4 A#4", (n) => `${W}Oboe/Vib/Oboe_Vib_${n}_v3_Main.wav`, 0.6);
 add("clarinet", "sus", "F2 A#2 D3 F3 A#3 D4 F4 A#4 D5", (n) => `${W}Clarinet/susLong/DCClar_susLong_${n}_v2_rr1_sum.wav`, 0.6);
 const bn = (dir: string) => (n: string): string => `${W}Bassoon/${dir}/PSBassoon_${n}_v2_1.wav`;
 add("bassoon", "sus", "C#1 F1", bn("sus"), 0.6);
@@ -111,8 +111,8 @@ add("trombone", "sus", "D#1 A#1 F2 C3 F3", (n) => tb(n, 1), 0.35, { hiss: true }
 add("trombone", "sus", "D#1 F1 A#1 D2 F2 C3 F3", (n) => tb(n, 3), 0.85);
 between("trombone", 57, 0.85, tb("C3", 3), 60, tb("F2", 3), 53);
 const tp = (v: number) => (n: string): string => `${B}Trumpet/sus/Sum_SHTrumpet_sus_${n}_v${v}_rr1.wav`;
-add("trumpet", "sus", "F2 C3 G3 D4 A4", tp(1), 0.35, { hiss: true });
-add("trumpet", "sus", "F2 A2 C3 D#3 G3 A#3 D4 F4 A4", tp(3), 0.85);
+add("trumpet", "sus", "C3 G3 D4 A4", tp(1), 0.35, { hiss: true });
+add("trumpet", "sus", "A2 C3 D#3 G3 A#3 D4 F4 A4", tp(3), 0.85);
 add("tuba", "sus", "A#0 D#1 F1 A#1 D2 F2 A#2", (n) => `${B}Tuba/sus/Tuba3_sus_${n}_v2_rr1_Mid.wav`, 0.6);
 
 add("harp", "pluck", "E1 B1 F2 C3 G3 D4 A4 E5 B5 F6 B6", (n) => `${S}Harp/KSHarp_${n}_${/E1/.test(n) ? "f" : "mf"}.wav`, 0.6, { up: 0, keep: 2.6, partials: [1, 3] });
@@ -122,7 +122,7 @@ add("harp", "pluck", "E1 B1 F2 C3 G3 D4 A4 E5 B5 F6 B6", (n) => `${S}Harp/KSHarp
   const more = { midi, take: 0, partials: [1, 1] as [number, number] };
   jobs.push({ inst: "timpani", art: "hit", src: `${P}Timpani${i + 1}_Hit_v${i === 0 ? "1_rr2" : i === 4 ? "3_rr2" : "1_rr1"}_Sum.wav`, vel: 0.35, keep: 2, ...more });
   jobs.push({ inst: "timpani", art: "hit", src: `${P}Timpani${i + 1}_Hit_v${i === 0 ? "3_rr2" : "4_rr1"}_Sum.wav`, vel: 0.85, keep: 2.2, ...more });
-  if (i !== 2) jobs.push({ inst: "timpani", art: "roll", src: `${P}Rolls/Timpani${i + 1}_Roll_v${i === 4 ? 4 : 5}_rr1_Sum.wav`, vel: 0.6, ...more, midi: [42.1, 47.5, 0, 52.35, 55][i]! });
+  if (i !== 2 && i !== 4) jobs.push({ inst: "timpani", art: "roll", src: `${P}Rolls/Timpani${i + 1}_Roll_v5_rr1_Sum.wav`, vel: 0.6, ...more, midi: [42.4, 47.55, 0, 52.35][i]! });
 });
 jobs.push({ inst: "cymbal", art: "swell", src: "Percussion/susCymb1-cresc-Median_v1.wav", midi: 60, vel: 0.6, take: 0, keep: 5 });
 jobs.push({ inst: "cymbal", art: "hit", src: "Percussion/susCymb1-hit_f_rr1.wav", midi: 60, vel: 0.6, take: 0, keep: 4 });
@@ -283,6 +283,83 @@ function pitch(ch: Ch, midi: number, a: number, n: number, partials: [number, nu
 
 // ---------------------------------------------------------------- shaping
 
+type Curve = [log2hz: number, db: number][];
+
+/** How loud each partial is while the note holds, under the loudest. */
+function partialsOf(x: Float32Array, midi: number): Curve {
+  const f0 = 440 * 2 ** ((pitch([x], midi, 0.6 * RATE, 1.5 * RATE, midi < 48 ? [2, 8] : [1, 6], true) - 69) / 12);
+  const out: Curve = [];
+  for (let k = 1; k * f0 < 10000 && k <= 40; k++) {
+    let p = 0;
+    for (let c = -30; c <= 30; c += 10) p = Math.max(p, at(x, 0.6 * RATE, 1.6 * RATE, k * f0 * 2 ** (c / 1200)));
+    out.push([Math.log2(k * f0), db(p)]);
+  }
+  const top = Math.max(...out.map((o) => o[1]));
+  return out.map(([f, d]) => [f, Math.max(d - top, -75)]);
+}
+
+function read(e: Curve, f: number): number {
+  if (f <= e[0]![0]) return e[0]![1];
+  for (let i = 1; i < e.length; i++) if (f <= e[i]![0]) {
+    const [a, b] = [e[i - 1]!, e[i]!];
+    return a[1] + ((b[1] - a[1]) * (f - a[0])) / (b[0] - a[0]);
+  }
+  return e.at(-1)![1];
+}
+
+/** A short filter with that curve, which moves nothing in time. */
+function tone(ch: Ch, gains: Curve): Ch {
+  const T = 1024;
+  const curve = Array.from({ length: T / 2 + 1 }, (_, i) => 10 ** (read(gains, Math.log2(Math.max(20, (i * RATE) / T))) / 20));
+  const fir = Float64Array.from({ length: T - 1 }, (_, t) => {
+    const d = t - (T / 2 - 1);
+    let s = curve[0]! + curve[T / 2]! * Math.cos(Math.PI * d);
+    for (let i = 1; i < T / 2; i++) s += 2 * curve[i]! * Math.cos((2 * Math.PI * i * d) / T);
+    return (s / T) * (0.5 + 0.5 * Math.cos((2 * Math.PI * d) / T));
+  });
+  return ch.map((x) => {
+    const n = Math.min(x.length, RATE * 6);
+    const y = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let t = 0; t < fir.length; t++) s += fir[t]! * (x[i + t - (T / 2 - 1)] ?? 0);
+      y[i] = s;
+    }
+    return y;
+  });
+}
+
+/**
+ * Where a room or another microphone made one note darker or brighter than the
+ * notes beside it, meet them half way. At most 5 dB, and only in broad strokes.
+ */
+function voice(ch: Ch, midi: number, beside: { ch: Ch; midi: number }[]): Ch {
+  const broad = (c: Ch, m: number): Curve => {
+    const each = c.map((x) => partialsOf(x, m));
+    const lows = Math.log2(440 * 2 ** ((m - 69) / 12));
+    const grid = Array.from({ length: 28 }, (_, i) => 5.2 + i * 0.3).filter((f) => f >= lows - 0.15 && f < 13.2);
+    const rows = grid.map((f): [number, number] => {
+      let s = 0, w = 0;
+      for (const e of each) for (let j = -4; j <= 4; j++) {
+        const g = 0.5 + 0.5 * Math.cos((Math.PI * j) / 5);
+        s += g * read(e, f + j * 0.12);
+        w += g;
+      }
+      return [f, s / w];
+    });
+    // Compared at the same loudness, taken over the middle of the instrument's sound.
+    const mid = rows.filter(([f]) => f > 6.5 && f < 10.5);
+    const loud = 10 * Math.log10(mid.reduce((s, [, d]) => s + 10 ** (d / 10), 0) / mid.length);
+    return rows.map(([f, d]) => [f, d - loud]);
+  };
+  const own = broad(ch, midi);
+  const others = beside.map((b) => broad(b.ch, b.midi));
+  return tone(ch, own.map(([f, d]): [number, number] => {
+    const want = others.reduce((s, o) => s + read(o, f), 0) / others.length;
+    return [f, Math.max(-5, Math.min(5, 0.5 * (want - d)))];
+  }));
+}
+
 /** Moves a note to a pitch nobody played, then sets each partial to what the notes either side of it say it should be. */
 function morph(ch: Ch, srcMidi: number, other: Ch, otherMidi: number, target: number): Ch {
   const ratio = 2 ** ((target - srcMidi) / 12);
@@ -303,48 +380,11 @@ function morph(ch: Ch, srcMidi: number, other: Ch, otherMidi: number, target: nu
     }
     return y;
   });
-  const partialsOf = (x: Float32Array, midi: number): [number, number][] => {
-    const f0 = 440 * 2 ** ((pitch([x], midi, 0.6 * RATE, 1.5 * RATE, [1, 6], true) - 69) / 12);
-    const out: [number, number][] = [];
-    for (let k = 1; k * f0 < 10000; k++) {
-      let p = 0;
-      for (let c = -30; c <= 30; c += 5) p = Math.max(p, at(x, 0.6 * RATE, 2.4 * RATE, k * f0 * 2 ** (c / 1200)));
-      out.push([Math.log2(k * f0), db(p)]);
-    }
-    const top = Math.max(...out.map((o) => o[1]));
-    return out.map(([f, d]) => [f, Math.max(d - top, -75)]);
-  };
-  const read = (e: [number, number][], f: number): number => {
-    if (f <= e[0]![0]) return e[0]![1];
-    for (let i = 1; i < e.length; i++) if (f <= e[i]![0]) {
-      const [a, b] = [e[i - 1]!, e[i]!];
-      return a[1] + ((b[1] - a[1]) * (f - a[0])) / (b[0] - a[0]);
-    }
-    return e.at(-1)![1];
-  };
   const mine = partialsOf(ch[0]!, srcMidi), theirs = partialsOf(other[0]!, otherMidi);
   const now = partialsOf(moved[0]!, target);
   const blend = Math.abs(target - srcMidi) / Math.abs(otherMidi - srcMidi);
   const gains = now.map(([f, d]): [number, number] => [f, Math.max(-24, Math.min(12, (1 - blend) * read(mine, f) + blend * read(theirs, f) - d))]);
-  // A short zero-phase filter with that curve.
-  const T = 1024;
-  const curve = Array.from({ length: T / 2 + 1 }, (_, i) => 10 ** (read(gains, Math.log2(Math.max(20, (i * RATE) / T))) / 20));
-  const fir = Float64Array.from({ length: T - 1 }, (_, t) => {
-    const d = t - (T / 2 - 1);
-    let s = curve[0]! + curve[T / 2]! * Math.cos(Math.PI * d);
-    for (let i = 1; i < T / 2; i++) s += 2 * curve[i]! * Math.cos((2 * Math.PI * i * d) / T);
-    return (s / T) * (0.5 + 0.5 * Math.cos((2 * Math.PI * d) / T));
-  });
-  return moved.map((x) => {
-    const n = Math.min(x.length, RATE * 5);
-    const y = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      let s = 0;
-      for (let t = 0; t < fir.length; t++) s += fir[t]! * (x[i + t - (T / 2 - 1)] ?? 0);
-      y[i] = s;
-    }
-    return y;
-  });
+  return tone(moved, gains);
 }
 
 interface Shaped { ch: Ch; loop?: [number, number] }
@@ -378,8 +418,8 @@ function hold(src: Ch, job: Job): Shaped {
   });
 
   // Look for the two places that sound most alike, so the crossfade joins like to like.
-  const fade = Math.round((section || roll ? 0.27 : 0.2) * RATE);
-  const [lo, hi] = section ? [1.65, 2.05] : roll ? [1.65, 2.1] : [1.6, 1.9];
+  const fade = Math.round((section || roll ? 0.25 : 0.2) * RATE);
+  const lo = 1.6;
   const D = 8;
   const small = ch.map((x) => {
     const n = Math.floor(x.length / D);
@@ -393,24 +433,29 @@ function hold(src: Ch, job: Job): Shaped {
   });
   let best = { r: -2, s: 0, e: 0, score: -9 };
   const m = Math.floor(fade / D);
-  const slack = section ? 0.3 : 0.2;
   const first = Math.floor((settle + fade) / D);
-  for (let s = first; s <= (settle + fade + slack * RATE) / D; s += Math.round((0.025 * RATE) / D)) {
-    let aa = 0;
-    for (const x of small) for (let i = s - m; i < s; i++) aa += x[i]! ** 2;
-    const e0 = s + Math.floor((lo * RATE) / D), e1 = Math.min(s + Math.floor((hi * RATE) / D), small[0]!.length - 1);
-    let bb = 0;
-    for (const x of small) for (let i = e0 - m; i < e0; i++) bb += x[i]! ** 2;
-    for (let e = e0; e < e1; e++) {
-      let ab = 0;
-      for (const x of small) for (let i = 1; i <= m; i += 2) ab += x[s - i]! * x[e - i]!;
-      const r = (2 * ab) / Math.sqrt(aa * bb + 1e-20);
-      // Every extra second is kept in memory by whoever plays this, so it has to earn it.
-      const score = r - ((section ? 0.4 : 0.3) * (e - first) * D) / RATE;
-      if (score > best.score) best = { r, s: s * D, e: e * D, score };
-      for (const x of small) bb += x[e]! ** 2 - x[e - m]! ** 2;
+  const seek = (slack: number, reach: number, cost: number): void => {
+    best.score = -9;
+    for (let s = first; s <= (settle + fade + slack * RATE) / D; s += Math.round((0.025 * RATE) / D)) {
+      let aa = 0;
+      for (const x of small) for (let i = s - m; i < s; i++) aa += x[i]! ** 2;
+      const e0 = s + Math.floor((lo * RATE) / D), e1 = Math.min(s + Math.floor(((lo + reach) * RATE) / D), small[0]!.length - 1);
+      let bb = 0;
+      for (const x of small) for (let i = e0 - m; i < e0; i++) bb += x[i]! ** 2;
+      for (let e = e0; e < e1; e++) {
+        let ab = 0;
+        for (const x of small) for (let i = 1; i <= m; i += 2) ab += x[s - i]! * x[e - i]!;
+        const r = (2 * ab) / Math.sqrt(aa * bb + 1e-20);
+        // Every extra second is kept in memory by whoever plays this, so it has to earn it.
+        const score = r - (cost * (e - first) * D) / RATE;
+        if (score > best.score) best = { r, s: s * D, e: e * D, score };
+        for (const x of small) bb += x[e]! ** 2 - x[e - m]! ** 2;
+      }
     }
-  }
+  };
+  seek(section ? 0.3 : 0.2, section || roll ? 0.4 : 0.3, section ? 0.4 : 0.3);
+  // Some notes don't hold still that soon. Those may take longer.
+  if (!section && best.r < (roll ? 0.45 : 0.9)) seek(0.6, 0.8, 0.12);
   // Down to the sample.
   const { s } = best;
   let e = best.e, r = -2;
@@ -510,6 +555,9 @@ function strike(src: Ch, job: Job): Shaped {
 
 // ---------------------------------------------------------------- one zone
 
+/** Rooms and microphones differ note by note here. A clarinet's registers differ too, but that's the clarinet. */
+const VOICED = new Set(["violins", "violas", "celli", "basses"]);
+
 const NAMES = ["c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b"];
 const nameOf = (m: number): string => `${NAMES[((Math.round(m) % 12) + 12) % 12]}${Math.floor(Math.round(m) / 12) - 1}`;
 
@@ -524,8 +572,23 @@ async function build(job: Job): Promise<OrchestraZone> {
     highpass(other, 30);
     src = morph(src, job.from.midi, other, job.from.otherMidi, job.midi);
   }
+  if (long && VOICED.has(job.inst)) {
+    const row = jobs.filter((j) => j.inst === job.inst && j.art === job.art && j.vel === job.vel).sort((a, b) => a.midi - b.midi);
+    const i = row.indexOf(job);
+    const beside = await Promise.all([row[i - 1], row[i + 1]].filter((j) => j !== undefined).map(async (j) => {
+      const ch = await decode(join(BASE, j.src));
+      return { ch: job.stereo ? ch : one(ch), midi: j.midi };
+    }));
+    src = voice(src, job.midi, beside);
+  }
   const shaped = long ? hold(src, job) : strike(src, job);
   const { ch } = shaped;
+  if (ch.length === 2 && shaped.loop) {
+    // The players sat where they sat, but a tune shouldn't jump from ear to ear.
+    const [l, r] = ch.map((x) => power([x], ...shaped.loop!));
+    const g = (r! / l!) ** 0.25;
+    ch.forEach((x, c) => { for (let i = 0; i < x.length; i++) x[i]! *= c ? 1 / g : g; });
+  }
   let peak = 0;
   for (const x of ch) for (const v of x) peak = Math.max(peak, Math.abs(v));
   // Opus overshoots a little, so leave it room. `level` says how loud it came out.
