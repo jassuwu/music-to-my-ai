@@ -12,7 +12,8 @@ export class Markdown {
   private place: Place = "prose";
   private level = 0;
   private ordinal = 0;
-  private items = 0;
+  /** Items so far at each nesting level. */
+  private items: number[] = [];
   private rows = 0;
   private fenced = false;
   private atLineStart = true;
@@ -123,8 +124,10 @@ export class Markdown {
     m = /^(\s*)(?:([-*+])|(\d{1,3})[.)])\s+/.exec(line);
     if (m) {
       const level = 1 + Math.floor(m[1]!.length / 2);
-      this.items = this.place === "list" ? this.items + 1 : 1;
-      this.start("list", level, m[3] ? Number(m[3]) : this.items);
+      if (this.place !== "list") this.items = [];
+      this.items.length = Math.min(this.items.length, level + 1);
+      this.items[level] = m[3] ? Number(m[3]) : (this.items[level] ?? 0) + 1;
+      this.start("list", level, this.items[level]!);
       return m[0].length;
     }
     if (/^\s*\|/.test(line)) {

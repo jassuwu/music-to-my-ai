@@ -24,8 +24,24 @@ const ASKS =
 /** Dots that don't end anything: e.g. i.e. vs. Dr. 3. U.S. */
 const NOT_AN_END = /^\d{1,3}\.$|(?:^|[\s(])(?:e\.g|i\.e|vs|cf|approx|mr|mrs|ms|dr|st|fig|[b-hj-z])\.$/i;
 
-const CLAUSE = /[,;:—–)]$/;
-const CLOSERS = /["'”’)\]*_`]+$/;
+const CLAUSE = /[,;:—–)、，；：،؛]$/;
+const CLOSERS = /["'”’)\]*_`」』）】]+$/;
+/** Full stops and question marks, wherever you learned to write. */
+const ENDS = /[!…。！｡।॥۔]$/;
+const ASKED = /[?？؟]$/;
+/** Scripts written without spaces still have places to breathe. */
+const BITS = /\s+|[^\s。！？｡।॥、，；：]+[。！？｡।॥、，；：」』）】]*|[。！？｡।॥、，；：」』）】]+/g;
+const WIDE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/g;
+
+/** Two wide characters are about a word. */
+function countWords(text: string): number {
+  const wide = text.match(WIDE)?.length ?? 0;
+  const rest = text.replace(WIDE, " ").match(/[^\s]*[\p{L}\p{N}][^\s]*/gu)?.length ?? 0;
+  return rest + Math.ceil(wide / 2);
+}
+
+const indentOf = (line: string): number =>
+  Math.floor((/^[ \t]*/.exec(line)?.[0].replace(/\t/g, "    ").length ?? 0) / 2);
 
 function hash(str: string, seed: number): number {
   let h = 2166136261 ^ seed;
@@ -97,10 +113,14 @@ export class Reader {
     };
 
     let lines = 0;
+    let indent = 0;
     if (code) {
       const parts = a.text.split("\n");
       lines = parts.length - 1;
       const last = parts[parts.length - 1] ?? "";
+      // The indent of the first line in here with something on it.
+      const seen = [this.line + (parts[0] ?? ""), ...parts.slice(1)];
+      indent = indentOf(seen.find((l) => l.trim() !== "") ?? seen[seen.length - 1]!);
       this.line = lines > 0 ? last : this.line + last;
       if (lines > 0) strongest("line", last.length);
       else if (/\s$/.test(a.text)) strongest("word", 0);
@@ -110,7 +130,7 @@ export class Reader {
       // Walk the words, so a boundary in the middle of a big piece counts.
       const text = a.text;
       let i = 0;
-      const re = /\S+|\s+/g;
+      const re = new RegExp(BITS);
       this.fresh = false;
       for (let m = re.exec(text); m; m = re.exec(text)) {
         const bit = m[0];
@@ -121,19 +141,15 @@ export class Reader {
           this.sentence += " ";
           continue;
         }
+        if (this.lastAsked && /[\p{L}\p{N}]/u.test(bit)) this.lastAsked = false;
         this.sentence += bit;
         const bare = this.sentence.trimStart().replace(CLOSERS, "");
-        const end = bare[bare.length - 1];
         // A dot at the very end of a piece may be "3." of "3.14"; the next
         // piece would tell, but a note can't wait for it.
-        if (end === "?" ) {
+        if (ASKED.test(bare)) {
           strongest("question", tail);
           this.finish(true);
-        } else if (
-          end === "!" ||
-          end === "…" ||
-          (end === "." && !NOT_AN_END.test(bare))
-        ) {
+        } else if (ENDS.test(bare) || (bare.endsWith(".") && !NOT_AN_END.test(bare))) {
           strongest("sentence", tail);
           this.finish(false);
         } else if (CLAUSE.test(bit) || bit === "-") {
@@ -143,14 +159,12 @@ export class Reader {
       if (this.sentence.trim() === "") this.fresh = stop === "sentence" || stop === "question";
     }
 
-    const indent = code ? Math.floor((/^[ \t]*/.exec(this.line)?.[0].replace(/\t/g, "  ").length ?? 0) / 2) : 0;
-
     const stroke: Stroke = {
       type: "stroke",
       stream: this.stream,
       at: a.at,
       chars: a.text.length,
-      words: (a.text.match(/\S+/g) ?? []).length,
+      words: countWords(a.text),
       lines,
       place: a.place,
       level: a.level,
