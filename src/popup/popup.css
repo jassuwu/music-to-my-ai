@@ -51,7 +51,7 @@ button {
 }
 button:hover:not(:disabled) { background: light-dark(rgb(60 40 110 / 0.16), rgb(200 180 255 / 0.2)); }
 button:disabled { opacity: 0.45; cursor: default; }
-kbd { margin-left: auto; font: 11px ui-monospace, Menlo, monospace; color: var(--soft); }
+#key { margin-left: auto; padding: 6px 8px; background: none; font-size: 12px; color: var(--soft); text-align: right; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .hide { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 [hidden] { display: none; }

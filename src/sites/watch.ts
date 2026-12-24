@@ -52,6 +52,8 @@ const GIVE_UP = 600;
 const GRACE = 0.4;
 /** Quiet this long, and something newer on the page may be the reply now. */
 const LULL = 1.5;
+/** Looking for a newer reply may take this share of the time and no more. */
+const SHARE = 0.03;
 /** Growths needed, and the window, before a page that isn't sure is believed. */
 const PROOF = 3;
 const PROOF_WINDOW = 2;
@@ -84,6 +86,7 @@ export class Watcher {
   private lastGrowth = 0;
   private lastLook = -1;
   private lastScan = -1;
+  private scanCost = 0;
   private goneAt = 0;
   private stopped = 0;
   private wrote = false;
@@ -170,7 +173,10 @@ export class Watcher {
       else for (const n of r.addedNodes) this.changedNodes.add(n);
     }
     if (!worth) return;
-    const wait = GLANCE - (this.now() - this.lastLook);
+    const now = this.now();
+    // On a long page finding the newest reply is the dear part. Ration it.
+    const rest = this.elsewhere && !(this.live && reply?.isConnected) ? this.scanCost / SHARE - (now - this.lastScan) : 0;
+    const wait = Math.max(rest, GLANCE - (now - this.lastLook));
     if (wait <= 0) this.look();
     else this.look_ ??= setTimeout(() => this.safely(() => this.look()), wait * 1000);
   }
@@ -209,8 +215,9 @@ export class Watcher {
     const here = this.reply?.isConnected === true;
     if (here && !this.elsewhere) return;
     if (this.live && here && (at - this.lastGrowth < LULL || at - this.lastScan < 0.25)) return;
-    this.lastScan = at;
     const all = this.page.replies();
+    this.lastScan = this.now();
+    this.scanCost = this.lastScan - at;
     const last = all[all.length - 1] ?? null;
     if (this.live && !here) {
       this.goneAt ||= at;

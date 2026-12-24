@@ -8,9 +8,9 @@
   <body>
     <div class="pane">
       <canvas id="lines" aria-hidden="true"></canvas>
-      <label class="switch"><input type="checkbox" role="switch" id="on" /><span id="on-word">on</span></label>
+      <label class="switch"><input type="checkbox" role="switch" id="on" aria-label="music" /><span id="on-word" aria-hidden="true">on</span></label>
     </div>
-    <p id="state" role="status"></p>
+    <p id="state" aria-live="polite"></p>
     <fieldset id="sounds"><legend class="hide">sound</legend></fieldset>
     <label class="row slide">volume <input type="range" id="volume" min="0" max="100" step="1" /></label>
     <label class="row"><input type="checkbox" id="away" /> only when i'm looking at something else</label>
@@ -18,7 +18,7 @@
     <footer>
       <button id="again">play the last one again</button>
       <button id="keep">keep it</button>
-      <kbd id="key"></kbd>
+      <button id="key"></button>
     </footer>
     <script src="popup.js"></script>
   </body>

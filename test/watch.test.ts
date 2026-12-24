@@ -535,6 +535,64 @@ describe("somewhere it hasn't been", () => {
 });
 
 describe("whatever happens", () => {
+  test("a reply emptied and filled again a moment later isn't said twice", async () => {
+    const o = watch("chatgpt");
+    el(STOP);
+    const m = el(TURN(2, "<p></p>")).querySelector("[data-message-author-role]")!;
+    await say(m.querySelector("p")!, "A fairly long sentence that they are about to draw again ");
+    m.innerHTML = "";
+    await wait(120);
+    m.innerHTML = "<p>A fairly long sentence that they are about to draw again </p>";
+    await wait(120);
+    await say(m.querySelector("p")!, "and carry on.");
+    expect(o.text()).toBe("A fairly long sentence that they are about to draw again and carry on.");
+    expect(o.begins()).toBe(1);
+  });
+
+  test("a page with some other stop button on it all day still hears the next reply", async () => {
+    const o = watch("gemini");
+    el('<button aria-label="Stop reading aloud">x</button>');
+    await say(el("<model-response><p></p></model-response>").querySelector("p")!, "The first one, all of it.", 60);
+    await wait(5000);
+    await say(el("<model-response><p></p></model-response>").querySelector("p")!, "The second one, all of it.", 60);
+    expect(o.text()).toBe("The first one, all of it.The second one, all of it.");
+    expect(o.hows).toEqual(["done"]);
+  });
+
+  test("a hidden tab's timers are late; a nudge from outside keeps it moving", async () => {
+    let clock = 0;
+    const o = watch("claude", () => clock);
+    const m = el('<div data-is-streaming="true"><p></p></div>');
+    const p = m.querySelector("p")!;
+    for (const word of ["one ", "two ", "three."]) {
+      p.append(word);
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+      clock += 0.25;
+      o.w.nudge();
+    }
+    m.setAttribute("data-is-streaming", "false");
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    clock += 0.25;
+    o.w.nudge();
+    expect(o.text()).toBe("one two three.");
+    expect(o.hows).toEqual(["done"]);
+  });
+
+  test("a long busy page doesn't get searched without a rest", async () => {
+    let clock = 0;
+    let searches = 0;
+    const slow = { sure: false, state: () => "unknown" as const, replies: () => (searches++, (clock += 0.006), []) };
+    const w = new Watcher(slow, { begin() {}, arrive() {}, end() {} }, () => clock);
+    stops.push(w.start());
+    for (let i = 0; i < 100; i++) {
+      el(`<a>${i}</a>`);
+      for (let k = 0; k < 4; k++) await Promise.resolve();
+      clock += 0.03;
+    }
+    // Three seconds, six milliseconds a go: a few percent, not a fifth.
+    expect(searches).toBeLessThan(25);
+  });
+
   test("a page that throws at us gets silence, and another chance", async () => {
     const o = watch("claude");
     const m = el('<div data-is-streaming="true"><p></p></div>');
