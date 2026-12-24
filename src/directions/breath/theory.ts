@@ -156,8 +156,6 @@ export function voice(key: Key, chord: Chord, from: Hands, tune: number, parts: 
       if (was !== null && was !== undefined && i > 0) {
         const d = Math.abs(v[i]! - was);
         c += i === 3 ? (d > 4 ? 1.5 + d * 0.3 : d * 0.25) : d === 0 ? 0.35 : d <= 1 ? 0 : d * d * 0.55;
-        // Coming down by step onto a chord tone: somebody can be late for it.
-        if (d === 1 && v[i]! < was && i < 3) c -= 0.9;
       }
       for (let j = i + 1; j < 4; j++) {
         if (!parts[j]) continue;
@@ -185,6 +183,16 @@ export function voice(key: Key, chord: Chord, from: Hands, tune: number, parts: 
     for (const d of degs) {
       const k = chord.tones.indexOf(d);
       if (k > 2) c += 0.8;
+    }
+    // Somebody who can be late for this chord is worth going out of the way for.
+    const floor = parts[3] ? b : Math.min(...live);
+    for (let i = 0; i < 3; i++) {
+      const was = from[i];
+      if (!parts[i] || was === null || was === undefined) continue;
+      if (leans(key, chord, was, v[i]!, floor, v.filter((_, j) => j !== i && parts[j]))) {
+        c -= 3.6;
+        break;
+      }
     }
     c += Math.abs(at(b) - 46) * 0.06 + Math.abs(at(t) - 57) * 0.05;
     if (c < least) [least, best] = [c, v];

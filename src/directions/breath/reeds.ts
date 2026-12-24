@@ -45,7 +45,7 @@ export interface Voicing {
 }
 
 export const VOICING: Voicing = {
-  loud: -13, range: 32, speak: 0.026, slur: 0.075, hang: 0.5, thread: 9, swell: 0.1, hiss: -36, chiff: -21,
+  loud: -23, range: 32, speak: 0.026, slur: 0.075, hang: 0.5, thread: 9, swell: 0.1, hiss: -36, chiff: -21,
   open: 6200, shut: 620, wetNear: 0.2, wetFar: 0.5, far: 8,
 };
 

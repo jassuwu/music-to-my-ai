@@ -307,10 +307,21 @@ export class BreathComposer implements Composer {
       // Not the way it went last time.
       for (let i = 1; i < this.past.length; i++) if (this.past[i] === name && this.past[i - 1] === last) w *= 0.35;
       if (last === name) w *= 0.3;
+      if (this.hangs(c)) w *= 2.2;
       names.push(name);
       odds.push(w);
     }
     return CHORDS[pick(p.r, names, odds)]!;
+  }
+
+  /** Is anybody holding a note that would lean over this chord's bass? */
+  private hangs(chord: Chord): boolean {
+    const bass = this.key.midi(chord.bass, chord);
+    return [S, A, T].some((c) => {
+      const h = this.hand[c];
+      if (h === null || h === undefined || !chord.tones.slice(0, 3).includes(mod7(h - 1))) return false;
+      return [2, 5, 10, 11].includes(mod12(this.key.midi(h, this.chord) - bass));
+    });
   }
 
   /**
@@ -582,7 +593,7 @@ export class BreathComposer implements Composer {
   private sing(p: Player, m: Stroke, at: number, cause: number, last: number): void {
     let to = this.wants(p);
     const way = Math.sign(to - p.step) || 1;
-    const strong = m.begins || m.stop === "clause";
+    const strong = m.begins || m.stop === "clause" || m.stop === "sentence";
     if ((strong || Math.abs(to - p.step) > 1 || this.grinds(S, to)) && !this.chord.tones.includes(mod7(to))) to = this.settle(to, way);
     if (this.grinds(S, to)) to = this.settle(to + way, way);
     const peak = p.tune.length > 0 && to >= Math.max(...p.tune);
