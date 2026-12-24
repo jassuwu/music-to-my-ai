@@ -300,14 +300,15 @@ export class RagaComposer implements Composer {
     if (fresh || v.phrase.length === 0) this.open(v, s);
     if (s.asking && !v.asking && s.sofar < 60) {
       v.asking = true;
-      this.take(v, this.choose(v, this.r.rise, v.at));
+      this.climb(v);
     }
     const out: Gesture[] = [];
-    let vel = 0.5 + (s.begins ? 0.07 : 0) - (s.place === "quote" ? 0.1 : 0);
+    let vel = 0.5 + (s.begins ? 0.05 : 0) - (s.place === "quote" ? 0.1 : 0);
 
     if (s.stop === "question") {
       v.asking = false;
-      const door = this.nearest(v, [this.r.door], v.at + 3);
+      // Up, whatever else. If there's no room left above, it dipped first (see climb).
+      const door = this.nearest(v, [this.r.door], v.at + 3, v.at < 12 ? v.at : -Infinity);
       out.push(this.strike(v, at, cause, door, { vel: vel + 0.04, role: "lead", lean: true }));
       v.since = 0;
       v.phrase = [];
@@ -318,9 +319,12 @@ export class RagaComposer implements Composer {
     const lands = s.stop === "sentence" && this.ripe(v);
     let note = lands ? this.landing(v) : this.step(v, s);
     if (lands) v.asking = false;
-    const accent = note.p > 9 ? 0.05 : note.p < -3 ? -0.02 : 0;
-    vel += accent + (lands ? 0.03 : note.rest ? 0.03 : note.long < 1 ? -0.08 : 0) + wobble(r) * 0.045;
-    const breath = lands ? 1.7 + r() * 0.4 : s.stop === "clause" ? Math.max(1.2, note.long) : note.long;
+    // A phrase leans into its top and its resting notes, and passes lightly over the rest.
+    const along = v.phrase.length > 1 ? Math.min(1, v.next / v.phrase.length) : 1;
+    vel += 0.05 * Math.sin(Math.PI * along) + 0.009 * Math.max(-5, Math.min(6, note.p - 4));
+    vel += lands ? 0.02 : note.rest ? 0.05 : note.long < 1 ? -0.15 : -0.03;
+    vel += wobble(r) * 0.06;
+    const breath = lands ? 2.2 + r() * 0.5 : s.stop === "clause" ? Math.max(1.4, note.long) : note.long;
     this.wait(v, s, breath * (0.93 + r() * 0.14));
 
     out.push(this.strike(v, at, cause, note.p, {
@@ -385,6 +389,14 @@ export class RagaComposer implements Composer {
     // Sa under a full stop would say it's over.
     if (s.stop === "sentence" && mod12(n.p) === 0) return this.landing(v);
     return n;
+  }
+
+  /** It reads like a question: from here on the line only goes up. */
+  private climb(v: Voice): void {
+    this.take(v, this.choose(v, this.r.rise, v.at));
+    // From wherever it is, if there's still some way to go. Otherwise it dips and starts over, as a voice does.
+    const i = v.phrase.findIndex((n) => n.p > v.at && goes(this.r, v.at, n.p));
+    if (v.at < 8 && i > 0) v.next = i;
   }
 
   /** What comes after a phrase: mostly the same idea again, sometimes not. */
@@ -474,12 +486,12 @@ export class RagaComposer implements Composer {
   }
 
   /** Closest note of these kinds the line could go to, and the players around it could bear. */
-  private nearest(v: Voice, kinds: readonly number[], around: number): number {
+  private nearest(v: Voice, kinds: readonly number[], around: number, floor = -Infinity): number {
     let best = around;
     let cost = Infinity;
     const house = mod12(this.r.houses[v.house % this.r.houses.length]!);
     for (let p = Math.round(around) - 12; p <= around + 12; p++) {
-      if (!kinds.includes(mod12(p)) || p < -10 || p > 19) continue;
+      if (!kinds.includes(mod12(p)) || p < -10 || p > 19 || p < floor) continue;
       let c = Math.abs(p - around) + (p === v.at ? 4 : 0) + (goes(this.r, v.at, p) ? 0 : 3);
       if (mod12(p) === house) c -= 1;
       for (const o of this.voices.values()) {
