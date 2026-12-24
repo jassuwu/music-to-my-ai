@@ -96,7 +96,8 @@ export async function recording(id: string, over: { site?: string; seed?: number
   const pace = PACES[site]!;
   const seed = over.seed ?? [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
   const { pieces, last } = stream(m[2]!.trimEnd(), pace, seed);
-  return { id, title: meta.title ?? id, site, pieces, end: { at: last + pace.tell, how: "done" } };
+  const how = (meta.end ?? "done") as Recording["end"]["how"];
+  return { id, title: meta.title ?? id, site, pieces, end: { at: last + (how === "done" ? pace.tell : 0.3), how } };
 }
 
 /** The recording as a composer hears it, starting at `from` seconds. */
