@@ -7,7 +7,7 @@
  * Source   University of Iowa Musical Instrument Samples, Bb clarinet and bass
  *          clarinet, recorded in an anechoic chamber
  * Author   Lawrence Fritts, Electronic Music Studios, University of Iowa
- * Link     https://theremin.music.uiowa.edu/MIS.html
+ * Link     theremin.music.uiowa.edu/MIS.html
  * Licence  "freely available on this website and may be downloaded and used for
  *          any projects, without restrictions"
  */

@@ -1103,8 +1103,9 @@ export class BreathComposer implements Composer {
     for (let s = p.step - 4; s <= p.step + 2; s++) {
       const midi = this.key.midi(s);
       if (![0, 2, 4].includes(mod7(s)) || midi < Math.min(62, this.key.midi(p.step) - 2) || midi < 57 || midi > 79) continue;
+      // Down there nobody fits between the tune and the tenor, so the tune had better be the third.
       const d = s - p.step;
-      const v = (d === -1 ? 0 : d === 0 ? 1.2 : Math.abs(d) * 0.9 + (d > 0 ? 0.6 : 0)) + (mod7(s) === 4 ? 1.8 : 0);
+      const v = (d === -1 ? 0 : d === 0 ? 1.2 : Math.abs(d) * 0.9 + (d > 0 ? 0.6 : 0)) + (mod7(s) === 4 ? 1.8 : 0) + (midi < 62 && mod7(s) !== 2 ? 3 : 0);
       if (v < best) [best, to] = [v, s];
     }
     this.turn(p, t, at, chord, to, { vel: 0.6 + carry, parts: [true, true, true, true], late: t > at ? 0.34 : 0.38, spread: 0.035, deep: true, last: 5.5, final: true });

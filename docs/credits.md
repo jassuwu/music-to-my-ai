@@ -9,6 +9,7 @@ Checked at the source, not from memory. Each pack's `pack.json` says the same th
 | nylon, the finger noises | [freesound 833157](https://freesound.org/s/833157) | bangcorrupt | CC0 1.0 |
 | postcards, vibraphone and marimba | [VCSL](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | CC0 1.0 |
 | postcards, kalimba | none. Worked out as it plays | | |
+| breath | none. The tone is worked out as it plays, from the spectra of real clarinets in the [University of Iowa recordings](https://theremin.music.uiowa.edu/MIS.html). The noise of the breath is made up | Lawrence Fritts, University of Iowa Electronic Music Studios | as nylon |
 | raga | none. The string, the bridge and the body are worked out as they play | | |
 
 The letters on the site are M PLUS Rounded 1c, SIL Open Font License 1.1.

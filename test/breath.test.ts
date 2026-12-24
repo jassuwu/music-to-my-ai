@@ -200,7 +200,9 @@ describe("what it says", () => {
       expect(trace.some(([, w]) => w === "home")).toBe(true);
       const bass = last.filter((x) => chair(x) === B).pop()!;
       expect(bass.midi).toBeLessThan(48);
-      const final = [S, A, T].map((c) => last.filter((x) => chair(x) === c).pop()).filter((x) => x !== undefined);
+      // Whoever was told to leave as it came home isn't part of the last chord.
+      const left = (x: Note): boolean => last.some((y) => y.at > x.at && (((y.hint?.leave ?? 0) >> chair(x)) & 1) === 1);
+      const final = [S, A, T].map((c) => last.filter((x) => chair(x) === c).pop()).filter((x): x is Note => x !== undefined && !left(x));
       for (const x of final) expect([0, 4, 7]).toContain(mod12(Math.round(x.midi) - Math.round(bass.midi)));
       expect(final.some((x) => mod12(Math.round(x.midi) - Math.round(bass.midi)) === 4)).toBe(true);
       // And one at a time they stop.

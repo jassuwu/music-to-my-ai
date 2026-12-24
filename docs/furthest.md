@@ -29,7 +29,7 @@ A direction is a composer plus an instrument (`src/directions/`). Everything els
 
 ## what else earns a place
 
-- **Agents.** Claude Code and Codex write down what they say as they say it. `bun run listen` reads along and plays them, as an ensemble. This is where jass's own agents talk.
+- **Agents.** Claude Code and Codex write down what they've said, a message at a time and a moment late. `bun run listen` reads along and plays them, as an ensemble. This is where jass's own agents talk.
 - **Keep that one.** The last reply, as a wav, from the popup. The notes are all it remembers.
 - Not yet: a sound per model. The chair and the key already tell tabs apart. Add it when someone asks.
 - Not here: anything drawn on their chat page. One toy, one job.
