@@ -2,7 +2,7 @@
 title: what am i listening to?
 site: slow
 ---
-me, talking. every bit that lands plays a note.
+me, talking. every word or so plays a note.
 
 <!-- wait 0.7 -->
 ```js

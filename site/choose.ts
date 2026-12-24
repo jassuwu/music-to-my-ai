@@ -12,7 +12,7 @@ const REPLIES: [string, string][] = [["question", "a short answer"], ["essay", "
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"];
 
 async function main(): Promise<void> {
-  const replies = new Map(((await (await fetch("replies.json")).json()) as Recording[]).map((r) => [r.id, r]));
+  const replies = new Map(((await (await fetch("long.json")).json()) as Recording[]).map((r) => [r.id, r]));
   await Promise.all([document.fonts.load("800 40px rounded"), document.fonts.load("500 40px rounded")]).catch(() => {});
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const glass = surface($<HTMLCanvasElement>("glass"));
@@ -29,20 +29,36 @@ async function main(): Promise<void> {
   let far = false;
   $("count").textContent = WORDS[DIRECTIONS.length] ?? String(DIRECTIONS.length);
   const mark = (): void => {
-    for (const b of document.querySelectorAll<HTMLElement>("[data-sound]")) b.setAttribute("aria-checked", String(b.dataset.sound === show.sound));
+    for (const b of document.querySelectorAll<HTMLElement>("[data-sound]")) b.setAttribute("aria-checked", String(show.loud && b.dataset.sound === show.sound));
     for (const b of document.querySelectorAll<HTMLElement>("[data-reply]")) b.setAttribute("aria-pressed", String(b.dataset.reply === reply && show.mood === "playing"));
   };
   show.onMood = mark;
+  // Until someone presses something it's a silent film, and nothing says it's playing.
+  const open = async (): Promise<void> => {
+    $("loud").textContent = "one moment";
+    await show.open().catch((e) => {
+      $("loud").textContent = "this browser won't let me make sound";
+      throw e;
+    });
+    $("loud").hidden = true;
+  };
   const play = async (id = reply): Promise<void> => {
     reply = id;
-    await show.open();
-    show.play(replies.get(id)!, far ? { near: 0 } : {});
+    await open();
+    show.play(replies.get(id)!);
     mark();
+    // Only where the repo is, which is where it can be done.
+    if (/^(localhost|127\.)/.test(location.hostname) && show.sound !== OLD) {
+      $("pick").hidden = false;
+      $("pick").textContent = `this one? bun run pick ${show.sound} and it's what everyone hears first.`;
+    }
   };
   const use = async (sound: string): Promise<void> => {
-    await show.open();
+    const first = !show.loud;
+    await open();
     await show.use(sound);
-    if (show.mood !== "playing") await play();
+    if (first || show.mood !== "playing") await play();
+    else if (sound !== OLD) $("pick").textContent = $("pick").textContent!.replace(/pick \w+/, `pick ${sound}`);
     mark();
   };
 
@@ -72,8 +88,10 @@ async function main(): Promise<void> {
   $("far").onclick = () => {
     far = !far;
     $("far").setAttribute("aria-pressed", String(far));
-    void play();
+    show.move(far ? 0 : 1);
+    if (show.mood !== "playing" || !show.loud) void play();
   };
+  $("loud").onclick = () => void play();
   $("stop").onclick = () => show.stop();
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

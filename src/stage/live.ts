@@ -73,6 +73,11 @@ export class Stage {
     this.tell({ t: "hush", over });
   }
 
+  /** Everything under way comes closer or goes further off. */
+  move(near: number): void {
+    this.tell({ t: "move", near });
+  }
+
   set volume(v: number) {
     this.tell({ t: "volume", to: v });
   }

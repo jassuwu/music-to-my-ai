@@ -30,6 +30,14 @@ const styleOf = (a: Arrival): Style => (a.place === "code" ? CODE : a.place === 
 
 export const LARGEST = 104;
 const PLAIN: Rgb = [0.6, 0.57, 0.74];
+/** As dark as a letter may be once its light has gone, 0-1. Blue would be lost on the water. */
+const DARKEST = 0.27;
+const lighter = (c: Rgb, least: number): Rgb => {
+  const [r, g, b] = c.map((x) => x * x) as [number, number, number];
+  const now = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const k = now >= least ? 0 : (least - now) / (1 - now);
+  return [r, g, b].map((x) => Math.sqrt(x + (1 - x) * k)) as unknown as Rgb;
+};
 
 export class Writing {
   private arrivals: Arrival[] = [];
@@ -234,11 +242,24 @@ export class Writing {
     this.draw();
   }
 
+  /** Nothing more is coming. Whatever hadn't had its note yet goes with the last one that did. */
+  settle(): void {
+    let last = this.shown - 1;
+    while (last >= 0 && !this.colours[last]) last--;
+    if (last < 0 || last === this.shown - 1) return;
+    for (let p = last + 1; p < this.shown; p++) this.colours[p] = this.colours[last]!;
+    this.draw();
+  }
+
   /** Light one word again, by hand. Returns which piece it was. */
   at(x: number, onScreen: number): number | null {
     const y = onScreen + this.drawn;
     const r = this.runs.find((q) => q.piece < this.shown && x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - q.size && y <= q.y + q.size * 0.35);
     return r ? r.piece : null;
+  }
+
+  get shut(): number {
+    return 1 - this.words;
   }
 
   /** Slide between the words and what the player is told of them. */
@@ -257,10 +278,10 @@ export class Writing {
     for (const r of this.runs) {
       if (r.piece >= this.shown || r.y < this.drawn - r.size || r.y > this.drawn + this.glass.tall + r.size) continue;
       const c = this.colours[r.piece];
-      const on = r.dim ? 0.76 : 1;
       const most = c ? Math.max(...c) : 1;
       // Stained, not painted: the colour at full strength, with a little of the room in it.
-      const tint = PLAIN.map((p, i) => Math.round(255 * Math.min(1, (c ? (c[i]! / most) * 0.86 + p * 0.16 : p * 0.8) * on)));
+      const stain = PLAIN.map((p, i) => Math.min(1, c ? (c[i]! / most) * (r.dim ? 0.6 : 0.86) + p * (r.dim ? 0.3 : 0.16) : p * 0.8)) as unknown as Rgb;
+      const tint = lighter(stain, c ? DARKEST : 0).map((x) => Math.round(255 * x));
       pen.fillStyle = pen.strokeStyle = `rgb(${tint.join(" ")})`;
       pen.lineWidth = r.size * 0.045;
       if (this.words > 0.01) {

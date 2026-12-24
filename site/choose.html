@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="style.css" />
     <style>
       .desk { gap: 14px; }
+      .pick { margin: 0; color: var(--soft); user-select: text; -webkit-user-select: text; }
       .sounds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: min(1080px, 100%); }
       .sound { border: 0; border-radius: 18px; padding: 13px 16px; text-align: left; background: rgb(196 180 255 / 0.12); backdrop-filter: blur(10px); display: grid; gap: 1px; align-content: start; }
       .sound b { font-weight: 800; font-size: 18px; }
@@ -33,16 +34,18 @@
     <section class="stage" id="stage">
       <header class="top">
         <h1>pick a sound</h1>
-        <p id="hint">same replies, <span id="count"></span> ways. <span class="more">switch in the middle of a word if you like.</span></p>
+        <p>same replies, <span id="count"></span> ways. <span class="more">switch in the middle of a word if you like. the numbers are keys.</span></p>
       </header>
       <p class="asked" id="asked" hidden></p>
       <div class="desk">
+        <button class="chip big" id="loud" type="button">turn the sound on</button>
         <div class="chips" id="replies" role="group" aria-label="replies"></div>
         <div class="sounds" id="sounds" role="radiogroup" aria-label="sounds"></div>
         <div class="chips">
           <button class="chip" id="far" type="button" aria-pressed="false">from the next room</button>
           <button class="chip" id="stop" type="button">stop</button>
         </div>
+        <p class="pick" id="pick" hidden></p>
       </div>
     </section>
     <script src="choose.js"></script>

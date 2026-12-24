@@ -3,8 +3,8 @@ import { Fingers } from "./composer";
 import { Guitar } from "./guitar";
 
 /** A nylon-string guitar, fingerpicked, on a porch. */
-export const fingers: Direction = {
-  id: "fingers",
+export const nylon: Direction = {
+  id: "nylon",
   name: "nylon",
   about: "a nylon guitar on a porch. plucked, dry, a bit sunny.",
   packs: ["nylon"],

@@ -15,21 +15,24 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <!-- hi. the letters are a height map and the light is a small fluid. site/glass.ts -->
+    <!-- hi. the letters are a height map and the light is a small fluid. src/look/glass.ts -->
     <canvas id="glass" aria-hidden="true"></canvas>
     <section class="stage" id="stage">
       <div class="hide" id="read" aria-live="off"></div>
       <header class="top">
         <h1>music to my ai</h1>
-        <p>your ai talks, this plays it.</p>
+        <p>your ai talks, this plays it. <span>a chrome extension for claude and chatgpt.</span></p>
+        <a class="chip" href="#get">get it</a>
       </header>
       <p class="asked" id="asked" hidden></p>
-      <div class="desk">
+      <div class="desk" id="desk">
+        <button class="chip" id="share" type="button" hidden>copy a link that plays it</button>
         <button class="chip big" id="loud" type="button">turn the sound on</button>
         <div class="chips" id="chips" hidden role="group" aria-label="things for it to say"></div>
         <form class="say" id="say">
           <label class="hide" for="words">type something and hear it</label>
-          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="or be the ai. type something" />
+          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="or be the ai. type something, or paste it" />
+          <button class="chip" type="button" data-blind aria-pressed="false">show me what it's told</button>
         </form>
       </div>
     </section>
@@ -37,15 +40,15 @@
     <main>
       <section>
         <h2>you can hear what it's doing</h2>
-        <p>nothing to learn. a tune that hasn't landed makes you wait, and one that has lets you go. that's most of it.</p>
+        <p>nothing to learn. if it sounds unfinished, it is. press one.</p>
         <ul class="hear" id="hear">
-          <li><button type="button" data-say="thinking"><b>thinking</b><span>low and slow, like someone humming next door.</span></button></li>
-          <li><button type="button" data-say="essay"><b>talking</b><span>a tune. commas breathe. full stops don't quite close.</span></button></li>
+          <li><button type="button" data-say="think"><b>thinking</b><span>low and slow, like someone humming next door.</span></button></li>
+          <li><button type="button" data-say="talk"><b>talking</b><span>a tune. commas breathe. full stops don't quite close.</span></button></li>
           <li><button type="button" data-say="code"><b>code</b><span>dry and even, a line at a time. the indents are the melody.</span></button></li>
-          <li><button type="button" data-say="list"><b>a list</b><span>one small figure, said again a step along. you'll know by the third.</span></button></li>
-          <li><button type="button" data-say="agent"><b>stuck</b><span>the last chord just hangs there.</span></button></li>
+          <li><button type="button" data-say="list"><b>a list</b><span>a short riff, one step over each time.</span></button></li>
+          <li><button type="button" data-say="stuck"><b>stuck</b><span>the last chord just hangs there.</span></button></li>
           <li><button type="button" data-say="done"><b>done</b><span>it comes home. go and look.</span></button></li>
-          <li><button type="button" data-say="which"><b>your turn</b><span>it stops on the doorstep. it asked you something.</span></button></li>
+          <li><button type="button" data-say="ask"><b>your turn</b><span>it stops on the doorstep. it asked you something.</span></button></li>
         </ul>
       </section>
 
@@ -57,20 +60,21 @@
       </section>
 
       <section>
-        <h2>it can't read</h2>
-        <p>your words stay in the tab they're in. the part that plays gets told how long each bit was, how it ended, and if it was code. that's all it ever knows, and none of it goes anywhere.</p>
+        <h2>it doesn't pass on a word</h2>
+        <p>your words stay in the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.</p>
         <p class="soft">chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.</p>
-        <button class="chip" id="blind" type="button" aria-pressed="false">show me what it's told</button>
+        <button class="chip" data-blind type="button" aria-pressed="false">show me what it's told</button>
       </section>
 
       <section id="get">
         <h2>get it</h2>
+        <p>it's a chrome extension, so it needs chrome, on a computer.</p>
         <ol>
           <li><a id="zip" href="https://github.com/jassuwu/music-to-my-ai/releases/latest" onclick="va('event', { name: 'download' })">download the zip</a> and unzip it.</li>
           <li>open <code>chrome://extensions</code> and turn on developer mode.</li>
           <li>press "load unpacked" and pick the folder.</li>
         </ol>
-        <p>it knows claude.ai and chatgpt.com best. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it works out as it goes.</p>
+        <p>it's made for claude.ai and chatgpt.com. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy should work too. if one doesn't, <a href="https://github.com/jassuwu/music-to-my-ai/issues">tell me</a>.</p>
         <p>yours lives in a terminal? it can hear claude code and codex too. <a href="https://github.com/jassuwu/music-to-my-ai/blob/main/docs/listen.md">that's this bit</a>.</p>
       </section>
 
@@ -80,6 +84,8 @@
     <!-- Vercel Web Analytics, on this page only. The extension has none. -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      // What you typed can be in the address, after the #. That part is nobody's business.
+      va("beforeSend", (e) => ({ ...e, url: e.url.split("#")[0] }));
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
   </body>

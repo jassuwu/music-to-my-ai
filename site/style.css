@@ -28,6 +28,9 @@ button { cursor: pointer; }
 .top { position: absolute; inset: 0 0 auto; padding: 22px 28px; display: flex; gap: 16px; align-items: baseline; pointer-events: none; }
 .top > * { pointer-events: auto; }
 .top p { margin: 0; color: var(--soft); }
+.top .chip { margin-left: auto; text-decoration: none; }
+.stage { user-select: none; -webkit-user-select: none; }
+.stage input { user-select: text; -webkit-user-select: text; }
 /* What was asked, in the kind of bubble you'd have asked it in. */
 .asked {
   position: absolute; inset: 0 auto auto 0; margin: 0; max-width: min(80vw, 34em); padding: 8px 17px; border-radius: 20px 20px 20px 6px;
@@ -41,9 +44,9 @@ button { cursor: pointer; }
 }
 .chip:hover { background: rgb(196 180 255 / 0.22); }
 .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--lit); color: var(--water); }
-.say { width: min(560px, 100%); display: flex; }
+.say { width: min(760px, 100%); display: flex; flex-wrap: wrap; gap: 8px; }
 .say input {
-  flex: 1; min-width: 0; border: 0; border-radius: 99px; padding: 14px 22px; background: rgb(196 180 255 / 0.12); outline-offset: 0;
+  flex: 1; min-width: min(320px, 100%); border: 0; border-radius: 99px; padding: 14px 22px; background: rgb(196 180 255 / 0.12); outline-offset: 0;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
 .say input::placeholder { color: var(--soft); opacity: 1; }
@@ -53,13 +56,20 @@ button { cursor: pointer; }
 main { max-width: 760px; margin: 0 auto; padding: 96px 28px 80px; }
 section + section { margin-top: 104px; }
 .soft { color: var(--soft); }
-.hear { display: grid; gap: 2px; margin: 24px -14px 0; padding: 0; list-style: none; }
+.hear { display: grid; gap: 6px; margin: 24px -14px 0; padding: 0; list-style: none; }
 .hear button {
-  display: grid; grid-template-columns: 11em 1fr; gap: 16px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 13px 14px; background: none;
+  display: grid; grid-template-columns: 10em 1fr; gap: 16px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 13px 18px;
+  background: rgb(22 18 38 / 0.78);
 }
+/* Something to press. It fills in when it's the one you're hearing. */
+.hear b::before {
+  content: ""; display: inline-block; width: 0.62em; height: 0.7em; margin-right: 0.75em; background: var(--soft); clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.hear button:hover b::before { background: var(--ink); }
+.hear button[aria-pressed="true"] b::before { background: var(--lit); clip-path: inset(0.05em 0); }
 .hear b { font-weight: 800; }
-.hear span { color: var(--soft); }
-.hear button:hover, .hear button[aria-pressed="true"] { background: rgb(196 180 255 / 0.09); }
+.hear span { color: #c4bcd6; }
+.hear button:hover, .hear button[aria-pressed="true"] { background: rgb(40 33 66 / 0.86); }
 .hear button[aria-pressed="true"] b { color: var(--lit); }
 ol { padding-left: 1.3em; }
 li { margin: 0.4em 0; }
@@ -70,6 +80,7 @@ footer { color: var(--soft); font-size: 15px; margin-top: 96px; }
   .top { padding: 16px 18px; flex-wrap: wrap; gap: 0 12px; }
   .desk { padding: 0 14px 16px; }
   .chip { padding: 8px 13px; font-size: 15px; }
+  .top p span { display: none; }
   .hear button { grid-template-columns: 1fr; gap: 0; }
   main { padding: 64px 20px 60px; }
 }

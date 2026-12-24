@@ -98,6 +98,11 @@ export class Band {
     if (this.seat) this.write(this.seat.composer.hear(e, scene));
   }
 
+  /** For what was booked before anyone knew how far off it would be heard from. */
+  move(near: number): void {
+    this.booked = this.booked.map((b) => ({ ...b, scene: { ...b.scene, near } }));
+  }
+
   /** Everyone stops, gently. For mute, a call starting, a tab closing. */
   hush(over = 0.4): void {
     this.booked = [];
