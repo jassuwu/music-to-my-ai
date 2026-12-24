@@ -46,6 +46,7 @@ chrome.runtime.onConnect.addListener((port) => {
     port.onDisconnect.addListener(() => popups.delete(port));
     const now = [...takes.values()].pop() ?? kept?.events;
     if (now) port.postMessage({ t: "sofar", events: now } satisfies ToPopup);
+    if (kept) port.postMessage({ t: "kept", kept } satisfies ToPopup);
     report();
     return;
   }
@@ -136,13 +137,15 @@ function remember(e: ReplyEvent): void {
   else {
     const take = takes.get(e.stream);
     if (!take) return;
-    if (take.length < TAKE) take.push(e);
+    // However long it was, it ended.
+    if (take.length < TAKE || e.type === "end") take.push(e);
     if (e.type === "end") {
       takes.delete(e.stream);
       const first = take[0]!;
       // A reply with nothing in it isn't worth keeping.
       if (first.type === "begin" && take.length > 6 && !settings?.skip.includes(first.from)) {
         kept = { from: first.from, events: take.map((x) => ({ ...x, at: x.at - first.at })) };
+        tellPopups({ t: "kept", kept });
         save();
       }
     }

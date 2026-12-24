@@ -1,3 +1,4 @@
+import { noteLight, shown } from "../src/look/colour";
 import type { Recording } from "../lab/streams";
 import { Host, type Kind } from "./chrome";
 
@@ -147,5 +148,5 @@ async function main(): Promise<void> {
   await popup();
   log("ready");
 }
-Object.assign(window, { bench: { host, play, front, call, popup, frames, shut, playing: () => playing } });
+Object.assign(window, { bench: { host, play, front, call, popup, frames, shut, noteLight, shown, playing: () => playing } });
 void main();

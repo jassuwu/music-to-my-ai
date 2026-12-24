@@ -70,6 +70,8 @@ export type ToTab = { t: "nudge" };
 export type ToPopup =
   /** Everything there is to draw right now: a reply under way, or the last one. */
   | { t: "sofar"; events: readonly ReplyEvent[] }
+  /** One finished. This is the one to play again, or to keep. */
+  | { t: "kept"; kept: Kept }
   | { t: "begin" }
   | { t: "stroke"; stroke: Stroke; now: number }
   | { t: "gestures"; list: readonly Gesture[]; now: number }

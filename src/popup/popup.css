@@ -5,6 +5,8 @@
   --soft: light-dark(#6a6379, #a49db5);
   /* The colour of the last note. popup.ts keeps it current. */
   --lit: #b9a3ff;
+  /* The same, but never so pale or so dark that it's lost on the page. */
+  --mark: light-dark(oklch(from var(--lit) min(l, 0.58) c h), oklch(from var(--lit) max(l, 0.68) c h));
 }
 * { box-sizing: border-box; }
 body {
@@ -13,7 +15,7 @@ body {
   background: var(--page);
   color: var(--ink);
   font: 13px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  accent-color: var(--lit);
+  accent-color: var(--mark);
 }
 .pane { position: relative; height: 176px; background: #0b0a12; }
 canvas { display: block; width: 100%; height: 100%; }
@@ -35,25 +37,33 @@ canvas { display: block; width: 100%; height: 100%; }
 .switch input:checked::before { transform: translateX(12px); }
 #state { margin: 0; padding: 11px 16px 3px; min-height: 33px; color: var(--soft); }
 fieldset { border: 0; margin: 0; padding: 4px 8px 8px; }
-.sound { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: 9px; cursor: pointer; color: var(--soft); }
+.sound { display: flex; align-items: baseline; gap: 9px; padding: 5px 8px; border-radius: 9px; cursor: pointer; color: var(--soft); }
 .sound:hover { background: light-dark(rgb(60 40 110 / 0.06), rgb(200 180 255 / 0.07)); }
 .sound input { appearance: none; flex: none; width: 9px; height: 9px; margin: 0; border-radius: 9px; border: 1.5px solid currentColor; }
-.sound input:checked { border-color: var(--lit); background: var(--lit); box-shadow: 0 0 9px 1px var(--lit); }
-.sound b { font-weight: 600; color: var(--ink); min-width: 62px; }
-.sound span { font-size: 12px; }
+.sound input:checked { border-color: var(--mark); background: var(--mark); box-shadow: 0 0 9px 1px var(--lit); }
+.sound b { font-weight: 600; color: var(--ink); margin-right: 4px; }
+.sound small { font-size: 12px; }
 .row { display: flex; align-items: center; gap: 8px; padding: 4px 16px; }
 .row input[type="checkbox"] { margin: 0; }
 .slide input { flex: 1; margin: 0; }
-footer { display: flex; align-items: center; gap: 6px; padding: 10px 14px 14px; }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px 14px; }
 button {
-  font: inherit; color: inherit; border: 0; border-radius: 99px; padding: 6px 12px; cursor: pointer;
+  font: inherit; color: inherit; white-space: nowrap; border: 0; border-radius: 99px; padding: 6px 12px; cursor: pointer;
   background: light-dark(rgb(60 40 110 / 0.09), rgb(200 180 255 / 0.12));
 }
 button:hover:not(:disabled) { background: light-dark(rgb(60 40 110 / 0.16), rgb(200 180 255 / 0.2)); }
 button:disabled { opacity: 0.45; cursor: default; }
 #key { margin-left: auto; padding: 6px 8px; background: none; font-size: 12px; color: var(--soft); text-align: right; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* The pane's dark whatever the page is. */
+.pane :focus-visible { outline-color: #f1eef8; }
 .hide { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 [hidden] { display: none; }
 .off fieldset, .off .slide { opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* High contrast throws our colours away, and colour was all that said which one's chosen. */
+@media (forced-colors: active) {
+  .sound input { appearance: auto; width: 13px; height: 13px; }
+  .switch input { appearance: auto; width: auto; height: auto; }
+  .switch input::before { display: none; }
+}

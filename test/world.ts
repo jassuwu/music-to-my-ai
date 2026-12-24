@@ -43,6 +43,8 @@ export function world() {
   let volume = 0;
   let audio: ReturnType<typeof setInterval> | undefined;
   const wins: Window[] = [];
+  /** Files someone was handed. */
+  const files: { name: string; blob: Blob }[] = [];
   /** Pages being watched, right now. */
   const watching = new Set<number>();
   const seeds: number[] = [];
@@ -138,7 +140,8 @@ export function world() {
     run(name, {
       chrome: host.make(kind, tab), window: w, document: d, location: w.location, MutationObserver: Observer, Element: w.Element,
       matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame: () => 1, devicePixelRatio: 2,
-      AudioContext: Ctx, AudioWorkletNode: Node_,
+      AudioContext: Ctx, AudioWorkletNode: Node_, OfflineAudioContext: Ctx,
+      URL: { createObjectURL: (blob: Blob) => (files.push({ name: "", blob }), "#file") },
       fetch: async (u: string) => ({
         json: async () => (u.endsWith("pack.json") ? { zones: [48, 60, 72, 84].map((root) => ({ file: `${root}.ogg`, root, vel: 0.8, level: -20 })) } : null),
         arrayBuffer: async () => new ArrayBuffer(8),
@@ -153,7 +156,7 @@ export function world() {
   host.openBackground = () => void start("background", "background");
   start("background", "background");
   return {
-    host, sent, gestures, scenes, start, watching, seeds, opts,
+    host, sent, gestures, scenes, start, watching, seeds, opts, files,
     /** What Chrome does after half a minute without a sound. */
     closePlayer: () => {
       clearInterval(audio);

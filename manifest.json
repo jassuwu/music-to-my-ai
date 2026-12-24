@@ -4,7 +4,7 @@
   "version": "2.0.0",
   "description": "your ai talks, this plays it. you can hear it think, hear it write code, and hear when it's done.",
   "homepage_url": "https://music-to-my-ai.jass.gg",
-  "minimum_chrome_version": "116",
+  "minimum_chrome_version": "131",
   "permissions": ["storage", "offscreen"],
   "content_security_policy": {
     "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"

@@ -117,6 +117,27 @@ describe("a day in chrome", () => {
     expect(events.at(-1).at).toBeGreaterThan(60);
   });
 
+  test("the line to the player goes dead mid-reply: it's picked up again, and remembered as one reply", async () => {
+    w = world();
+    w.host.front = 1;
+    const page = w.start("content", "page-entry", 1);
+    await wait(20);
+    const writing = write(page, SECRET.repeat(4));
+    await wait(1200);
+    w.host.cut(1);
+    await wait(300);
+    w.reset();
+    await writing;
+    await wait(600);
+    expect(w.notes().length).toBeGreaterThan(5);
+    expect(w.players()).toBe(1);
+    const { events } = w.kept()!;
+    expect(events.filter((e) => e.type === "begin").length).toBe(1);
+    expect(events.at(-1)).toMatchObject({ type: "end", how: "done" });
+    // Every character, across the join.
+    expect(events.reduce((n, e) => n + (e.chars ?? 0), 0)).toBe(SECRET.repeat(4).length);
+  });
+
   test("the background asleep, it's woken, and doesn't try for a second player", async () => {
     w = world();
     w.host.front = 1;

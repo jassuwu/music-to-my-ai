@@ -28,6 +28,13 @@ describe("what it asks for", () => {
     for (const k of ["form-action", "base-uri"]) expect(rules[k]).toBe("'none'");
   });
 
+  test("chrome won't put it in a browser too old to draw it", async () => {
+    const css = await Bun.file("src/popup/popup.css").text();
+    const since = { "light-dark(": 123, "oklch(from": 131 };
+    const least = Number((await made()).minimum_chrome_version);
+    for (const [what, version] of Object.entries(since)) if (css.includes(what)) expect(least).toBeGreaterThanOrEqual(version);
+  });
+
   test("the shortcut isn't one of chrome's own, which chrome would refuse to give out", async () => {
     for (const key of Object.values((await made()).commands.toggle.suggested_key)) expect(key).not.toMatch(/^(Ctrl|Command)\+Shift\+M$/);
   });

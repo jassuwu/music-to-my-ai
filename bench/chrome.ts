@@ -29,7 +29,7 @@ interface Ctx {
   onMessage: Signal;
   onConnect: Signal;
   onStorage: Signal;
-  ports: Set<{ disconnect(): void }>;
+  ports: Set<{ disconnect(): void; cut(): void }>;
   api: any;
 }
 const copy = <T>(x: T): T => (x === undefined ? x : structuredClone(x));
@@ -57,6 +57,8 @@ export class Host {
   readonly hidden = new Set<number>();
   /** Some browsers haven't got one. */
   offscreen = true;
+  /** How long before anyone hears that a setting changed, ms. A busy disk. */
+  slow = 0;
   private opening = false;
 
   make(kind: Kind, tab?: number): any {
@@ -93,7 +95,7 @@ export class Host {
       set: async (v: Record<string, unknown>) => {
         const changes = Object.fromEntries(Object.entries(copy(v)).map(([k, newValue]) => [k, { oldValue: host.store[name][k], newValue }]));
         Object.assign(host.store[name], copy(v));
-        soon(() => host.contexts.forEach((c) => c.onStorage.tell(changes, name)));
+        setTimeout(() => host.contexts.forEach((c) => c.onStorage.tell(changes, name)), host.slow);
       },
     });
     const api: any = {
@@ -166,6 +168,11 @@ export class Host {
     }
   }
 
+  /** A line goes dead with somebody still at both ends. A tab that was frozen and thawed. */
+  cut(tab: number): void {
+    for (const c of this.contexts) if (c.tab === tab) c.ports.forEach((p) => p.cut());
+  }
+
   private join(from: Ctx, to: Ctx[], name: string): any {
     const make = (owner: Ctx): any => ({ name, onMessage: new Signal(), onDisconnect: new Signal(), sender: from.tab === undefined ? { url: `/ext/${from.kind}.html` } : { url: "https://a.chat/", tab: { id: from.tab } }, owner });
     const a = make(from);
@@ -184,10 +191,12 @@ export class Host {
     };
     a.postMessage = post(ends);
     a.disconnect = () => shut(a);
+    a.cut = () => shut(null);
     from.ports.add(a);
     for (const e of ends) {
       e.postMessage = post([a]);
       e.disconnect = () => shut(e);
+      e.cut = () => shut(null);
       e.owner.ports.add(e);
     }
     soon(() => (ends.length ? ends.forEach((e) => e.owner.onConnect.tell(e)) : shut(null)));

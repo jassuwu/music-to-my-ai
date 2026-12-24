@@ -26,7 +26,8 @@ const DOING: Record<Place, string> = {
 let now: Settings;
 let here: string | undefined;
 let port: chrome.runtime.Port | null = null;
-let last: readonly ReplyEvent[] = [];
+/** The last one that finished: what "again" and "keep it" are about. */
+let last: Kept | null = null;
 let live: Extract<ToPopup, { t: "now" }> | null = null;
 /** Is there a hidden page to play from? Not every browser has one. */
 let able = true;
@@ -41,19 +42,23 @@ function show(): void {
   $("on-word").textContent = now.on ? "on" : "off";
   const sound = soundOf(now);
   document.body.classList.toggle("off", !now.on);
-  volume.value = String(Math.round(now.volume * 100));
+  // Not under someone's finger. What we hear back is always a moment old.
+  if (document.activeElement !== volume) volume.value = String(Math.round(now.volume * 100));
   away.checked = now.away;
   skip.checked = here !== undefined && now.skip.includes(here);
   $("skip-row").hidden = here === undefined;
   $("skip-word").textContent = `not on ${here}`;
   for (const r of document.querySelectorAll<HTMLInputElement>("#sounds input")) r.checked = r.value === sound;
-  againButton.disabled = !now.on || last.length === 0 || (live?.playing.length ?? 0) > 0;
+  if (last && now.skip.includes(last.from)) last = null;
+  const busy = (live?.playing.length ?? 0) > 0;
+  againButton.disabled = !now.on || !last || busy;
   againButton.textContent = live?.again ? "stop" : "play the last one again";
-  keepButton.disabled = last.length === 0 || keeping;
+  // Not while it works: that would take the keyboard away from whoever pressed it.
+  keepButton.disabled = !keeping && (!last || busy);
   // Said aloud by a screen reader when it matters. Not "talking", "making a
   // list", "talking" all the way through a reply.
   const line = $("state");
-  line.setAttribute("aria-live", (live?.playing.length ?? 0) > 0 && !live?.trouble && !live?.quiet ? "off" : "polite");
+  line.setAttribute("aria-live", busy && !live?.trouble && !live?.quiet ? "off" : "polite");
   const text = state();
   if (line.textContent !== text) line.textContent = text;
 }
@@ -80,10 +85,9 @@ function draw(events: readonly ReplyEvent[]): void {
 
 function told(m: ToPopup): void {
   if ("now" in m) offset = m.now - performance.now() / 1000;
-  if (m.t === "sofar") {
-    last = m.events;
-    draw(last);
-  } else if (m.t === "begin") lines.clear();
+  if (m.t === "sofar") draw(m.events);
+  else if (m.t === "kept") last = m.kept;
+  else if (m.t === "begin") lines.clear();
   else if (m.t === "stroke") lines.stroke(m.stroke);
   else if (m.t === "gestures") {
     for (const g of m.list) {
@@ -120,7 +124,8 @@ async function again(sound: string): Promise<void> {
 let keeping = false;
 /** The last reply as a file. Played again from its rhythm; the words were never here. */
 async function keep(): Promise<void> {
-  if (keeping || last.length === 0) return;
+  if (keeping || !last) return;
+  const { events } = last;
   keeping = true;
   show();
   try {
@@ -128,8 +133,8 @@ async function keep(): Promise<void> {
     const ctx = new OfflineAudioContext(2, 1, 48000);
     const packs = new Map<string, Pack>();
     await Promise.all(d.packs.map(async (id) => packs.set(id, await fetchPack(id, (p) => chrome.runtime.getURL(p), ctx))));
-    const gestures = score(d, last, 1);
-    const until = (last[last.length - 1]?.at ?? 0) + 7;
+    const gestures = score(d, events, 1);
+    const until = (events[events.length - 1]?.at ?? 0) + 7;
     const job = rendering(d.build(48000, packs, 1), gestures, { rate: 48000, from: 0, seconds: until });
     let step = job.next();
     while (!step.done) {
@@ -157,11 +162,11 @@ async function main(): Promise<void> {
   for (const d of CHOICES) {
     const row = document.createElement("label");
     row.className = "sound";
-    row.innerHTML = '<input type="radio" name="sound" /><b></b><span></span>';
+    row.innerHTML = '<input type="radio" name="sound" /><span><b></b> <small></small></span>';
     const input = row.querySelector("input")!;
     input.value = d.id;
     row.querySelector("b")!.textContent = d.name;
-    row.querySelector("span")!.textContent = d.about ?? "";
+    row.querySelector("small")!.textContent = d.about ?? "";
     input.addEventListener("change", () => {
       now = { ...now, sound: d.id };
       void change({ sound: d.id }).then(() => {
@@ -174,11 +179,8 @@ async function main(): Promise<void> {
   }
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id !== undefined) here = await chrome.tabs.sendMessage(tab.id, WHERE).catch(() => undefined);
-  const kept = await send<Kept | null>({ to: "background", t: "last" });
-  if (kept) {
-    last = kept.events;
-    draw(last);
-  }
+  last = (await send<Kept | null>({ to: "background", t: "last" })) ?? null;
+  if (last) draw(last.events);
   const commands = await chrome.commands.getAll();
   const shortcut = commands.find((c) => c.name === "toggle")?.shortcut;
   // Chrome gives a shortcut only if nobody else has it. Then it's theirs to pick.
@@ -189,11 +191,17 @@ async function main(): Promise<void> {
   show();
   await reach();
 
-  on.addEventListener("change", () => void change({ on: on.checked }));
-  volume.addEventListener("input", () => void change({ volume: Number(volume.value) / 100 }));
-  away.addEventListener("change", () => void change({ away: away.checked }));
+  /** Show it now. Chrome gets round to telling us in a moment. */
+  const set = (s: Partial<Settings>): void => {
+    now = { ...now, ...s };
+    show();
+    void change(s);
+  };
+  on.addEventListener("change", () => set({ on: on.checked }));
+  volume.addEventListener("input", () => set({ volume: Number(volume.value) / 100 }));
+  away.addEventListener("change", () => set({ away: away.checked }));
   skip.addEventListener("change", () => {
-    if (here) void change({ skip: skip.checked ? [...now.skip, here] : now.skip.filter((s) => s !== here) });
+    if (here) set({ skip: skip.checked ? [...now.skip, here] : now.skip.filter((s) => s !== here) });
   });
   againButton.addEventListener("click", () =>
     void (live?.again ? send({ to: "player", t: "hush" }) : again(soundOf(now))),
