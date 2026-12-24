@@ -9,7 +9,12 @@
     <link rel="icon" href="icons/icon-128.png" />
     <meta property="og:title" content="music to my ai" />
     <meta property="og:description" content="your ai talks, this plays it. you can hear it think, hear it write code, and hear when it's done." />
-    <meta property="og:image" content="promo.png" />
+    <!-- Whole addresses. A chat app reads this without knowing where it got it. -->
+    <meta property="og:url" content="https://music-to-my-ai.jass.gg/" />
+    <meta property="og:image" content="https://music-to-my-ai.jass.gg/promo.png" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="560" />
+    <meta property="og:image:alt" content="words in coloured glass, lit from underneath" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="fonts/rounded-heavy.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
@@ -27,13 +32,19 @@
       </header>
       <p class="asked" id="asked" hidden></p>
       <div class="desk" id="desk">
-        <button class="chip" id="share" type="button" hidden>copy a link that plays it</button>
         <button class="chip big" id="loud" type="button">turn the sound on</button>
-        <div class="chips" id="chips" hidden role="group" aria-label="things for it to say"></div>
+        <script>
+          // The page takes a moment to get here. Pressed before that is still pressed.
+          document.getElementById("loud").onclick = (e) => ((window.early = true), (e.target.textContent = "one moment"));
+        </script>
+        <div class="chips" id="chips" hidden role="group" aria-label="things for it to say">
+          <button class="chip mine" id="share" type="button" hidden>copy a link that plays it</button>
+          <button class="chip mine" id="again" type="button" hidden>play it again</button>
+        </div>
         <form class="say" id="say">
           <label class="hide" for="words">type something and hear it</label>
-          <input id="words" type="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="type something, or paste it" />
-          <button class="chip" type="button" data-blind aria-pressed="false">hide the words</button>
+          <input id="words" type="text" maxlength="1500" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="type something, or paste it" />
+          <button class="chip" type="button" data-blind aria-pressed="false" hidden>give me the words back</button>
         </form>
       </div>
     </section>
@@ -41,7 +52,7 @@
     <main>
       <section>
         <h2>you can hear what it's doing</h2>
-        <p>nothing to learn. if it sounds unfinished, it is. the colours are the notes. press one.</p>
+        <p>if it sounds unfinished, it is. that's all there is to learn. the colours are the notes. press a row to hear it.</p>
         <ul class="hear" id="hear">
           <li><button type="button" data-say="think"><b>thinking</b><span>low and slow, like someone humming next door.</span></button></li>
           <li><button type="button" data-say="talk"><b>talking</b><span>a tune. commas breathe. full stops don't quite close.</span></button></li>
@@ -72,7 +83,7 @@
       <section>
         <h2>the words stay put</h2>
         <p>they never leave the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.</p>
-        <p class="soft">chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.</p>
+        <p class="soft">it can read nine chat sites, and nothing else. it has to. that's where the replies are.</p>
         <button class="chip" data-blind type="button" aria-pressed="false">show me what it's told</button>
       </section>
 
@@ -87,10 +98,12 @@
         <h2>get it</h2>
         <p>it's a chrome extension, so it needs chrome, on a computer.</p>
         <ol>
-          <li><a id="zip" href="https://github.com/jassuwu/music-to-my-ai/releases/latest" onclick="va('event', { name: 'download' })">download the zip</a> and unzip it.</li>
-          <li>open <code>chrome://extensions</code> and turn on developer mode.</li>
+          <li><a id="zip" href="music-to-my-ai.zip" download onclick="va('event', { name: 'download' })">download the zip</a> and unzip it somewhere it can stay. chrome runs it from there.</li>
+          <li>open <code>chrome://extensions</code> and turn on developer mode, top right.</li>
           <li>press "load unpacked" and pick the folder.</li>
+          <li>reload your chat, or it won't know i'm here. then ask it something.</li>
         </ol>
+        <p class="soft">its icon hides behind the puzzle piece, next to the address bar.</p>
         <p>it's made for claude.ai and chatgpt.com. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy should work too. if one doesn't, <a href="https://github.com/jassuwu/music-to-my-ai/issues">tell me</a>.</p>
       </section>
 

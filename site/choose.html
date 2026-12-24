@@ -10,7 +10,9 @@
     <link rel="stylesheet" href="style.css" />
     <style>
       .desk { gap: 14px; }
-      .pick { margin: 0; color: var(--soft); user-select: text; -webkit-user-select: text; }
+      .pick { margin: 0; user-select: text; -webkit-user-select: text; }
+      .pick code { font-size: 0.95em; }
+      .pick .chip { margin: 0 4px; padding: 4px 13px; }
       .sounds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: min(1080px, 100%); }
       .sound { border: 0; border-radius: 18px; padding: 13px 16px; text-align: left; background: rgb(52 44 82 / 0.66); backdrop-filter: blur(10px); display: grid; gap: 1px; align-content: start; }
       .sound b { font-weight: 800; font-size: 18px; }
@@ -34,7 +36,7 @@
     <section class="stage" id="stage">
       <header class="top">
         <h1>pick a sound</h1>
-        <p>same replies, <span id="count"></span> ways. <span class="more">switch in the middle of a word if you like. the numbers are keys.</span></p>
+        <p>same replies, <span id="count"></span> ways. <span class="more">switch in the middle of a word if you like. on a keyboard: a number for the sound, r for the same bit again, space to stop.</span></p>
       </header>
       <p class="asked" id="asked" hidden></p>
       <div class="desk">
@@ -43,9 +45,10 @@
         <div class="sounds" id="sounds" role="radiogroup" aria-label="sounds"></div>
         <div class="chips">
           <button class="chip" id="far" type="button" aria-pressed="false">from the next room</button>
+          <button class="chip" id="top" type="button">from the start</button>
           <button class="chip" id="stop" type="button">stop</button>
         </div>
-        <p class="pick" id="pick" hidden></p>
+        <p class="pick" id="pick" hidden>this one? <code></code><button class="chip" type="button">copy</button> in the folder this came from, and it's what everyone hears first.</p>
       </div>
     </section>
     <script src="choose.js"></script>

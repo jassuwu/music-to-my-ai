@@ -17,7 +17,9 @@ async function main(): Promise<void> {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const glass = surface($<HTMLCanvasElement>("glass"));
   glass.still = calm;
-  const show = new Show(glass, () => room($("stage"), $("asked")), DIRECTIONS[0]!.id);
+  // Where you were, if you come back or press refresh: "#raga,essay".
+  const [last, bit] = location.hash.slice(1).split(",");
+  const show = new Show(glass, () => room($("stage"), $("asked")), (DIRECTIONS.find((d) => d.id === last) ?? DIRECTIONS[0]!).id);
   stir(show);
   asked($("asked"), show);
   show.writing.tall = () => $("stage").clientHeight;
@@ -25,7 +27,7 @@ async function main(): Promise<void> {
     if (n.role !== "bass") document.documentElement.style.setProperty("--lit", `rgb(${noteLight(n.midi).map((c) => shown(c * 1.3)).join(" ")})`);
   };
 
-  let reply = REPLIES[0]![0];
+  let reply = (REPLIES.find(([id]) => id === bit) ?? REPLIES[0]!)[0];
   let far = false;
   $("count").textContent = WORDS[DIRECTIONS.length] ?? String(DIRECTIONS.length);
   const mark = (): void => {
@@ -51,21 +53,27 @@ async function main(): Promise<void> {
   const play = async (id = reply): Promise<void> => {
     reply = id;
     await open();
-    // Only where the repo is, which is where it can be done.
-    if (/^(localhost|127\.)/.test(location.hostname) && show.sound !== OLD) {
-      $("pick").hidden = false;
-      $("pick").textContent = `this one? bun run pick ${show.sound} and it's what everyone hears first.`;
-    }
     show.play(replies.get(id)!);
+    keep();
+  };
+  const keep = (): void => {
+    history.replaceState(null, "", `#${show.sound},${reply}`);
+    // Only where the repo is, which is where it can be done. And nobody's going back to the old one.
+    $("pick").hidden = !/^(localhost|127\.)/.test(location.hostname) || show.sound === OLD;
+    $("pick").querySelector("code")!.textContent = `bun run pick ${show.sound}`;
+    $("pick").querySelector("button")!.textContent = "copy";
     mark();
+  };
+  $("pick").querySelector("button")!.onclick = (e) => {
+    const b = e.currentTarget as HTMLElement;
+    navigator.clipboard.writeText($("pick").querySelector("code")!.textContent!).then(() => (b.textContent = "copied"), () => (b.textContent = "couldn't"));
   };
   const use = async (sound: string): Promise<void> => {
     const first = !show.loud;
     await open();
     await show.use(sound);
     if (first || show.mood !== "playing") await play();
-    else if (sound !== OLD) $("pick").textContent = $("pick").textContent!.replace(/pick \w+/, `pick ${sound}`);
-    mark();
+    else keep();
   };
 
   for (const [id, name] of REPLIES) {
@@ -87,7 +95,7 @@ async function main(): Promise<void> {
     b.innerHTML = "<div><kbd></kbd><b></b></div><span></span>";
     b.querySelector("kbd")!.textContent = String(old ? 0 : i + 1);
     b.querySelector("b")!.textContent = old ? "the old one" : d.name;
-    b.querySelector("span")!.textContent = old ? "what it does today" : (d.about ?? "");
+    b.querySelector("span")!.textContent = old ? "version one, to compare with" : (d.about ?? "");
     b.onclick = () => void use(d.id);
     $("sounds").append(b);
   });
@@ -99,6 +107,7 @@ async function main(): Promise<void> {
   };
   $("loud").onclick = () => void play();
   $("stop").onclick = () => show.stop();
+  $("top").onclick = () => void play();
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === " ") {
@@ -107,6 +116,7 @@ async function main(): Promise<void> {
       if (show.mood === "playing") show.stop();
       else void play();
     }
+    if (e.key === "r") void play();
     const d = e.key === "0" ? DIRECTIONS.find((x) => x.id === OLD) : DIRECTIONS.filter((x) => x.id !== OLD)[Number(e.key) - 1];
     if (d) void use(d.id);
   });

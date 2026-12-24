@@ -39,7 +39,7 @@ five ways to hear it: a felt piano, a nylon guitar, mallets, four clarinets, and
 in the popup:
 - on and off. alt+shift+m does it too, ⌥⇧M on a mac.
 - volume.
-- only when i'm looking at something else.
+- only when you're looking at something else.
 - not on this site.
 - play the last one again, or save it as a file.
 
@@ -115,7 +115,7 @@ it keeps your settings on your computer, until you remove it.
 
 it keeps three more things in memory, until you close the browser. the rhythm of the last reply, so you can play it again: which site, how long each piece was and when it came, how it ended, whether you were asked something, and one of 256 numbers, so a chat sounds like itself when you come back to it. how many minutes it has played, so it can get quieter. and when another tab last made a sound, so it can stay out of the way.
 
-from a private window it keeps neither the rhythm nor the minutes. a sound in one still counts as a sound, if you've let it into those. from a site you told it to leave alone it keeps nothing.
+from a private window it keeps neither the rhythm nor the minutes. if you've let it into those, music in one makes it stop, the same as in any other tab. from a site you told it to leave alone it keeps nothing.
 
 it sends nothing. there's no server, no account and no tracking. i can't see any of it, so i can't share it or sell it.
 

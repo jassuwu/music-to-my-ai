@@ -79,7 +79,13 @@ export class Agents {
   private readonly all = new Map<string, One>();
   private count = 0;
   private tops = 0;
-  /** Someone got their number. For the window this runs in, not for the page. */
+  /** Whose transcript "a2" is, or whoever it's helping. */
+  keyOf(id: string): string {
+    for (const a of this.all.values()) if (a.id === id) return (a.of ?? a).key;
+    return "";
+  }
+
+  /** Someone got their number. */
   onMet: (name: string, key: string, tool: Tool) => void = () => {};
 
   constructor(

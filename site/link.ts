@@ -28,7 +28,9 @@ export function trim(text: string, most = MOST): string {
 export function pasted(text: string): Recording {
   const said = looksLikeCode(text) ? "```\n" + trim(text, MOST - 8) + "\n```" : trim(text);
   const { pieces, last } = stream(said, text.length < 240 ? PACES.slow! : PACES.claude!, text.length + 1);
-  return { id: "pasted", title: "", site: "you", pieces, end: { at: last + 0.4, how: "done" } };
+  // It says so when it left some out.
+  const title = trim(text).length < trim(text, Infinity).length ? "the first 1,500 letters of it." : "";
+  return { id: "pasted", title, site: "you", pieces, end: { at: last + 0.4, how: "done" } };
 }
 
 export function link(pieces: readonly (Piece | Arrival)[]): string {

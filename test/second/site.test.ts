@@ -4,7 +4,7 @@ import { link, opened } from "../../site/link";
 /** The front page's own analytics lines, run. What Vercel's script gets to send is whatever this gives back. */
 async function sends(url: string): Promise<any> {
   const html = await Bun.file("site/index.html").text();
-  const js = /<script>\s*([\s\S]*?window\.va[\s\S]*?)<\/script>/.exec(html)![1]!;
+  const js = /<script>\s*(window\.va[\s\S]*?)<\/script>/.exec(html)![1]!;
   const w: any = {};
   new Function("window", js.replace(/\bva\(/g, "window.va("))(w);
   return [...w.vaq[0]][1]({ type: "pageview", url });

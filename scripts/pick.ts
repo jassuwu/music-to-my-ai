@@ -4,7 +4,7 @@
  *   bun run pick          what there is
  *   bun run pick raga     that one
  *
- * It moves one name to the front of a list. Then `bun run build` or `bun run site`.
+ * It moves one name to the front of a list, and builds the extension and the site again.
  */
 import { CHOICES } from "../src/directions";
 
@@ -27,7 +27,9 @@ if (import.meta.main) {
   else {
     try {
       await Bun.write(FILE, front(await Bun.file(FILE).text(), id, CHOICES.map((d) => d.id)));
-      console.log(`${id} goes first. bun run build, or bun run site, and it's in there.`);
+      // In a process of its own, because this one has already read the old list.
+      for (const what of ["build", "site"]) if ((await Bun.spawn(["bun", "run", what], { cwd: `${import.meta.dir}/..`, stdout: "ignore", stderr: "inherit" }).exited) !== 0) throw new Error(`${id} goes first, but bun run ${what} didn't work.`);
+      console.log(`${id} goes first now, in dist/ and on the site.`);
     } catch (e) {
       console.error((e as Error).message);
       process.exit(1);

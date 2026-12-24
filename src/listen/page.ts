@@ -23,7 +23,6 @@ const volume = $<HTMLInputElement>("volume");
 const mute = $<HTMLButtonElement>("mute");
 const list = $("agents");
 const hint = $("hint");
-const tag = $("tag");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const stark = matchMedia("(prefers-contrast: more)");
 
@@ -290,7 +289,7 @@ function pour(): void {
 
 function space(): Space {
   const wide = innerWidth;
-  const under = hint.textContent ? 50 : 12;
+  const under = rows.size > 0 || hint.textContent ? 50 : 12;
   return { wide, tall: innerHeight, top: document.querySelector("header")!.offsetHeight + 4, bottom: document.querySelector("footer")!.offsetHeight + under, side: Math.max(20, Math.min(120, wide * 0.075)) };
 }
 
@@ -357,7 +356,7 @@ function write(spots: readonly Spot[]): void {
       if (id !== null) {
         (face as HTMLButtonElement).type = "button";
         face.addEventListener("click", () => pick(picked === id ? null : id));
-        face.addEventListener("pointermove", (e) => point_(key, (e as PointerEvent).clientX, (e as PointerEvent).clientY));
+        face.addEventListener("pointermove", () => point_(key));
         face.addEventListener("focus", () => face.matches(":focus-visible") && point_(key));
         for (const off of ["pointerleave", "blur"]) face.addEventListener(off, () => point_(null));
       }
@@ -390,6 +389,8 @@ function write(spots: readonly Spot[]): void {
 /** What's worth saying under the sentence. One thing at a time. */
 function point(all: readonly Seen[]): void {
   const at = picked ? rows.get(picked) : undefined;
+  const under = laid.spots.find((l) => l.line.key === over)?.line.id;
+  const it = under ? rows.get(under) : undefined;
   const yours = all.filter((a) => a.doing === "yours");
   const tops = all.filter((a) => a.of === null).length;
   let text = "";
@@ -397,8 +398,10 @@ function point(all: readonly Seen[]): void {
   if (feedIs === "gone") [text, code] = ["the window i run in has closed, or i broke. this starts me again: ", "bun run listen"];
   else if (trouble) text = "the sound broke. reload me.";
   else if (all.length === 0) text = made ? "they'll be along. until then there's the water." : "start claude code or codex in a terminal. or put your hand in the water.";
-  else if (at) text = `you're sitting next to ${at.agent.name}. press it again to get up.`;
-  else if (yours.length > 0 && tops > 1) text = yours.length === 1 ? `not sure which one ${yours[0]!.name} is? the window i run in says.` : "not sure which is which? the window i run in says.";
+  else if (at && (!it || it === at)) text = `you're sitting next to ${at.agent.name}${where(at.agent.id) && `, in ${where(at.agent.id)}`}. press it again to get up.`;
+  else if (it) text = `${isIn(it.agent) && `${isIn(it.agent)}. `}press it to sit next to it.`;
+  // The one thing you'd want to know: which window to go to.
+  else if (yours.length > 0 && tops > 1 && yours.some(isIn)) text = `${yours.slice(0, 3).map(isIn).filter(Boolean).join(", ")}.`;
   else if (!sat && all.filter((a) => a.doing !== "done" && a.doing !== "stopped").length > 1) text = "press one to sit next to it. the others move back.";
   if (hint.dataset.is !== text + code) {
     hint.dataset.is = text + code;
@@ -412,26 +415,50 @@ function point(all: readonly Seen[]): void {
 }
 
 let over: string | null = null;
-/** You're pointing at a line. It says what pressing it does, next to your pointer, or at its end if you came by keyboard. */
-function point_(key: string | null, x = -1, y = -1): void {
-  if (key !== over) {
-    over = key;
-    letters?.hover(key);
-    pace.wake(3);
-  }
-  const s = laid.spots.find((l) => l.line.key === key);
-  tag.hidden = !s;
-  if (!s) return;
-  tag.textContent = picked === s.line.id ? "get up" : "sit next to it";
-  if (x < 0) [x, y] = [s.x + s.w, s.y + s.h / 2 - 30];
-  tag.style.transform = `translate(${Math.min(innerWidth - tag.offsetWidth - 8, x + 16)}px, ${Math.min(innerHeight - 40, y + 18)}px)`;
+/** You're pointing at a line. The one underneath them all says who that is. */
+function point_(key: string | null): void {
+  if (key === over) return;
+  over = key;
+  letters?.hover(key);
+  pace.wake(3);
+  hinted();
 }
+
+/** What's underneath, when nothing else has changed. */
+function hinted(): void {
+  point([...rows.values()].map((r) => ({ ...r.agent, doing: r.doing, spoke: r.spoke })));
+  hint.hidden = hint.textContent === "";
+}
+
+/** Folder names, as far as I've asked. They aren't in the feed. */
+const places = new Map<string, { readonly name: string; readonly at: number }>();
+function where(id: string): string {
+  const now = wall();
+  const was = places.get(id);
+  // It may not have said yet.
+  if (!was || (was.name === "" && now - was.at > 4)) {
+    places.set(id, { name: "", at: now });
+    void fetch(`/where?${id}`)
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((name) => {
+        if (name === "") return;
+        places.set(id, { name, at: now });
+        hinted();
+      })
+      .catch(() => {});
+  }
+  return was?.name ?? "";
+}
+/** "two is in music-to-my-ai", if it's known. */
+const isIn = (a: Agent): string => {
+  const place = where(a.id);
+  return place && `${a.name} is in ${place}`;
+};
 
 function pick(id: string | null): void {
   picked = id;
   if (id && !sat) store.set("sat", (sat = true));
   arrange();
-  if (over) tag.textContent = picked && laid.spots.some((s) => s.line.key === over && s.line.id === picked) ? "get up" : "sit next to it";
 }
 
 /** Said out loud, politely, and on the tab. Only what you'd want to be told. */
@@ -454,6 +481,7 @@ function told(m: Feed): void {
     // Whatever was going on when I last heard, I missed the end of it.
     hangUp();
     made = m.made;
+    places.clear();
     $("made").hidden = !made;
     rows.clear();
     const now = wall();

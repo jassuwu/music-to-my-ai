@@ -13,9 +13,11 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const CHIPS: [string, string][] = [["hello", "what is this?"], ["think", "think"], ["code", "write code"], ["list", "make a list"], ["ask", "ask me something"], ["poem", "a poem"]];
 
-/** Someone sent you this. Read once and taken off the address, so nothing else on the page sees it. */
-const sent = opened(location.hash);
-if (sent) history.replaceState(null, "", location.pathname);
+/** Someone sent you this. It stays in the address until you type something yourself, so a refresh is the same message. */
+const received = (): Recording | null => {
+  const rec = opened(location.hash);
+  return rec && { ...rec, title: "somebody typed this for you." };
+};
 
 async function main(): Promise<void> {
   const replies = new Map(((await (await fetch("replies.json")).json()) as Recording[]).map((r) => [r.id, r]));
@@ -41,8 +43,11 @@ async function main(): Promise<void> {
 
   const words = $<HTMLInputElement>("words");
   let current = "";
+  let mine: Recording | null = null;
+  let got = received();
   const mark = (): void => {
     for (const b of document.querySelectorAll<HTMLElement>("[data-say]")) b.setAttribute("aria-pressed", String(b.dataset.say === current && show.mood === "playing"));
+    $("again").hidden = !mine || show.mood === "playing";
   };
 
   const play = async (rec: Recording): Promise<void> => {
@@ -60,17 +65,43 @@ async function main(): Promise<void> {
     await play(rec);
   };
 
-  /** Something of yours to send to someone. */
+  /** Something of yours, or something you were sent: to hear again, and to send to someone. */
   const share = $<HTMLButtonElement>("share");
-  let mine: Parameters<typeof link>[0] | null = null;
-  const offer = (pieces: typeof mine): void => {
-    mine = pieces && pieces.map((p) => p.text).join("").trim().length > 2 ? pieces : null;
+  const offer = (rec: Recording | null): void => {
+    mine = rec && rec.pieces.map((p) => p.text).join("").trim().length > 2 ? rec : null;
     share.hidden = !mine;
     share.textContent = "copy a link that plays it";
+    if (mine) $("chips").scrollLeft = 0;
+    mark();
   };
+  $("again").addEventListener("click", () => mine && void play(mine));
+  /** A refresh would bring back what somebody sent you. Not once you've said something yourself. */
+  const forget = (): void => {
+    if (location.hash.startsWith("#say=")) history.replaceState(null, "", location.pathname);
+    got = null;
+  };
+  const receive = (): void => {
+    got = received();
+    if (!got) return;
+    scrollTo({ top: 0, behavior: "auto" });
+    show.spot = null;
+    if (show.loud) return void play(got).then(() => offer(got));
+    offer(null);
+    show.stop();
+    show.writing.set([]);
+    waiting(got);
+  };
+  /** It can't make a sound until it's touched, so: a button, and who it's from. */
+  const waiting = (rec: Recording): void => {
+    $("asked").hidden = false;
+    $("asked").textContent = rec.title;
+    show.writing.onLaid(($("stage").clientHeight - $("desk").offsetHeight) * 0.6, room($("stage"), $("asked"))[1]);
+    $("loud").textContent = "hear it";
+  };
+  addEventListener("hashchange", receive);
   share.addEventListener("click", () => {
     if (!mine) return;
-    const url = `${location.origin}${location.pathname}${link(mine)}`;
+    const url = `${location.origin}${location.pathname}${link(mine.pieces)}`;
     navigator.clipboard.writeText(url).then(
       () => (share.textContent = "copied. send it to someone"),
       () => {
@@ -109,7 +140,7 @@ async function main(): Promise<void> {
     b.dataset.say = id;
     $("chips").append(b);
   }
-  $("loud").addEventListener("click", () => void wake().then(() => (sent ? play(sent) : say("hello"))));
+  $("loud").onclick = () => void wake().then(() => (got ? play(got).then(() => offer(got)) : say("hello")));
   document.addEventListener("click", (e) => {
     const id = (e.target as Element).closest<HTMLElement>("[data-say]")?.dataset.say;
     // The second half of a double click lands on whatever has just turned up there.
@@ -165,6 +196,7 @@ async function main(): Promise<void> {
   words.addEventListener("input", () => {
     show.spot = null;
     const now = words.value;
+    if (before === "") forget();
     let same = 0;
     while (same < before.length && same < now.length && before[same] === now[same]) same++;
     // Not half an emoji.
@@ -182,7 +214,7 @@ async function main(): Promise<void> {
   const finish = (): void => {
     if (!show.typing) return;
     show.sent();
-    offer(show.wrote);
+    offer(show.last);
   };
   words.addEventListener("blur", finish);
   $("say").addEventListener("submit", (e) => {
@@ -196,11 +228,12 @@ async function main(): Promise<void> {
     if (text.length < 24) return;
     e.preventDefault();
     show.spot = null;
-    const rec = pasted(text);
-    void wake().then(() => play(rec)).then(() => offer(rec.pieces));
+    forget();
+    const rec = pasted(e.clipboardData!.getData("text/plain"));
+    void wake().then(() => play(rec)).then(() => offer(rec));
   });
 
-  // Two buttons, one by the words and one where it's explained.
+  // One where it's explained, and one by the words to get them back.
   const blinds = document.querySelectorAll<HTMLElement>("[data-blind]");
   let shut = false;
   for (const b of blinds)
@@ -208,7 +241,8 @@ async function main(): Promise<void> {
       shut = !shut;
       for (const x of blinds) {
         x.setAttribute("aria-pressed", String(shut));
-        x.textContent = shut ? "give me the words back" : x === blinds[0] ? "hide the words" : "show me what it's told";
+        if (x === blinds[0]) x.hidden = !shut;
+        else x.textContent = shut ? "give me the words back" : "show me what it's told";
       }
       const away = scrollY > 200;
       if (away) scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
@@ -234,13 +268,15 @@ async function main(): Promise<void> {
   mute.addEventListener("click", () => turn(!audible));
 
   // In silence first: a page can't make a sound until it's touched. It can show one.
-  if (sent) {
-    $("asked").hidden = false;
-    $("asked").textContent = "somebody typed this for you.";
-    show.writing.onLaid(($("stage").clientHeight - $("desk").offsetHeight) * 0.6, room($("stage"), $("asked"))[1]);
-    $("loud").textContent = "hear it";
-  } else show.play(replies.get("hello")!);
+  if (got) waiting(got);
+  else {
+    const hello = replies.get("hello")!;
+    show.play(location.hash.startsWith("#say=") ? { ...hello, title: "that link got cut short on its way here. so this is only me." } : hello);
+  }
   Object.assign(window, { show });
+  // Whatever you did while the page was still on its way.
+  if ("early" in window) $("loud").click();
+  else if (words.value) words.dispatchEvent(new Event("input"));
 }
 
 void main();

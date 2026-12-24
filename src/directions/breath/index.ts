@@ -6,7 +6,7 @@ import { Reeds } from "./reeds";
 export const breath: Direction = {
   id: "breath",
   name: "breath",
-  about: "four soft clarinets. the words are the air.",
+  about: "four soft clarinets. long notes, no hurry.",
   packs: [],
   compose: (seed) => new BreathComposer(seed),
   build: (rate, _packs, seed) => new Reeds(rate, seed),

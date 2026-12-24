@@ -180,7 +180,7 @@ describe("the popup", () => {
     expect(w.notes()).toEqual([]);
   }, 20000);
 
-  test("only when i'm looking at something else, and i am: it says nothing about not playing", async () => {
+  test("only when you're looking at something else, and you are: it says nothing about not playing", async () => {
     await wait(50);
     await w.host.make("popup").storage.local.set({ away: true });
     const page = w.start("content", "page-entry", 2);

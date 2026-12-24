@@ -20,6 +20,7 @@ function page() {
       set fillStyle(c: string) { it.colour = c; },
       setTransform: (..._: number[]) => (it.off = _[5]!), beginPath() {}, fill() {}, fillRect() {},
       createLinearGradient: () => ({ addColorStop() {} }),
+      createRadialGradient: () => ({ addColorStop() {} }),
       clearRect: () => (it.pills = []),
       roundRect: (x: number, y: number, w: number, h: number) => it.pills.push({ x, y: y + it.off, w, h, colour: it.colour }),
     },

@@ -46,6 +46,8 @@ button { cursor: pointer; }
 }
 @media (hover: hover) { .chip:hover { background: rgb(78 67 120 / 0.8); } }
 .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--lit); color: var(--water); }
+.mine { background: rgb(226 218 252 / 0.92); color: var(--water); }
+@media (hover: hover) { .mine:hover { background: #fff; } }
 .say { width: min(760px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .say input {
   flex: 1; min-width: min(320px, 100%); border: 0; border-radius: 99px; padding: 14px 22px; background: rgb(38 32 62 / 0.74); outline-offset: 0;
@@ -93,9 +95,19 @@ footer { color: var(--soft); font-size: 15px; margin-top: 96px; }
   .whole { display: grid; gap: 28px; justify-items: center; }
   .top h1 { flex: 1; }
   .top .chip { order: 0; }
-  /* One row you can push along, so the words keep the screen. */
-  #chips { flex-wrap: nowrap; justify-content: start; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 3px 14px; width: calc(100% + 28px); }
+}
+/* One row you can push along, so the words keep the screen. */
+@media (max-width: 900px) {
+  #chips { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 3px 14px; width: calc(100% + 28px); }
   #chips .chip { flex: none; }
+}
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .stage { min-height: 300px; }
+  .top { padding-block: 10px; }
+  .desk { padding-bottom: 10px; gap: 8px; }
+  .say input { padding-block: 9px; }
+  .big { padding-block: 10px; }
 }
 @media (max-width: 371px) { #pocket { zoom: 0.96; } }
 @media (max-width: 351px) { #pocket { zoom: 0.84; } }

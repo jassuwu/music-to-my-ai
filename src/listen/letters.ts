@@ -21,8 +21,10 @@ const PLAIN: Rgb = [0.6, 0.57, 0.74];
 /** What waiting for you looks like, and the light it stands in: gold, over embers. Bright on dark, or it's only pretty. */
 const gold = (i: number): Rgb => [1, 0.75 + 0.07 * Math.sin(i * 1.9), 0.2];
 const EMBER = light(0.62, 0.17, 54);
-/** Seconds for one sentence to become another. */
+/** Seconds for one sentence to become another. That's for news. */
 const MELT = 0.85;
+/** "working" to "thinking" isn't. The word changes, and the rest of the line stays as it is. */
+const SWAP = 0.32;
 const LEVELS = 12;
 /** Longer than this between two pieces and the second starts a new trail. */
 const PAUSE = 1.4;
@@ -92,6 +94,8 @@ interface Pill {
   grown: number;
 }
 
+const same = (a: Glyph | undefined, b: Glyph): boolean => a !== undefined && a.ch === b.ch && a.row === b.row && Math.abs(a.x - b.x) < 1e-6;
+
 /** Same line, same cracks. */
 function dice(seed: string): () => number {
   let h = 9;
@@ -136,6 +140,8 @@ class Words {
   from: Text | null = null;
   to: Text | null = null;
   t = 0;
+  /** How many letters stay where they are while the end of the line changes. -1: it's news, and all of it melts. */
+  stays = -1;
   /** Colours its letters have been given by notes. */
   stains: (Rgb | null)[] = [];
   /** The next letter to light. */
@@ -274,6 +280,12 @@ export class Letters {
       w.t = 1 - w.t;
     }
     w.to = text;
+    const { from } = w;
+    w.stays = -1;
+    if (from && text && from.kind === text.kind && (from.kind === "busy" || from.kind === "helper")) {
+      w.stays = 0;
+      while (w.stays < text.glyphs.length && same(from.glyphs[w.stays], text.glyphs[w.stays]!)) w.stays++;
+    }
     if (at_once || this.still) w.t = 1;
   }
 
@@ -413,7 +425,7 @@ export class Letters {
     for (const [key, w] of this.all) {
       if (w.move(dt, this.still)) moving = this.stale = true;
       if (w.t < 1) {
-        w.t = Math.min(1, w.t + dt / MELT);
+        w.t = Math.min(1, w.t + dt / (w.stays < 0 ? MELT : SWAP));
         moving = this.stale = true;
       } else if (w.going) {
         this.all.delete(key);
@@ -505,6 +517,12 @@ export class Letters {
       const [from, to] = [w.t < 1 ? w.from : null, w.to];
       const t = ease(w.t);
       if (w.t >= 1 && to) this.letters(pen, to, w.size, 1, dpr, w.x * dpr, w.y * dpr);
+      else if (w.stays >= 0 && from && to) {
+        // One goes, then the other comes. Never both at once, or for a moment it's neither.
+        this.letters(pen, to, w.size, 1, dpr, w.x * dpr, w.y * dpr, 0, w.stays);
+        this.letters(pen, from, w.size, Math.max(0, 1 - w.t * 2.5), dpr, w.x * dpr, w.y * dpr, w.stays);
+        this.letters(pen, to, w.size, Math.max(0, w.t * 1.7 - 0.7), dpr, w.x * dpr, w.y * dpr, w.stays);
+      }
       else if (w.t < 1) this.melting(w, from, to, t);
       this.trail(pen, w, dpr, from, t);
     }
@@ -529,7 +547,8 @@ export class Letters {
     }
     const p = pot.getContext("2d")!;
     p.setTransform(1, 0, 0, 1, 0, 0);
-    p.clearRect(0, 0, wide, high);
+    // And what's just past the edge, or a sliver of the last one gets drawn along with it.
+    p.clearRect(0, 0, wide + 4, high + 4);
     if (from) this.letters(p, from, w.size, 1 - t, dpr, pad * dpr, pad * dpr);
     if (to) this.letters(p, to, w.size, t, dpr, pad * dpr, pad * dpr);
     // Thickest in the middle, and clear glass at both ends.
@@ -537,11 +556,11 @@ export class Letters {
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.globalAlpha = 1;
     pen.filter = `blur(${(m * w.size * 0.085 * dpr).toFixed(2)}px) url(#melt${Math.round(m * (LEVELS - 1))})`;
-    pen.drawImage(pot, 0, 0, wide, high, (w.x - pad) * dpr, (w.y - pad) * dpr, wide, high);
+    pen.drawImage(pot, 0, 0, wide, high, Math.round((w.x - pad) * dpr), Math.round((w.y - pad) * dpr), wide, high);
     pen.filter = "none";
   }
 
-  private letters(c: CanvasRenderingContext2D, text: Text, size: number, alpha: number, dpr: number, x: number, y: number): void {
+  private letters(c: CanvasRenderingContext2D, text: Text, size: number, alpha: number, dpr: number, x: number, y: number, first = 0, end = Infinity): void {
     if (alpha <= 0.004) return;
     c.save();
     c.setTransform(dpr * size, 0, 0, dpr * size, x, y);
@@ -550,7 +569,7 @@ export class Letters {
     c.textBaseline = "alphabetic";
     const some = (from: number, to: number): void => {
       text.glyphs.forEach((g, i) => {
-        if (g.x + g.w < from || g.x > to) return;
+        if (i < first || i >= end || g.x + g.w < from || g.x > to) return;
         const [r, gr, b] = text.tints[i]!;
         c.fillStyle = c.strokeStyle = `rgb(${Math.round(r * 255)} ${Math.round(gr * 255)} ${Math.round(b * 255)})`;
         c.save();

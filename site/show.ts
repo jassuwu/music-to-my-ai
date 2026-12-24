@@ -32,8 +32,6 @@ export class Show {
   // Being typed.
   private reader: Reader | null = null;
   private typed: Arrival[] = [];
-  /** The last thing that was typed, once it was finished. */
-  wrote: readonly Arrival[] = [];
   private block = 0;
 
   /** Somewhere else for the light to go, if the words are out of sight. `k` is how far through it is, 0-1. */
@@ -199,7 +197,6 @@ export class Show {
 
   sent(): void {
     if (!this.reader || !this.stage) return;
-    this.wrote = this.typed;
     const end = this.reader.end(this.stage.now() + 0.004, "done");
     this.stage.hear(end, this.scene);
     const t0 = this.typed[0]?.at ?? end.at;

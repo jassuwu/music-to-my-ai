@@ -4,7 +4,7 @@ your ai talks, this plays it.
 
 a chrome extension. when a reply streams in, every bit of text that lands plays a note, and the notes are a piece of music that knows what it's playing: you can hear it think, hear it write code, hear a list go by, and hear when it's done without looking. nothing plays unless something is being written. no loop, no drone, no backing track.
 
-[hear it before you install it](https://music-to-my-ai.jass.gg). that page runs this repo's band, not a recording.
+[hear it before you install it](https://music-to-my-ai.jass.gg). that page runs this repo's band, not a recording. the zip is at the bottom of it.
 
 ## what you'll hear
 
@@ -26,7 +26,7 @@ pick a sound in the popup. there are a few and they're nothing like each other. 
 
 your words never leave the tab they're in. the part that plays gets told how long each bit was, how it ended and what kind of thing it was in. two permissions, no servers, no analytics, and `bun run check` fails if anything in `src/` tries to call out.
 
-chrome will still tell you it can read nine chat sites. it has to. that's where the replies are. [docs/extension.md](docs/extension.md) says exactly what it reads and what nobody has tested.
+it can read nine chat sites and nothing else. it has to. that's where the replies are. [docs/extension.md](docs/extension.md) says exactly what it reads and what nobody has tested.
 
 ## works on
 

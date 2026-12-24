@@ -68,15 +68,15 @@ I looked for something that really streams and doesn't need your setup changed. 
 - `~/.claude/sessions/<number>.json`, where Claude Code notes whether each process is busy, idle or waiting. A permission prompt shows up nowhere else. One that crashed leaves its note behind, so i check there's still a process with that number
 - `~/.codex/sessions`, the same as the first
 
-It opens them to read. The only thing it writes is its own page, built into `.out/listen` in this repo. A line is parsed, turned into lengths and punctuation, and dropped. The page gets those numbers and a made-up name. Session ids, paths and project names stay in the server, and errors print which line of mine broke and nothing else, because a JSON error quotes what it choked on.
+It opens them to read. The only thing it writes is its own page, built into `.out/listen` in this repo. A line is parsed, turned into lengths and punctuation, and dropped. The page gets those numbers and a made-up name. Session ids and paths stay in the server, and errors print which line of mine broke and nothing else, because a JSON error quotes what it choked on.
 
-The window you ran it in is told one more thing, once for each agent: `two is in music-to-my-ai (claude code)`. That's the name of the folder, so you know which one two is. It's printed there and sent nowhere, and the page doesn't have it.
+The window you ran it in is told one more thing, once for each agent: `two is in music-to-my-ai (claude code)`. That's the name of the folder, so you know which one two is. The page asks for it when somebody's waiting for you or you point at a line, one name at a time, so it can say which window to go to. It isn't in what the page is told otherwise.
 
-The server is on 127.0.0.1 and answers only its own page. Other people with an account on this Mac could open that page too. They'd get the rhythm.
+The server is on 127.0.0.1 and answers only its own page. Other people with an account on this Mac could open that page too. They'd get the rhythm, and the names of those folders.
 
 ## what it can't know
 
-- **Which agent is which.** "two" is the second one that did something you'd see since you started it, and nobody else is two until you start it again. The window it runs in says which folder that is. Putting that on the page would mean sending it.
+- **Which agent is which.** "two" is the second one that did something you'd see since you started it, and nobody else is two until you start it again. It knows which folder two is in. If you've got two of them in one folder, it can't tell you which window.
 - **That one has died, if it's Codex.** Claude Code's processes can be checked. A Codex that crashed in the middle of something looks exactly like one that's busy, so it's "still running something" for six hours before i give up on it.
 - **That Codex wants a yes.** It doesn't write approvals down. A question it asks with its own tool does count.
 - **How a long command is going.** A test run is silent until the agent says something about it. The line says "still" after three minutes, and that's all anyone knows.

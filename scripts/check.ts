@@ -31,7 +31,9 @@ if (!/default-src 'none'.*connect-src 'self'/.test(manifest.content_security_pol
 for await (const file of new Bun.Glob("src/**/*.{ts,html,css}").scan(".")) {
   const text = await Bun.file(file).text();
   for (const m of text.matchAll(/\b(XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|importScripts)\b|\bfetch\(|https?:\/\/[^\s"'`)]+/g)) {
-    const fine = (m[0] === "fetch(" && file === "src/stage/packs.ts") || (file.startsWith("src/listen/") && /localhost|127\.0\.0\.1|EventSource/.test(m[0]));
+    // The terminal's page asks its own server which folder an agent is in. That one address, and no other.
+    const where = file === "src/listen/page.ts" && text.startsWith("fetch(`/where?${id}`)", m.index);
+    const fine = (m[0] === "fetch(" && file === "src/stage/packs.ts") || where || (file.startsWith("src/listen/") && /localhost|127\.0\.0\.1|EventSource/.test(m[0]));
     if (!fine) fail(`${file} mentions ${m[0]}`);
   }
 }

@@ -356,12 +356,12 @@ export class Writing {
       // What has gone up goes under the title and is gone.
       pen.setTransform(dpr, 0, 0, dpr, 0, -this.page * dpr);
       const top = this.margin[0];
-      const g = pen.createLinearGradient(0, top * 0.55, 0, top * 1.15);
+      const g = pen.createLinearGradient(0, top - 18, 0, top + 20);
       g.addColorStop(0, "#000");
       g.addColorStop(1, "#0000");
       pen.globalCompositeOperation = "destination-out";
       pen.fillStyle = g;
-      pen.fillRect(0, -this.glass.tall, this.glass.wide, this.glass.tall + top * 1.15);
+      pen.fillRect(0, -this.glass.tall, this.glass.wide, this.glass.tall + top + 20);
       pen.globalCompositeOperation = "source-over";
     }
     this.glass.written();

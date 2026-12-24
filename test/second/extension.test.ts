@@ -129,7 +129,7 @@ describe("4 and 5. the popup", () => {
     await wait(150);
     return w.start("popup", "popup");
   };
-  test("'only when i'm looking at something else': opening the popup isn't looking at something else", async () => {
+  test("'only when you're looking at something else': opening the popup isn't looking at something else", async () => {
     w.host.store.local.away = true;
     const page = w.start("content", "page-entry", 1);
     const writing = write(page, SECRET.repeat(12));

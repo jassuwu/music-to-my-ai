@@ -613,7 +613,7 @@ describe("the door", () => {
 
   test("answers on 127.0.0.1 only, without cors, and streams", async () => {
     const doors = new Doors(() => ({ t: "hello", made: true, agents: [] }));
-    const server = serve(0, doors, new Map([["/", "src/listen/page.html"]]));
+    const server = serve(0, doors, new Map([["/", "src/listen/page.html"]]), (id) => (id === "a2" ? "kitchen" : ""));
     try {
       expect(server.hostname).toBe("127.0.0.1");
       const at = `http://127.0.0.1:${server.port}`;
@@ -624,6 +624,10 @@ describe("the door", () => {
       expect(page.headers.get("content-security-policy")).toContain("connect-src 'self'");
       expect((await fetch(`${at}/feed`, { headers: { origin: "https://evil.example" } })).status).toBe(403);
       expect((await fetch(`${at}/package.json`)).status).toBe(404);
+      expect(await (await fetch(`${at}/where?a2`)).text()).toBe("kitchen");
+      expect(await (await fetch(`${at}/where?a9`)).text()).toBe("");
+      expect((await fetch(`${at}/where?a2`, { headers: { origin: "https://evil.example" } })).status).toBe(403);
+      expect((await fetch(`${at}/where?a2`, { headers: { "sec-fetch-site": "cross-site" } })).status).toBe(403);
       expect((await fetch(at, { method: "POST" })).status).toBe(405);
       const feed = (await fetch(`${at}/feed`)).body!.getReader();
       const next = async (): Promise<string> => new TextDecoder().decode((await feed.read()).value);

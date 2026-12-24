@@ -286,6 +286,13 @@ export class Pool {
       pen.globalCompositeOperation = "destination-out";
       pen.fillStyle = g;
       pen.fillRect(0, 0, wide, 30);
+      // Further down on the side the switch is on.
+      pen.setTransform(dpr * SWITCH.wide * 0.86, 0, 0, dpr * SWITCH.tall * 1.35, dpr * (wide - SWITCH.wide / 2), 0);
+      const round = pen.createRadialGradient(0, 0, 0.72, 0, 0, 1);
+      round.addColorStop(0, "#000");
+      round.addColorStop(1, "#0000");
+      pen.fillStyle = round;
+      pen.fillRect(-1, 0, 2, 1);
       pen.globalCompositeOperation = "source-over";
     }
     this.glass.written();

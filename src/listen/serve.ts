@@ -90,8 +90,12 @@ export class Doors {
   }
 }
 
-/** `files` is every path there is, so there's nothing to climb out of. */
-export function serve(port: number, doors: Doors, files: ReadonlyMap<string, string>): ReturnType<typeof Bun.serve> {
+/**
+ * `files` is every path there is, so there's nothing to climb out of. `where`
+ * says which folder "a2" is working in. The feed never does: the page asks, for
+ * one at a time, when you'd want to know.
+ */
+export function serve(port: number, doors: Doors, files: ReadonlyMap<string, string>, where: (id: string) => string = () => ""): ReturnType<typeof Bun.serve> {
   return Bun.serve({
     port,
     hostname: "127.0.0.1",
@@ -101,8 +105,9 @@ export function serve(port: number, doors: Doors, files: ReadonlyMap<string, str
     fetch: (req, server) => {
       if (!allowed(req, server.port ?? port)) return new Response("not from here", { status: 403, headers: GUARD });
       if (req.method !== "GET") return new Response("only to look at", { status: 405, headers: GUARD });
-      const { pathname } = new URL(req.url);
+      const { pathname, search } = new URL(req.url);
       if (pathname === "/feed") return doors.feed();
+      if (pathname === "/where") return new Response(where(search.slice(1)), { headers: { ...GUARD, "content-type": "text/plain; charset=utf-8" } });
       const file = files.get(pathname);
       return file ? new Response(Bun.file(file), { headers: GUARD }) : new Response("nothing here", { status: 404, headers: GUARD });
     },
@@ -163,8 +168,9 @@ if (import.meta.main) {
   const clock = { now: () => performance.now() / 1000, later: (s: number, fn: () => void) => void setTimeout(fn, s * 1000) };
   const agents = new Agents((m) => doors.tell(m), clock, Math.random, made);
   const doors = new Doors(() => agents.hello());
+  let folder = (key: string): string => (key ? demoFolder(key) : "");
   try {
-    serve(port, doors, files);
+    serve(port, doors, files, (id) => folder(agents.keyOf(id)));
   } catch {
     console.error(`something is already on port ${port}. probably me, in another window.`);
     process.exit(1);
@@ -175,7 +181,8 @@ if (import.meta.main) {
     demo(agents, clock, Number(args[args.indexOf("--demo") + 1]) || 3);
   } else {
     const follow = new Follow({ claude: process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), codex: process.env.CODEX_HOME ?? join(homedir(), ".codex") }, agents);
-    // So you can tell which one two is. It's said here and nowhere else.
+    folder = (key) => follow.where(key);
+    // So you can tell which one two is.
     agents.onMet = (name, key, tool) => console.log(`${name} is in ${follow.where(key) || "a folder it didn't mention"} (${tool === "codex" ? "codex" : "claude code"})`);
     follow.sweep();
     follow.ask();

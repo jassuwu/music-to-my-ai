@@ -8,11 +8,13 @@ All of it is a draft. Change it where it lives, then change it here.
 - your ai talks, this plays it. a chrome extension for claude and chatgpt. · get it
 - buttons: turn the sound on · one moment · this browser won't let me make sound · what is this? · think · write code · make a list · ask me something · a poem
 - mute · muted
-- hide the words · give me the words back
+- when the words are hidden: give me the words back
 - the box: type something, or paste it
-- after you've typed: copy a link that plays it · copied. send it to someone · it's in the address bar now
+- after you've typed: copy a link that plays it · play it again · copied. send it to someone · it's in the address bar now
+- if you pasted a lot: the first 1,500 letters of it.
 - when you open one: somebody typed this for you. · hear it
-- **you can hear what it's doing.** nothing to learn. if it sounds unfinished, it is. the colours are the notes. press one.
+- when it's broken: that link got cut short on its way here. so this is only me.
+- **you can hear what it's doing.** if it sounds unfinished, it is. that's all there is to learn. the colours are the notes. press a row to hear it.
 - thinking: low and slow, like someone humming next door.
 - talking: a tune. commas breathe. full stops don't quite close.
 - code: dry and even, a line at a time. the indents are the melody.
@@ -25,9 +27,9 @@ All of it is a draft. Change it where it lives, then change it here.
 - and nothing plays unless something is being written. no loop, no drone, no backing track.
 - **this is all of it.** once it's in chrome, click its icon and you get this. it's the real one, plugged into this page. pick another sound, or shut me up. (and the popup, working)
 - **the words stay put.** they never leave the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either. · button: show me what it's told
-- chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.
+- it can read nine chat sites, and nothing else. it has to. that's where the replies are.
 - **yours live in a terminal?** it plays claude code and codex too. every agent gets a line, all of them play one piece, and whoever's waiting for you gets the big letters. (a picture of it) that one comes with the source, not the extension: `bun run listen`. here's how.
-- **get it.** it's a chrome extension, so it needs chrome, on a computer. download the zip and unzip it. open chrome://extensions and turn on developer mode. press "load unpacked" and pick the folder.
+- **get it.** it's a chrome extension, so it needs chrome, on a computer. download the zip and unzip it somewhere it can stay. chrome runs it from there. open chrome://extensions and turn on developer mode, top right. press "load unpacked" and pick the folder. reload your chat, or it won't know i'm here. then ask it something. its icon hides behind the puzzle piece, next to the address bar.
 - it's made for claude.ai and chatgpt.com. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy should work too. if one doesn't, tell me.
 - a toy by jass. source, and where every sound came from, is on github. what it knows.
 
@@ -55,16 +57,16 @@ The long ones on /choose are in `lab/replies/`, made up too.
 - felt piano: a soft upright, late at night.
 - nylon: a nylon guitar on a porch. plucked, dry, a bit sunny.
 - postcards: vibraphone, marimba, kalimba. the upbeat one.
-- breath: four soft clarinets. the words are the air.
+- breath: four soft clarinets. long notes, no hurry.
 - raga: one long string, playing the raga that belongs to the hour.
 
 ## choosing, `site/choose.html` and `site/choose.ts`
 
-- pick a sound. same replies, six ways. switch in the middle of a word if you like. the numbers are keys. · turn the sound on
+- pick a sound. same replies, six ways. switch in the middle of a word if you like. on a keyboard: a number for the sound, r for the same bit again, space to stop. · turn the sound on
 - a short answer · talking · code · a list · thinks, gets stuck, finishes · asks you something
-- the old one: what it does today
-- from the next room · stop
-- only on your own computer: this one? bun run pick raga and it's what everyone hears first.
+- the old one: version one, to compare with
+- from the next room · from the start · stop
+- only on your own computer: this one? bun run pick raga (copy · copied · couldn't) in the folder this came from, and it's what everyone hears first.
 
 ## what it knows, `site/privacy.html`
 
@@ -73,7 +75,7 @@ The whole page. It's also in `docs/store.md`, with everything the store's form a
 ## the popup, `src/popup`
 
 - on · off
-- volume · only when i'm looking at something else · play over other tabs · not on claude.ai
+- volume · only when you're looking at something else · play over other tabs · not on claude.ai
 - play the last one again · stop · save it · 40% · saved · couldn't
 - on and off: ⌥⇧M · on and off: no shortcut yet
 - when you rest on them: the last one, as a wav file · change the shortcut
@@ -104,8 +106,8 @@ N is a number, or a name for a made-up one.
 - N is done, just now (a minute ago, 5 minutes ago, an hour ago, 2 hours ago) · N stopped halfway · both are done · all four are done · the rest are done
 - N's helper · N and its helper · N and 3 helpers · N's helpers are still at it · and 3 more are working
 - nobody yet. i'm listening. · start claude code or codex in a terminal. or put your hand in the water. · they'll be along. until then there's the water.
-- press one to sit next to it. the others move back. · sit next to it · get up · you're sitting next to N. press it again to get up.
-- not sure which one N is? the window i run in says. · not sure which is which? the window i run in says.
+- press one to sit next to it. the others move back. · N is in music-to-my-ai. press it to sit next to it. · you're sitting next to N, in music-to-my-ai. press it again to get up.
+- when someone's waiting: N is in music-to-my-ai. · two is in music-to-my-ai, four is in jass.gg.
 - i can't hear them any more · the window i run in has closed, or i broke. this starts me again: bun run listen
 - turn the sound on · it's silent until you click. browsers insist. · one moment · this browser won't let me · everything else still works.
 - play them here instead · another tab of mine has the sound. · the sound broke. reload me.

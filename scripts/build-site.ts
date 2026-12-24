@@ -11,8 +11,9 @@ import { join } from "node:path";
 import { Glob } from "bun";
 import { FRONT, recording } from "../lab/streams";
 import { DIRECTIONS } from "../src/directions";
-import { bundle } from "./build";
+import { bundle, extension } from "./build";
 import { copyPacks } from "./packs";
+import { zip } from "./zip";
 
 const OUT = "dist-site";
 /** Long ones, like the ones you really get, to choose a sound by. */
@@ -23,6 +24,9 @@ if (!process.argv.includes("--only-serve")) await build();
 async function build(): Promise<void> {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
+  // What "download the zip" gives you is made from the same code as the page it's on.
+  await extension(".out/extension");
+  await Bun.write(`${OUT}/music-to-my-ai.zip`, await zip(".out/extension"));
   await bundle(["site/main.ts", "site/choose.ts", "site/stand.ts", "src/popup/popup.ts", "src/stage/worklet.ts"], OUT, true);
   await Promise.all([
     cp("site/index.html", `${OUT}/index.html`),

@@ -26,19 +26,24 @@ export async function manifest(): Promise<Record<string, unknown>> {
   return { ...m, content_scripts: [{ matches, js: ["content.js"], run_at: "document_idle" }] };
 }
 
-if (import.meta.main) {
-  await rm(OUT, { recursive: true, force: true });
-  await mkdir(OUT, { recursive: true });
+/** The extension, as a folder Chrome can load. */
+export async function extension(out = OUT): Promise<void> {
+  await rm(out, { recursive: true, force: true });
+  await mkdir(out, { recursive: true });
   await bundle(
     ["src/extension/content.ts", "src/extension/background.ts", "src/extension/player.ts", "src/stage/worklet.ts", "src/popup/popup.ts"],
-    OUT,
+    out,
   );
-  await Bun.write(`${OUT}/manifest.json`, JSON.stringify(await manifest(), null, 2));
-  await cp("src/extension/player.html", `${OUT}/player.html`);
-  await cp("src/popup/popup.html", `${OUT}/popup.html`);
-  await cp("src/popup/popup.css", `${OUT}/popup.css`);
-  await cp("assets/icons", `${OUT}/icons`, { recursive: true, filter: (f) => !f.endsWith(".svg") });
-  await cp("LICENSE", `${OUT}/LICENSE`);
-  await copyPacks(CHOICES, OUT);
+  await Bun.write(`${out}/manifest.json`, JSON.stringify(await manifest(), null, 2));
+  await cp("src/extension/player.html", `${out}/player.html`);
+  await cp("src/popup/popup.html", `${out}/popup.html`);
+  await cp("src/popup/popup.css", `${out}/popup.css`);
+  await cp("assets/icons", `${out}/icons`, { recursive: true, filter: (f) => !f.endsWith(".svg") });
+  await cp("LICENSE", `${out}/LICENSE`);
+  await copyPacks(CHOICES, out);
+}
+
+if (import.meta.main) {
+  await extension();
   console.log(`built ${OUT}/  (chrome://extensions, developer mode, load unpacked, pick ${OUT})`);
 }
