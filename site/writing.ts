@@ -50,6 +50,8 @@ export class Writing {
   tall: () => number = () => this.glass.tall;
   private up = 0;
   private drawn = 0;
+  /** Doesn't fit on one page. */
+  private over = false;
 
   constructor(
     private readonly glass: Surface,
@@ -85,6 +87,7 @@ export class Writing {
       else hi = mid;
     }
     const high = this.lay(lo);
+    this.over = high > tall - top - bottom + 1;
     const down = top + Math.max(0, (tall - top - bottom - high) * 0.42);
     this.runs = this.runs.map((r) => ({ ...r, y: r.y + down }));
     this.onLaid(down, side);
@@ -173,7 +176,7 @@ export class Writing {
   follow(dt: number, page: number, calm: boolean): void {
     let low = 0;
     for (const r of this.runs) if (r.piece < this.shown && r.y > low) low = r.y;
-    const want = Math.max(0, low + this.size * 0.5 - (this.tall() - this.margin[2]));
+    const want = !this.over ? 0 : Math.max(0, low + this.size * 0.5 - (this.tall() - this.margin[2]));
     const before = this.up;
     this.up = calm || Math.abs(want - this.up) < 0.3 ? want : this.up + (want - this.up) * (1 - Math.exp(-dt * 5));
     if (this.up !== before) this.onUp(this.up);

@@ -14,7 +14,7 @@ import { bundle } from "./build";
 import { copyPacks } from "./packs";
 
 const OUT = "dist-site";
-const SAY = ["hello", "question", "code", "list", "essay", "thinking", "which", "table", "poem", "error", "done", "agent", "long"];
+const SAY = ["hello", "question", "code", "list", "essay", "thinking", "which", "table", "poem", "error", "done", "agent", "long", "clip"];
 
 if (!process.argv.includes("--only-serve")) await build();
 
