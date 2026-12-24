@@ -48,6 +48,8 @@ const JUST = [0, 11.7, 3.9, 15.6, -13.7, -2, -9.8, 2, 13.7, -15.6, 17.6, -11.7];
 
 if (import.meta.main) {
   const ids = [...new Glob("*.md").scanSync(`${import.meta.dir}/../replies`)].map((f) => f.slice(0, -3)).sort();
+  const flag = (name: string, or: number): number => (process.argv.includes(name) ? Number(process.argv[process.argv.indexOf(name) + 1]) : or);
+  const scene = { ...AT_HAND, near: flag("--near", 1), tired: flag("--tired", 0) };
   let time = 0;
   const count = [0, 0, 0, 0, 0, 0];
   const bad = new Map<string, { t: number; ex: string[] }>();
@@ -66,7 +68,7 @@ if (import.meta.main) {
       if (/^[IViv]+\d? > /.test(w)) turns++;
       if (/^late/.test(w)) late++;
     };
-    const g = compose(c, ev, () => AT_HAND);
+    const g = compose(c, ev, () => scene);
     const ms = moments(g);
     let was: Moment | null = null;
     for (const m of ms) {
