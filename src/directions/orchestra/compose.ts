@@ -90,6 +90,8 @@ export class Conductor implements Composer {
   private due = 0;
   private step = 0.208;
   private gap = 0.208;
+  private span = 1.66;
+  private count = 8;
   private heardAt = -Infinity;
   private playedAt = -Infinity;
   private last: Cue | null = null;
@@ -198,15 +200,20 @@ export class Conductor implements Composer {
     this.texture = pick(r, ["pizz", "harp"] as const);
     this.figure = pick(r, FIGURES);
     this.heardAt = -Infinity;
+    this.span = 8 * this.step;
+    this.count = 8;
   }
 
   private take(e: Stroke): void {
     // How fast it's coming, as a slow average. A pause isn't slowness.
-    const gap = e.at - this.heardAt;
-    if (gap > 0.03 && gap < 0.6) this.gap += (gap - this.gap) * 0.06;
+    const gap = clamp(e.at - this.heardAt, 0, 0.6);
     this.heardAt = e.at;
     // A big piece is worth more than one step, but never a queue of them.
     const n = clamp(1 + Math.floor(Math.log2(Math.max(1, e.chars) / 40)), 1, 5);
+    const fades = Math.exp(-gap / 3);
+    this.span = this.span * fades + gap;
+    this.count = this.count * fades + n;
+    this.gap = this.span / Math.max(1, this.count);
     const weight = clamp(Math.log10(Math.max(1, e.chars) / 4) / 2, 0, 1);
     for (let i = 0; i < n; i++) {
       this.queue.push({
@@ -747,13 +754,15 @@ export class Conductor implements Composer {
       // Long notes belong to the chord. Short ones are on their way.
       m = this.left >= 3 || this.pos % 8 === 0 ? near(want, c.pcs, Math.sign(move)) : want;
       if (m === this.tune) m = this.left >= 3 ? near(this.tune + 2 * Math.sign(move), c.pcs, Math.sign(move), move > 0 ? this.tune + 1 : 0, move > 0 ? 127 : this.tune - 1) : along(this.tune, Math.sign(move), this.scale());
+      // On its way is fine. Stopping a semitone from somebody isn't.
+      if (this.left > 1 && c.pcs.some((p) => (pc(m) - p + 12) % 12 === 1 || (pc(m) - p + 12) % 12 === 11) && !c.pcs.includes(pc(m))) m = along(m, Math.sign(move), this.scale());
       if (m - centre > 10) m = near(m - 7, c.pcs, -1);
       if (centre - m > 9) m = near(m + 7, c.pcs, 1);
     }
     this.leap = m - this.tune;
     this.tune = m;
 
-    const vel = clamp(0.36 + 0.42 * x + 0.05 * Math.sign(this.leap) + (this.pos % 8 === 0 ? 0.04 : 0), 0.2, 0.92) * (place === "code" ? 0.72 : 1);
+    const vel = clamp(0.46 + 0.36 * x + 0.05 * Math.sign(this.leap) + (this.pos % 8 === 0 ? 0.04 : 0), 0.2, 0.92) * (place === "code" ? 0.72 : 1);
     const long = this.left * this.step;
     const shape: Record<string, number> = ends ? { to: vel * 0.4, over: 1.6, hold: 2.6 } : { to: clamp(vel * (long > 0.7 ? 1.25 : 1.05), 0, 1), over: Math.max(0.3, long * 0.6) };
     this.hold(cue, t, "lead", who, m, vel, "lead", shape);

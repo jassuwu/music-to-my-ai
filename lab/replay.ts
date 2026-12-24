@@ -61,6 +61,12 @@ export const PACES: Record<string, Pace> = {
     gap: (r) => Math.min(0.7, lognormal(r, 0.27, 0.35)),
     tell: 0.25,
   },
+  /** Fifty characters a second, which is about as fast as anyone reads. */
+  steady: {
+    size: (r) => lognormal(r, 9, 0.4),
+    gap: (r) => Math.min(0.6, lognormal(r, 0.195, 0.28)),
+    tell: 0.25,
+  },
   /** Thousands of tokens a second. The whole reply in a handful of lumps. */
   instant: {
     size: (r) => lognormal(r, 700, 0.5),

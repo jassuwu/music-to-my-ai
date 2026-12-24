@@ -12,16 +12,16 @@ import { clamp, db, fall, flush, pole } from "../../dsp/util";
 
 /** dBFS a note at full strength comes to, by who and how. Balanced in lab/balance.ts. */
 const LOUD: Record<string, number> = {
-  "violins sus": -21, "violas sus": -22, "celli sus": -21.5, "basses sus": -21,
-  "violins spic": -20, "violas spic": -19.5, "celli spic": -18.5, "basses spic": -19,
-  "violins pizz": -21, "violas pizz": -20, "celli pizz": -19, "basses pizz": -18.5,
-  "flute sus": -24, "oboe sus": -25.5, "clarinet sus": -24.5, "bassoon sus": -25,
-  "flute stac": -25, "oboe stac": -26, "clarinet stac": -25, "bassoon stac": -25,
-  "horn sus": -22, "trumpet sus": -23, "trombone sus": -23, "tuba sus": -23,
-  "harp pluck": -21, "timpani hit": -17, "timpani roll": -19, "cymbal hit": -25, "cymbal swell": -25, "glock hit": -31,
+  "violins sus": -23, "violas sus": -24, "celli sus": -23.5, "basses sus": -21,
+  "violins spic": -19, "violas spic": -18, "celli spic": -18, "basses spic": -19,
+  "violins pizz": -18, "violas pizz": -17, "celli pizz": -16.5, "basses pizz": -17,
+  "flute sus": -23, "oboe sus": -24.5, "clarinet sus": -23, "bassoon sus": -23,
+  "flute stac": -19, "oboe stac": -20, "clarinet stac": -18, "bassoon stac": -18,
+  "horn sus": -21, "trumpet sus": -23, "trombone sus": -22.5, "tuba sus": -23,
+  "harp pluck": -17.5, "timpani hit": -17, "timpani roll": -21, "cymbal hit": -27, "cymbal swell": -27, "glock hit": -30,
 };
 /** dB between a whisper and everything they've got. */
-const RANGE = 30;
+const RANGE = 24;
 
 /** Share sent to the hall. The further back you sit, the more of you is hall. */
 const BACK: Record<Player, number> = {
