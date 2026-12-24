@@ -20,7 +20,7 @@ const FONT = "rounded, ui-rounded, system-ui, sans-serif";
 const PLAIN: Rgb = [0.6, 0.57, 0.74];
 /** What waiting for you looks like, and the light it stands in: gold, over embers. Bright on dark, or it's only pretty. */
 const gold = (i: number): Rgb => [1, 0.75 + 0.07 * Math.sin(i * 1.9), 0.2];
-const EMBER = light(0.7, 0.17, 62);
+const EMBER = light(0.62, 0.17, 54);
 /** Seconds for one sentence to become another. */
 const MELT = 0.85;
 const LEVELS = 12;
@@ -49,7 +49,7 @@ export function noteColour(midi: number): Rgb {
 const REST: Record<Kind, Rgb> = {
   yours: PLAIN,
   busy: [0.77, 0.75, 0.9],
-  helper: [0.7, 0.68, 0.84],
+  helper: [0.77, 0.75, 0.9],
   stopped: [0.9, 0.54, 0.56],
   done: [0.66, 0.65, 0.76],
   over: [0.8, 0.79, 0.92],
@@ -283,7 +283,7 @@ export class Letters {
       let c: Rgb;
       if (text.kind === "yours") c = gold(i);
       else c = w.stains[i] && (text.kind === "busy" || text.kind === "helper" || text.kind === "nobody") ? stain(w.stains[i]!) : REST[text.kind];
-      if (text.kind === "helper") c = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
+      if (text.kind === "helper") c = [c[0] * 0.95, c[1] * 0.95, c[2] * 0.95];
       if (this.stark) c = atLeast(c, 0.62);
       return up > 0 ? mix(c, [1, 1, 1], 0.14 * up) : c;
     });
@@ -593,7 +593,9 @@ export class Letters {
   private trail(c: CanvasRenderingContext2D, w: Words, dpr: number, from: Text | null, t: number): void {
     if (w.pills.length + w.fading.length === 0 || !w.to) return;
     const end = (text: Text): number => this.em(text.rows[text.rows.length - 1]!);
-    const left = (from ? end(from) + (end(w.to) - end(from)) * t : end(w.to)) + 0.62;
+    // Out of the way before longer words arrive, and not back before the longer ones have gone.
+    const [was, is] = [from ? end(from) : end(w.to), end(w.to)];
+    const left = was + (is - was) * (is > was ? Math.min(1, t * 4) : Math.max(0, t * 4 - 3)) + 0.62;
     c.setTransform(dpr * w.size, 0, 0, dpr * w.size, (w.x + left * w.size) * dpr, (w.y + (w.to.rows.length - 1) * LEAD * w.size) * dpr);
     const edge = this.glass.wide - w.x - left * w.size;
     const put = (p: Pill, up: number, alpha: number): void => {

@@ -62,6 +62,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 2px; }
 #mute:hover { background: rgb(78 67 120 / 0.95); }
 #mute[aria-pressed="true"] { background: var(--ink); color: var(--water); }
 
+@media (max-width: 760px) { .slide input { width: 84px; } }
 @media (max-width: 620px) {
   header, footer { padding: 14px 16px; }
   footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
