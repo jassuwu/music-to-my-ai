@@ -563,7 +563,8 @@ export class RagaComposer implements Composer {
     out.push({ ...n, hint });
     v.since = 3;
     this.wait(v, s, 1);
-    v.gap = Math.max(v.gap, t + 0.16);
+    // Long enough that the tail of an item doesn't get in the way of the next.
+    v.gap = Math.max(v.gap, 0.5);
     return out;
   }
 
