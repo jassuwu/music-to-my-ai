@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>music to my ai</title>
+    <link rel="icon" href="/icon.png" />
+    <link rel="stylesheet" href="/page.css" />
+  </head>
+  <body>
+    <main id="room">
+      <ul id="agents" aria-label="agents"></ul>
+      <p id="state" role="status">looking for them.</p>
+    </main>
+    <div id="front">
+      <button id="go">
+        <span class="ball" aria-hidden="true"></span>
+        <b id="go-word">let me hear them</b>
+        <small>browsers want a click first</small>
+      </button>
+    </div>
+    <footer>
+      <p id="what">your coding agents, as one piece of music. this page gets the rhythm of what they write, never the words.</p>
+      <form id="controls">
+        <fieldset id="sounds"><legend class="hide">sound</legend></fieldset>
+        <label class="slide">volume <input type="range" id="volume" min="0" max="100" step="1" /></label>
+        <button type="button" id="mute" aria-pressed="false">mute</button>
+      </form>
+    </footer>
+    <script src="/page.js"></script>
+  </body>
+</html>

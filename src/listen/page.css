@@ -1,0 +1,148 @@
+/* So a row's colour can drift from one note to the next. */
+@property --mine { syntax: "<color>"; inherits: true; initial-value: #8266f2; }
+:root {
+  color-scheme: dark;
+  --ink: #f1eef8;
+  --soft: #a49db5;
+  --pane: #0b0a12;
+  /* The colour of the last note anyone played. page.ts keeps it current. */
+  --lit: #b9a3ff;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 108%, #221a3d 0%, #120f1f 42%, #08070d 100%);
+  color: var(--ink); accent-color: var(--lit);
+  font: 15px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+#room {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 26px max(22px, calc(50vw - 470px)) 10px;
+}
+#agents { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+#state { margin: 14px 4px 0; color: var(--soft); min-height: 1.45em; }
+
+/* One agent: a slab of dark glass, standing nearer or further off. Each has its own vanishing point: with one between them, a far one low down slides up behind its neighbour. */
+.agent {
+  position: relative; transform: perspective(1000px) translateZ(calc((var(--near, 0.7) - 0.75) * var(--deep, 190px)));
+  opacity: calc(0.5 + 0.55 * var(--near, 0.7));
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s, --mine 0.45s;
+}
+.agent.helper { margin: -4px 0 0 34px; }
+.agent button {
+  position: relative; display: grid; grid-template: minmax(0, 1fr) / 168px minmax(0, 1fr); width: 100%; height: 82px; padding: 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  border: 0; border-radius: 16px; background: var(--pane); overflow: hidden;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.11), inset 0 0 0 1px rgb(255 255 255 / 0.045), 0 18px 34px -18px #000;
+  transition: height 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.agent.helper button { height: 58px; border-radius: 13px; }
+.agent.picked button { height: 178px; }
+.agent button:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 34px -18px #000; }
+.who { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; padding-left: 20px; min-width: 0; }
+.who b { font-weight: 600; font-size: 17px; line-height: 1.25; color: color-mix(in oklab, var(--mine) 50%, var(--ink)); }
+.helper .who b { font-size: 14px; }
+.who span { font-size: 13px; color: var(--soft); }
+.agent canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; mix-blend-mode: lighten; mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.35) 7px, #000 15px); }
+/* The light a note throws: up from under the glass, and out over its edge. It goes most of the way, and stays a little. */
+.glow { position: absolute; inset: -30px -14px -38px; border-radius: 60px; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, var(--mine), transparent); }
+.pool { position: absolute; inset: 0; opacity: 0.2; background: radial-gradient(75% 150% at 62% 128%, var(--mine), transparent 74%); }
+/* The last note's hue, over the bars and the glass, without making either brighter. */
+.tint { position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0.6; mix-blend-mode: color; background: linear-gradient(96deg, transparent 13%, var(--mine) 24%, color-mix(in oklab, var(--mine) 45%, transparent) 100%); transition: opacity 5s; }
+.agent.cool .tint { opacity: 0.3; }
+.agent.cool .pool { opacity: 0.07; }
+.pool { transition: opacity 5s; }
+/* It's your turn, and the last chord is still in the air. */
+.agent.yours .who span { color: #ffd9a0; }
+.agent.yours button { box-shadow: inset 0 1px 0 rgb(255 226 178 / 0.5), inset 0 0 0 1px rgb(255 205 130 / 0.32), 0 0 46px -8px rgb(255 178 84 / 0.42); }
+.agent.yours { --mine: #ffb75e !important; }
+.agent.yours .pool { opacity: 0.25; animation: hang 4.6s ease-in-out infinite; }
+@keyframes hang { 50% { opacity: 0.4; } }
+.agent.done .who span, .agent.stopped .who span { opacity: 0.7; }
+.agent.new { animation: arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes arrive { from { opacity: 0; transform: perspective(1000px) translateZ(-420px) translateY(30px); } }
+
+/* Your pointer is a lamp. Glass catches it, and its rim more than its face. The dark doesn't. */
+.agent button::before, .agent button::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+.agent button::before { background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgb(255 240 222 / 0.13), rgb(214 204 255 / 0.05) 50%, transparent 100%); }
+.agent button::after {
+  padding: 1px; background: radial-gradient(240px circle at var(--x, 50%) var(--y, 50%), rgb(255 246 234 / 0.85), rgb(200 190 255 / 0.25) 45%, transparent 100%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+#room.lamp .agent button::before, #room.lamp .agent button::after { opacity: 1; }
+
+/* The one click. The ball opens much wider than a phone, and a phone would make the page that wide, so it's cut at the screen. */
+#front { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+#go {
+  position: absolute; left: 50%; top: calc(50% - 74px); translate: -50% -50%; pointer-events: auto;
+  display: grid; justify-items: center; gap: 3px; width: 250px; padding: 0 0 18px;
+  border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer;
+  text-shadow: 0 1px 14px #08070d, 0 0 4px #08070d;
+}
+#go b { font-size: 21px; font-weight: 600; margin-top: 16px; }
+#go small { font-size: 13px; color: var(--soft); }
+.ball {
+  position: relative; width: 148px; height: 148px; border-radius: 50%;
+  background:
+    radial-gradient(34% 22% at 36% 21%, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0) 100%),
+    radial-gradient(58% 30% at 58% 92%, rgb(255 236 214 / 0.62), transparent 100%),
+    radial-gradient(circle at 50% 46%, rgb(10 8 20 / 0.9) 30%, rgb(10 8 20 / 0.35) 58%, transparent 71%),
+    conic-gradient(from 210deg, #ff8f7a, #ffc45e, #b7e36a, #4fe0b5, #55c8ff, #8d9bff, #d58bff, #ff83c0, #ff8f7a);
+  box-shadow: 0 0 70px -6px rgb(170 130 255 / 0.65), 0 34px 60px -22px #000, inset 0 0 22px rgb(255 255 255 / 0.28);
+  transition: scale 0.45s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.45s;
+  animation: breathe 5s ease-in-out infinite;
+}
+@keyframes breathe { 50% { box-shadow: 0 0 104px 2px rgb(120 190 255 / 0.6), 0 34px 60px -22px #000, inset 0 0 22px rgb(255 255 255 / 0.28); } }
+#go:hover .ball { scale: 1.07; filter: brightness(1.16) saturate(1.15); }
+#go:active .ball { scale: 0.95; }
+body.silent #agents { opacity: 0.42; }
+#agents { transition: opacity 1.4s; }
+#go.gone { pointer-events: none; animation: open 0.85s ease-out forwards; }
+@keyframes open { to { opacity: 0; scale: 5.5; filter: blur(7px); } }
+
+footer { padding: 12px max(26px, calc(50vw - 466px)) max(20px, env(safe-area-inset-bottom)); }
+#what { margin: 0 0 12px; color: var(--soft); font-size: 13.5px; }
+#controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; }
+.sound { position: relative; padding: 7px 14px; border-radius: 99px; cursor: pointer; color: var(--soft); white-space: nowrap; }
+.sound:hover { background: rgb(200 180 255 / 0.08); }
+.sound input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sound:has(:checked) { color: var(--ink); background: rgb(200 180 255 / 0.13); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lit) 55%, transparent), 0 0 18px -6px var(--lit); }
+.slide { display: flex; align-items: center; gap: 10px; color: var(--soft); flex: 1; min-width: 180px; }
+.slide input { flex: 1; min-width: 0; height: 30px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.slide input::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--lit) var(--at, 60%), rgb(200 180 255 / 0.16) 0); }
+.slide input::-moz-range-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--lit) var(--at, 60%), rgb(200 180 255 / 0.16) 0); }
+.slide input::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; margin-top: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 14px -1px var(--lit); }
+.slide input::-moz-range-thumb { width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 14px -1px var(--lit); }
+#mute { font: inherit; color: inherit; border: 0; border-radius: 99px; padding: 7px 16px; min-width: 78px; cursor: pointer; background: rgb(200 180 255 / 0.12); }
+#mute:hover { background: rgb(200 180 255 / 0.2); }
+#mute[aria-pressed="true"] { background: var(--ink); color: #15131d; }
+:focus-visible, .sound:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+#go:focus-visible { outline: none; }
+#go:focus-visible .ball { outline: 2px solid var(--ink); outline-offset: 7px; }
+.hide { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+
+@media (max-width: 620px) {
+  #room { padding: 16px 12px 6px; }
+  .agent { --deep: 120px; }
+  .agent canvas { mask-image: linear-gradient(180deg, transparent, #000 12px); }
+  #agents { gap: 9px; }
+  .agent button { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 86px; }
+  .tint { background: linear-gradient(180deg, transparent 30%, var(--mine) 44%); }
+  .agent.helper { margin-left: 18px; }
+  .agent.helper button { height: 66px; }
+  .who { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 15px 0; }
+  .who b, .helper .who b { font-size: 15px; }
+  footer { padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }
+  #controls { gap: 8px 12px; }
+  fieldset { flex: 1 0 100%; justify-content: space-between; }
+  .sound { flex: 1; text-align: center; padding: 9px 8px; }
+  #mute { padding: 9px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  #go.gone { display: none; }
+  .agent.yours .pool { opacity: 0.3; }
+}
