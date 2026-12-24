@@ -12,7 +12,7 @@
 html { background: var(--water); scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); font: 500 17px/1.6 rounded, ui-rounded, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-a:hover { color: var(--lit); }
+@media (hover: hover) { a:hover { color: var(--lit); } }
 h1, h2 { font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; margin: 0; }
 h1 { font-size: 19px; }
 h2 { font-size: clamp(26px, 4vw, 38px); margin-bottom: 0.5em; }
@@ -42,7 +42,7 @@ button { cursor: pointer; }
   border: 0; border-radius: 99px; padding: 8px 16px; background: rgb(52 44 82 / 0.66); color: var(--ink);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background 0.15s;
 }
-.chip:hover { background: rgb(78 67 120 / 0.8); }
+@media (hover: hover) { .chip:hover { background: rgb(78 67 120 / 0.8); } }
 .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--lit); color: var(--water); }
 .say { width: min(760px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .say input {
@@ -51,7 +51,7 @@ button { cursor: pointer; }
 }
 .say input::placeholder { color: #c4bcd6; opacity: 1; }
 .big { font-weight: 800; font-size: 18px; padding: 15px 28px; background: var(--ink); color: var(--water); }
-.big:hover { background: #fff; }
+@media (hover: hover) { .big:hover { background: #fff; } }
 
 main { max-width: 760px; margin: 0 auto; padding: 96px 28px 80px; }
 section + section { margin-top: 104px; }
@@ -65,11 +65,12 @@ section + section { margin-top: 104px; }
 .hear b::before {
   content: ""; display: inline-block; width: 0.62em; height: 0.7em; margin-right: 0.75em; background: var(--soft); clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-.hear button:hover b::before { background: var(--ink); }
+@media (hover: hover) { .hear button:hover b::before { background: var(--ink); } }
 .hear button[aria-pressed="true"] b::before { background: var(--lit); clip-path: inset(0.05em 0); }
 .hear b { font-weight: 800; }
 .hear span { color: #c4bcd6; }
-.hear button:hover, .hear button[aria-pressed="true"] { background: rgb(40 33 66 / 0.86); }
+.hear button[aria-pressed="true"] { background: rgb(40 33 66 / 0.86); }
+@media (hover: hover) { .hear button:hover { background: rgb(40 33 66 / 0.86); } }
 .hear button[aria-pressed="true"] b { color: var(--lit); }
 ol { padding-left: 1.3em; }
 li { margin: 0.4em 0; }

@@ -36,7 +36,7 @@ What the glass says, `site/replies/`. Each has the question it answers.
 - deal the cards fairly / a shuffle, nine lines
 - what should i pack? / for a weekend: one coat, the good headphones, a book you won't open, less than that
 - book me a table / sure. is this the kind of dinner where you want to talk, or the kind where you want to eat?
-- a poem about buses / you wait an hour for the fifty-two, / then two of them, then rain. / the driver nods. he's waited too. / he'll wait for you again.
+- a poem about buses / you wait an hour / for the fifty-two, / then two of them, / then rain. / the driver nods. / he's waited too. / he'll wait for you / again.
 - why do bridges hum? / the wind has to go round them, and it lets go a little on one side, then a little on the other. every time it lets go, the bridge gets a nudge. if the nudges come as fast as the bridge likes to swing, it sings.
 - why won't it save? / something still has the file open. i'm looking for whoever has it, and … it was me.
 - rename it everywhere / nine files, forty places. nothing's broken, and the tests agree. it's done.

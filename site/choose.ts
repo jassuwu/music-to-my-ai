@@ -45,13 +45,13 @@ async function main(): Promise<void> {
   const play = async (id = reply): Promise<void> => {
     reply = id;
     await open();
-    show.play(replies.get(id)!);
-    mark();
     // Only where the repo is, which is where it can be done.
     if (/^(localhost|127\.)/.test(location.hostname) && show.sound !== OLD) {
       $("pick").hidden = false;
       $("pick").textContent = `this one? bun run pick ${show.sound} and it's what everyone hears first.`;
     }
+    show.play(replies.get(id)!);
+    mark();
   };
   const use = async (sound: string): Promise<void> => {
     const first = !show.loud;

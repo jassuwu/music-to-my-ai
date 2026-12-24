@@ -101,7 +101,15 @@ export class Writing {
     const down = top + Math.max(0, (tall - top - bottom - high) * 0.42);
     this.runs = this.runs.map((r) => ({ ...r, y: r.y + down }));
     this.onLaid(down, side);
-    this.size = this.glass.size = lo;
+    this.size = lo;
+    // The glass is as thick as the letters are. Code and thinking are smaller than the rest.
+    let ink = 0;
+    let letters = 0;
+    for (const r of this.runs) {
+      ink += r.size * r.text.length;
+      letters += r.text.length;
+    }
+    this.glass.size = letters ? ink / letters : lo;
     this.draw();
   }
 
@@ -280,10 +288,10 @@ export class Writing {
       const c = this.colours[r.piece];
       const most = c ? Math.max(...c) : 1;
       // Stained, not painted: the colour at full strength, with a little of the room in it.
-      const stain = PLAIN.map((p, i) => Math.min(1, c ? (c[i]! / most) * (r.dim ? 0.6 : 0.86) + p * (r.dim ? 0.3 : 0.16) : p * 0.8)) as unknown as Rgb;
-      const tint = lighter(stain, c ? DARKEST : 0).map((x) => Math.round(255 * x));
+      const stain = PLAIN.map((p, i) => Math.min(1, c ? (c[i]! / most) * (r.dim ? 0.74 : 0.86) + p * (r.dim ? 0.24 : 0.16) : p * 0.8)) as unknown as Rgb;
+      const tint = lighter(stain, c ? (r.dim ? 0.36 : DARKEST) : 0).map((x) => Math.round(255 * x));
       pen.fillStyle = pen.strokeStyle = `rgb(${tint.join(" ")})`;
-      pen.lineWidth = r.size * 0.045;
+      pen.lineWidth = r.size * (r.dim ? 0.06 : 0.045);
       if (this.words > 0.01) {
         pen.globalAlpha = this.words;
         pen.font = r.font;
