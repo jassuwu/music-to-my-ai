@@ -16,21 +16,22 @@ import { clamp, db, fall, flush, pole } from "../../dsp/util";
  */
 export const VOICING = {
   /** dBFS over the first 400 ms at vel 1, and how far below vel 0 is. */
-  loud: -18.2,
-  range: 25,
+  loud: -18.6,
+  range: 28,
   /** Tone at vel 0 and vel 1, Hz, around middle C. */
   dark: 900,
   bright: 4000,
   /** Key and hammer: level under a note at vel 1, and how far below that at vel 0. */
   knock: -26,
   knocks: 12,
-  /** Sympathetic strings, against what excites them. */
-  halo: 6.2e-6,
+  /** What a struck string leaves ringing, against the blow, dB; and how far under that its octave is. */
+  after: -9,
+  octave: -9,
   /** Sent to the room when close and when next door. */
   wetNear: 0.2,
   wetFar: 0.62,
   /** dB quieter next door. */
-  far: 6.5,
+  far: 5.5,
 };
 
 const VOICES = 56;
@@ -65,20 +66,34 @@ class Voice {
   dry = false;
 }
 
-/** A string nobody struck: one turning, fading number. */
+/**
+ * What rings on. A piano note falls in two stages: the blow, gone in a second
+ * or two, and under it a slow, plain tone, from the string itself and from its
+ * neighbours an octave up. The recordings have the first. This is the second:
+ * one turning number a string, a level it's heading for, and how fast it fades.
+ */
 class String_ {
   on = false;
   stream = "";
   midi = 0;
-  re = 0;
+  re = 1;
   im = 0;
-  c = 0;
+  c = 1;
   s = 0;
+  amp = 0;
+  level = 0;
   decay = 1;
-  gain = 0;
-  l = 0;
-  r = 0;
+  /** Under a damper: how fast, and where it stops. */
   damp = 1;
+  floor = 0;
+  /** The next blow, and the next damper, and when they come. */
+  struck = 0;
+  due = Infinity;
+  easeAt = Infinity;
+  easeTo = 0;
+  easeBy = 1;
+  l = 1;
+  r = 1;
 }
 
 /** Twice the rate, by a half-band filter. Odd taps only; the rest are zero. */
@@ -109,7 +124,6 @@ export class Piano implements Instrument {
   private readonly dr = new Float32Array(BLOCK);
   private readonly wl = new Float32Array(BLOCK);
   private readonly wr = new Float32Array(BLOCK);
-  private readonly ex = new Float32Array(BLOCK);
   // The last few half-rate frames, twice over so a window never wraps.
   private readonly hl = new Float32Array(64);
   private readonly hr = new Float32Array(64);
@@ -153,27 +167,31 @@ export class Piano implements Instrument {
   }
 
   /**
-   * The pedal. Notes in `keep` ring on. The rest are touched by the dampers and
-   * fall to `rest` of what they were, which is what half a pedal change leaves.
+   * The pedal. Notes in `keep` lose half and ring on. The rest are touched by
+   * the dampers and fall to `rest` of what they were, which is what half a
+   * pedal change leaves.
    */
   private lift(stream: string | null, at: number, seconds: number, keep: number, rest: number): void {
     for (const v of this.voices) {
       if (!v.on || v.midi < 0 || v.start >= at || (stream !== null && v.stream !== stream)) continue;
       const pc = Math.round(v.midi) % 12;
       // The old bass always goes: two of them at once is mud.
-      if (v.midi >= 50 && (keep >> pc) & 1) continue;
+      const held = v.midi >= 50 && ((keep >> pc) & 1) === 1;
       // The top octave and a half of a piano has no dampers at all.
       if (rest > 0 && v.midi >= 89) continue;
       // Long strings take longer to stop.
       const slow = v.midi < 48 ? 1.5 : v.midi > 76 ? 0.8 : 1;
       v.drop = fall(seconds * slow, this.rate);
-      v.floor = rest > 0 ? v.env * rest * (v.midi < 48 ? 1.6 : 1) : 0;
+      // Even a string that belongs to the new chord feels the felt go by.
+      v.floor = held ? v.env * 0.5 : rest > 0 ? v.env * rest * (v.midi < 48 ? 1.6 : 1) : 0;
       v.until = Math.min(v.until, at);
     }
     for (const s of this.strings) {
       if (!s.on || (stream !== null && s.stream !== stream)) continue;
-      if ((keep >> (Math.round(s.midi) % 12)) & 1) continue;
-      s.damp = fall(Math.max(0.2, seconds * 1.2), this.rate);
+      const held = s.midi >= 50 && ((keep >> (Math.round(s.midi) % 12)) & 1) === 1;
+      s.easeAt = at;
+      s.easeBy = fall(Math.max(0.15, seconds), this.rate);
+      s.easeTo = held ? 0.6 : rest;
     }
   }
 
@@ -211,7 +229,7 @@ export class Piano implements Instrument {
     v.dry = dry;
     // Ears want a little more from the bottom and a little less from the top.
     const even = g.midi < 48 ? (48 - g.midi) * 0.12 : g.midi > 72 ? (72 - g.midi) * 0.2 : 0;
-    const gain = db(shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 3 * veil + even - zone.level);
+    const gain = db(shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 1.5 * veil + even - zone.level);
     const p = (clamp(g.pan, -0.6, 0.6) + 1) * (Math.PI / 4);
     v.gl = gain * Math.cos(p) * Math.SQRT2;
     v.gr = gain * Math.sin(p) * Math.SQRT2;
@@ -223,7 +241,7 @@ export class Piano implements Instrument {
     v.a = pole(v.open, rate);
     v.l1 = v.l2 = v.r1 = v.r2 = 0;
     this.recent[Math.round(g.midi) & 127] = at;
-    if (!dry) this.wake(g, near);
+    if (!dry) this.wake(g, at, shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 1.5 * veil + even + 3);
     // Wood doesn't come through a wall.
     this.knock(at, g.midi, shape.loud + shape.knock - shape.knocks * (1 - vel) - (shape.far + 14) * (1 - near) - 3 * veil, g.pan, v.wet);
   }
@@ -257,39 +275,44 @@ export class Piano implements Instrument {
     v.l1 = v.l2 = v.r1 = v.r2 = 0;
   }
 
-  /** The struck string's partials find strings at the same pitch, and open them. */
-  private wake(g: Note, near: number): void {
-    const f0 = 440 * Math.pow(2, (g.midi - 69) / 12);
-    for (let k = 1; k <= 2; k++) {
-      const midi = g.midi + 12 * Math.log2(k);
+  /** The string itself, and the one an octave up that hears it. */
+  private wake(g: Note, at: number, level: number): void {
+    const { shape, rate } = this;
+    for (let k = 0; k < 2; k++) {
+      const midi = g.midi + 12 * k;
       let s: String_ | null = null;
       let least = Infinity;
       for (const o of this.strings) {
-        if (o.on && Math.abs(o.midi - midi) < 0.3) {
+        if (o.on && o.midi === midi && o.stream === g.stream) {
           s = o;
           break;
         }
-        const e = o.on ? o.re * o.re + o.im * o.im : -1;
+        const e = o.on ? Math.max(o.amp, o.level, o.due < Infinity ? o.struck : 0) : -1;
         if (e < least) [least, s] = [e, o];
       }
       if (!s) return;
-      // A little out with the string that woke it, so it breathes.
-      const cents = k === 1 ? 1.6 : -2.1;
-      const w = (2 * Math.PI * f0 * k * Math.pow(2, cents / 1200)) / this.rate;
-      const t60 = clamp(9 - (midi - 36) * 0.105, 1.8, 9);
-      if (!s.on || s.midi !== midi) s.re = s.im = s.on && s.midi === midi ? s.re : 0;
-      s.on = true;
-      s.stream = g.stream;
-      s.midi = midi;
-      s.damp = 1;
-      s.decay = fall(t60, this.rate);
-      s.c = Math.cos(w);
-      s.s = Math.sin(w);
-      s.gain = this.shape.halo * (k === 1 ? 1 : 0.6);
-      const side = clamp(((midi - 62) / 40) * 0.5, -0.5, 0.5);
-      s.l = 1 - side * 0.7;
-      s.r = 1 + side * 0.7;
-      if (near < 0.5) s.gain *= 1.3;
+      const amp = db(level + shape.after + k * shape.octave - Math.max(0, midi - 60) * 0.12);
+      if (!s.on || s.midi !== midi || s.stream !== g.stream) {
+        // Taken from the quietest there is, and only if this one matters more.
+        if (s.on && least > amp * 0.5) return;
+        s.on = true;
+        s.stream = g.stream;
+        s.midi = midi;
+        s.re = 1;
+        s.im = s.amp = s.level = s.struck = 0;
+        s.due = s.easeAt = Infinity;
+        s.damp = 1;
+        // A little out with the string that woke it, so it breathes.
+        const w = (2 * Math.PI * 440 * Math.pow(2, (midi - 69 + (k ? -0.021 : 0.016)) / 12)) / rate;
+        s.c = Math.cos(w);
+        s.s = Math.sin(w);
+        s.decay = fall(clamp(17 - (midi - 48) * 0.3, 4, 20), rate);
+        const side = clamp(((midi - 62) / 40) * 0.6, -0.5, 0.5);
+        s.l = 1 - side * 0.7;
+        s.r = 1 + side * 0.7;
+      }
+      s.struck = s.due < Infinity ? Math.max(s.struck, amp) : amp;
+      s.due = Math.min(s.due, at);
     }
   }
 
@@ -366,12 +389,11 @@ export class Piano implements Instrument {
   }
 
   private half(n: number): void {
-    const { dl, dr, wl, wr, ex } = this;
+    const { dl, dr, wl, wr } = this;
     dl.fill(0, 0, n);
     dr.fill(0, 0, n);
     wl.fill(0, 0, n);
     wr.fill(0, 0, n);
-    ex.fill(0, 0, n);
     const end = this.frame + n;
     for (const v of this.voices) if (v.on && v.start < end) this.voice(v, n, end);
     this.resonate(n);
@@ -395,7 +417,7 @@ export class Piano implements Instrument {
   }
 
   private voice(v: Voice, n: number, end: number): void {
-    const { dl, dr, wl, wr, ex } = this;
+    const { dl, dr, wl, wr } = this;
     const zone = v.zone!;
     const cl = zone.channels[0]!;
     const cr = zone.channels[1] ?? cl;
@@ -434,7 +456,6 @@ export class Piano implements Instrument {
       dr[s]! += yr * dry;
       wl[s]! += yl * wet;
       wr[s]! += yr * wet;
-      ex[s]! += yl + yr;
       pos += rate;
     }
     v.pos = pos;
@@ -446,27 +467,46 @@ export class Piano implements Instrument {
   }
 
   private resonate(n: number): void {
-    const { ex, dl, dr, wl, wr } = this;
+    const { dl, dr, wl, wr } = this;
+    // It comes up slower than the blow and goes down quicker than it fades.
+    const up = pole(0.55, this.rate);
+    const down = pole(3, this.rate);
     for (const o of this.strings) {
       if (!o.on) continue;
-      const k = o.decay * o.damp;
-      const c = o.c * k;
-      const s = o.s * k;
-      const { gain, l, r } = o;
-      let { re, im } = o;
+      const end = this.frame + n;
+      if (o.easeAt < end && o.easeAt <= o.due) {
+        o.damp = o.easeBy;
+        o.floor = o.amp * o.easeTo;
+        o.easeAt = Infinity;
+      }
+      if (o.due < end) {
+        o.amp = Math.max(o.amp, Math.min(o.struck * 1.4, Math.hypot(o.amp, o.struck)));
+        o.damp = 1;
+        o.floor = 0;
+        o.due = Infinity;
+      }
+      const { c, s, decay, l, r, floor } = o;
+      const damp = o.damp * decay;
+      let { re, im, amp, level } = o;
       for (let i = 0; i < n; i++) {
-        const x = re * c - im * s + ex[i]! * gain;
+        const x = re * c - im * s;
         im = re * s + im * c;
         re = x;
-        dl[i]! += re * l;
-        dr[i]! += im * r;
-        wl[i]! += re * 0.3;
-        wr[i]! += im * 0.3;
+        amp *= amp > floor ? damp : decay;
+        level += (amp - level) * (amp > level ? up : down);
+        const y = re * level;
+        dl[i]! += y * l;
+        dr[i]! += im * level * r;
+        wl[i]! += y * 0.3;
+        wr[i]! += im * level * 0.3;
       }
-      o.re = flush(re);
-      o.im = flush(im);
-      if (o.damp < 1 && re * re + im * im < 1e-14) o.on = false;
-      else if (re * re + im * im < 1e-16 && this.frame > this.rate) o.on = false;
+      // Rounding would let it drift off the circle.
+      const k = 1.5 - 0.5 * (re * re + im * im);
+      o.re = re * k;
+      o.im = im * k;
+      o.amp = amp;
+      o.level = level;
+      if (amp < 3e-6 && level < 3e-6 && o.due === Infinity) o.on = false;
     }
   }
 

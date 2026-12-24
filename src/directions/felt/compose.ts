@@ -875,7 +875,7 @@ export class FeltComposer implements Composer {
     if (p.begun && from !== m.place) p.fresh = true;
     if (!this.leads(p) || this.others(p)) {
       const n = this.hand[p.muse++ % Math.max(1, this.hand.length)] ?? 55;
-      this.note(p, at, cause, n - 12, 0.13, "inner", { veil: 1 });
+      this.note(p, at, cause, n - 12, 0.22, "inner", { veil: 1 });
       this.onset(p, at);
       return;
     }
@@ -889,14 +889,14 @@ export class FeltComposer implements Composer {
     }
     const hint: Record<string, number> = lift !== null ? { veil: 1, lift: 1.8, keep: lift } : { veil: 1 };
     if (m.place === "tool") {
-      this.note(p, at, cause, this.key.midi(k % 2 ? 4 : 0, this.chord) - 12, 0.2, "inner", { ...hint, dry: 1 }, 0.16);
+      this.note(p, at, cause, this.key.midi(k % 2 ? 4 : 0, this.chord) - 12, 0.28, "inner", { ...hint, dry: 1 }, 0.16);
       this.onset(p, at);
       return;
     }
-    if (k % 5 === 0) this.note(p, at, cause, this.bass, 0.2 + 0.04 * m.grain, "bass", hint);
+    if (k % 5 === 0) this.note(p, at, cause, this.bass, 0.33 + 0.04 * m.grain, "bass", hint);
     else {
       const to = settle(this.chord, low + this.idea[(k - 1) % 5 % 4]!, 0, [this.chord.bass, ...this.chord.want]);
-      this.note(p, at, cause, this.key.midi(to, this.chord), 0.15 + 0.06 * m.grain, "inner", hint);
+      this.note(p, at, cause, this.key.midi(to, this.chord), 0.27 + 0.06 * m.grain, "inner", hint);
     }
     this.onset(p, at);
   }
@@ -1009,18 +1009,25 @@ export class FeltComposer implements Composer {
     const { near, tired, seat } = p.scene;
     const side = [0, 0.32, -0.32][seat % 3]!;
     // As the player hears it: low strings to the left, high to the right.
-    const pan = Math.max(-0.5, Math.min(0.5, ((midi - 62) / 40) * 0.42 + side));
+    const pan = Math.max(-0.5, Math.min(0.5, ((midi - 62) / 40) * 0.55 + side));
     if (at - this.struck[(this.stroked + 6) % 7]! > 0.045) {
       this.struck[this.stroked] = at;
       this.stroked = (this.stroked + 1) % 7;
     }
-    const v = vel * (0.86 + 0.14 * near) * (1 - 0.14 * tired) + 0.026 * wobble(p.r);
+    const v = vel * this.swell(p, at) * (0.86 + 0.14 * near) * (1 - 0.14 * tired) + 0.026 * wobble(p.r);
     const full = hint && Object.keys(hint).length > 0;
     const note: Note = {
       type: "note", stream: p.id, at, midi, vel: Math.max(0.05, Math.min(0.95, v)), hold, role, pan, near, cause,
       ...(full ? { hint } : {}),
     };
     this.later.push(note);
+  }
+
+  /** A phrase leans into its middle and lets go of its end. */
+  private swell(p: Player, at: number): number {
+    if (p.since < 0) return 0.95;
+    const x = Math.max(0, Math.min(1, (at - p.since) / 3.4));
+    return 0.88 + 0.26 * Math.sin(Math.PI * Math.pow(x, 0.85));
   }
 
   private damp(p: Player, at: number, over: number, cause: number): Damp {
