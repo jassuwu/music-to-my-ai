@@ -212,7 +212,7 @@ export class Postcards implements Composer {
   private gap(p: Player, total: number): number {
     const age = 0.135 + 0.11 * (1 - Math.exp(-total / 2600)) + 0.42 * (1 - Math.exp(-total / 24000));
     const { near, tired, voices } = p.scene;
-    return age * (1 + 1.7 * (1 - near)) * (1 + tired) * (1 + 0.35 * (voices - 1));
+    return age * (1 + 1.7 * (1 - near)) * (1 + 2.4 * tired) * (1 + 0.35 * (voices - 1));
   }
 
   private need(p: Player, m: Moment): number {
@@ -263,7 +263,7 @@ export class Postcards implements Composer {
     const must = matters && (m.opens || m.stop === "question" || over(m.ended) || m.chars >= 110);
     let need = this.need(p, m);
     if (must) need = Math.max(TIGHT, p.breath * 0.4);
-    else if (matters) need = Math.max(TIGHT * (1 + 1.6 * (1 - p.scene.near) + p.scene.tired), p.breath * (m.asking ? 0.4 : 0.8));
+    else if (matters) need = Math.max(TIGHT * (1 + 1.6 * (1 - p.scene.near) + 2 * p.scene.tired), p.breath * (m.asking ? 0.4 : 0.8));
     // Ordinary words leave one place a second free for what can't wait.
     let open = Math.max(p.last + need, p.busy, p.onsets[(p.beat + (must ? 1 : 2)) % LAST]! + 1);
     if (must) open = Math.max(p.last + 0.045, Math.min(open, now + LATE), p.onsets[p.beat]! + 1);
@@ -343,7 +343,7 @@ export class Postcards implements Composer {
       if (conversation !== this.conversation) {
         // Up in the morning, down by evening.
         const sun = Math.cos(((scene.hour - 11) / 24) * 2 * Math.PI);
-        const own = (Math.imul(conversation | 0, 48271) ^ Math.imul(this.seed, 7919)) >>> 4;
+        const own = Math.imul(conversation | 0, 48271) >>> 4;
         this.home = 55 + Math.round(5.5 + 2.5 * sun) + (own % 7) - 3;
         this.conversation = conversation;
       }
@@ -599,7 +599,7 @@ export class Postcards implements Composer {
     const wait = Math.max(-0.08, Math.min(0.09, ((at - p.last) / p.swing - 1) * 0.1));
     let keep: number | null = null;
     // Between full stops the field only moves if it has sat a good while.
-    const thin = 1 + 0.6 * (1 - p.scene.near) + 0.5 * p.scene.tired;
+    const thin = 1 + 0.6 * (1 - p.scene.near) + 1.2 * p.scene.tired;
     const sat = age - (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 2.6 : 4) * thin - slow * 6;
     // And not in the middle of what the tune is saying, if that's nearly over.
     if (down && sat > (p.next === 0 || m.asking ? 0 : 1.2)) {

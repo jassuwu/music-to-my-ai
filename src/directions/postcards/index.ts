@@ -6,7 +6,7 @@ import { Trio } from "./trio";
 export const postcards: Direction = {
   id: "postcards",
   name: "postcards",
-  about: "vibraphone, marimba, kalimba. the upbeat one",
+  about: "vibraphone, marimba, kalimba. the upbeat one.",
   packs: ["vibes", "marimba"],
   compose: (seed) => new Postcards(seed),
   build: (rate, packs) => new Trio(rate, packs.get("vibes")!, packs.get("marimba")!),
