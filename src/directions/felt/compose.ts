@@ -22,8 +22,8 @@ import {
 const TIGHT = 0.115;
 /** Text landing this close to a note was that note. */
 const SAME = 0.045;
-/** A full stop holds this long to see if a new paragraph comes with it. */
-const PAUSE = 0.008;
+/** A full stop holds this long to see if a new paragraph comes with it. Longer than a tick. */
+const PAUSE = 0.014;
 /** Nothing that has to be said waits longer than this for the hands to be free. */
 const LATE = 0.105;
 /** Onsets allowed in any one second. */
