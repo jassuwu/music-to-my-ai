@@ -1,0 +1,271 @@
+{
+ "id": "felt",
+ "kbps": 80,
+ "source": "Upright Piano, Knight: VCSL (vl1, vl2) and VSCO 2 CE (dyn1), felted for this project",
+ "author": "Simon Dalzell (Ivy Audio) for Versilian Studios",
+ "url": "https://github.com/sgossner/VCSL",
+ "licence": "CC0 1.0, https://github.com/sgossner/VCSL/blob/master/LICENSE and https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+ "base": "../../../.cache/knight",
+ "takes": [
+  {
+   "src": "v1/25.wav",
+   "root": 25,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/29.wav",
+   "root": 29,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/33.wav",
+   "root": 33,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/37.wav",
+   "root": 37,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/41.wav",
+   "root": 41,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/45.wav",
+   "root": 45,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/49.wav",
+   "root": 49,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/53.wav",
+   "root": 53,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/57.wav",
+   "root": 57,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/61.wav",
+   "root": 61,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/65.wav",
+   "root": 65,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/69.wav",
+   "root": 69,
+   "vel": 0.25
+  },
+  {
+   "src": "v1/73.wav",
+   "root": 73,
+   "vel": 0.25
+  },
+  {
+   "src": "v2/27.wav",
+   "root": 27,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/31.wav",
+   "root": 31,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/35.wav",
+   "root": 35,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/39.wav",
+   "root": 39,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/43.wav",
+   "root": 43,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/47.wav",
+   "root": 47,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/51.wav",
+   "root": 51,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/55.wav",
+   "root": 55,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/59.wav",
+   "root": 59,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/63.wav",
+   "root": 63,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/65.wav",
+   "root": 65,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/67.wav",
+   "root": 67,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/69.wav",
+   "root": 69,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/71.wav",
+   "root": 71,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/73.wav",
+   "root": 73,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/75.wav",
+   "root": 75,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/77.wav",
+   "root": 77,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/79.wav",
+   "root": 79,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/81.wav",
+   "root": 81,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/83.wav",
+   "root": 83,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/85.wav",
+   "root": 85,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/87.wav",
+   "root": 87,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/91.wav",
+   "root": 91,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/95.wav",
+   "root": 95,
+   "vel": 0.55
+  },
+  {
+   "src": "v2/99.wav",
+   "root": 99,
+   "vel": 0.55
+  },
+  {
+   "src": "v3/35.wav",
+   "root": 35,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/39.wav",
+   "root": 39,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/43.wav",
+   "root": 43,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/47.wav",
+   "root": 47,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/51.wav",
+   "root": 51,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/55.wav",
+   "root": 55,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/59.wav",
+   "root": 59,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/63.wav",
+   "root": 63,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/67.wav",
+   "root": 67,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/71.wav",
+   "root": 71,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/75.wav",
+   "root": 75,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/79.wav",
+   "root": 79,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/83.wav",
+   "root": 83,
+   "vel": 0.85
+  },
+  {
+   "src": "v3/87.wav",
+   "root": 87,
+   "vel": 0.85
+  }
+ ]
+}

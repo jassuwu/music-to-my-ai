@@ -308,7 +308,7 @@ export class FeltComposer implements Composer {
     const seat = p.scene.seat % 3;
     const lift = Math.min(2, p.paragraph * 0.5) * (this.house % 2 ? 1 : 0.6);
     const low = p.place === "quote" ? -5 : 0;
-    return this.key.step(73 + [0, 9, -9][seat]!) + Math.round(lift + low);
+    return this.key.step(75 + [0, 8, -9][seat]!) + Math.round(lift + low);
   }
 
   // ---------------------------------------------------------------- harmony
@@ -322,7 +322,7 @@ export class FeltComposer implements Composer {
     this.chord = chord;
     this.bass = ground(this.key, chord, this.bass);
     const high = Math.min(69, this.key.midi(tune, chord) - 3);
-    this.hand = voice(this.key, chord, this.hand, { bass: this.bass, tune: this.key.midi(tune, chord), low: Math.min(51, high - 14), high, count: 4 });
+    this.hand = voice(this.key, chord, this.hand, { bass: this.bass, tune: this.key.midi(tune, chord), low: Math.max(48, Math.min(52, high - 14)), high, count: 4 });
     this.turned = at;
     this.trace?.(at, `${prev.name} > ${chord.name}`);
     return mask(this.key, chord);
@@ -360,7 +360,7 @@ export class FeltComposer implements Composer {
     const k = p.phrase++;
     // Pick up near where the last phrase was left, if that leaves room for it.
     const mid = c - Math.round((Math.max(...idea) + Math.min(...idea)) / 2);
-    const near = Math.max(mid - 3, Math.min(mid + 3, p.step + (p.r() < 0.5 ? 1 : -1)));
+    const near = Math.max(mid - 2, Math.min(mid + 3, p.step + (p.r() < 0.5 ? 1 : -1)));
     const from = k === 0 ? settle(this.chord, near) : Math.abs(p.start - near) > 3 ? near : p.start;
     let line: number[];
     if (p.asking) {
@@ -409,8 +409,14 @@ export class FeltComposer implements Composer {
     while (to - p.step > 5) to -= to - p.step > 7 ? 7 : 2;
     while (p.step - to > 5) to += p.step - to > 7 ? 7 : 2;
     while (this.key.midi(to) > 87) to -= 2;
-    while (this.key.midi(to) < 65) to += 2;
-    if (strong) to = settle(this.chord, to, up, [...this.chord.rest, ...this.chord.want], 0.12);
+    while (this.key.midi(to) < 67) to += 2;
+    const meant = Math.sign(to - p.step);
+    if (strong) {
+      const tones = [...this.chord.rest, ...this.chord.want];
+      to = settle(this.chord, to, up, tones, 0.12);
+      // Meant to move and landed where it was: go on to the next one that fits.
+      if (to === p.step && (meant || up)) to = settle(this.chord, to + 2 * (meant || up), meant || up, tones, 0.05);
+    }
     else if (rubs(this.key, this.chord, to)) to += to >= p.step ? 1 : -1;
     if (to === p.step && !strong) to += up || (to > c ? -1 : 1);
     if (!strong && rubs(this.key, this.chord, to)) to = settle(this.chord, to, Math.sign(to - p.step));
@@ -511,7 +517,7 @@ export class FeltComposer implements Composer {
     for (let s = from - 4; s <= from + 4; s++) {
       const rank = chord.rest.indexOf(mod7(s));
       const midi = this.key.midi(s, chord);
-      if (rank < 0 || midi < 64 || midi > 86) continue;
+      if (rank < 0 || midi < 66 || midi > 86) continue;
       const by = (asks ? 1 : -1) * (s - from);
       const v = Math.abs(by - 1.3) + (by <= 0 ? 2.2 : 0) + rank * 0.4 + (rubs(this.key, chord, s) ? 4 : 0);
       if (v < cost) [cost, best] = [v, s];
