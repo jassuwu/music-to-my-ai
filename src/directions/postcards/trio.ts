@@ -33,9 +33,9 @@ interface Part {
   readonly soft: number;
 }
 export const PARTS: readonly Part[] = [
-  { loud: -22.6, range: 25, dark: 1000, bright: 4400, near: 0.26, far: 0.6, soft: 0.5 },
-  { loud: -23, range: 24, dark: 620, bright: 3200, near: 0.18, far: 0.55, soft: 0.44 },
-  { loud: -22.8, range: 24, dark: 1500, bright: 5200, near: 0.27, far: 0.6, soft: 0 },
+  { loud: -21.3, range: 25, dark: 1000, bright: 4400, near: 0.26, far: 0.6, soft: 0.5 },
+  { loud: -22.5, range: 24, dark: 620, bright: 3200, near: 0.18, far: 0.55, soft: 0.44 },
+  { loud: -21.8, range: 24, dark: 1500, bright: 5200, near: 0.27, far: 0.6, soft: 0 },
 ];
 /** dB quieter next door. */
 const FAR = 6;
@@ -224,7 +224,7 @@ export class Trio implements Instrument {
     v.climb = 1 / ((0.0042 - 0.0018 * vel) * rate);
     const ring = ringing(g.midi);
     const k = 6.908 / ring;
-    const even = g.midi > 72 ? (72 - g.midi) * 0.18 : 0;
+    const even = g.midi > 72 ? (72 - g.midi) * 0.26 : 0;
     // Level is meant over the first 400 ms, as it is for the recordings.
     const whole = Math.sqrt((1 - Math.exp(-0.8 * k)) / (1.6 * k));
     this.place(v, g, db(part.loud - part.range * (1 - vel) - FAR * (1 - near) + even) / whole);
@@ -232,7 +232,7 @@ export class Trio implements Instrument {
     // Filed by hand: each tine a hair off, always the same hair.
     const f = hz(g.midi + 0.018 * Math.sin(g.midi * 12.9898));
     const open = part.dark * (part.bright / part.dark) ** vel * (0.5 + 0.5 * near);
-    const muffle = 1 / (1 + ((f * TINE.ratio) / open) ** 2 * 0.4 + ((f * TINE.ratio) / 5200) ** 4);
+    const muffle = 1 / (1 + ((f * TINE.ratio) / open) ** 2 * 0.4 + ((f * TINE.ratio) / 4700) ** 4);
     this.spin(v, 0, f, ring, 1);
     this.spin(v, 1, f * (TINE.ratio + 0.25 * Math.sin(g.midi * 78.233)), TINE.overtone, db(TINE.over) * 2.2 * muffle);
     this.spin(v, 2, 205 + 9 * ((own * 7) % 5) + (g.midi - 72) * 2, TINE.box, db(TINE.knock) * (0.7 + 0.6 * vel) * near);

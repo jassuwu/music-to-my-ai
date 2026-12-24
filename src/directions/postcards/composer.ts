@@ -589,7 +589,7 @@ export class Postcards implements Composer {
     let keep: number | null = null;
     // Between full stops the field only moves if it has sat a good while.
     const thin = 1 + 0.6 * (1 - p.scene.near) + 0.5 * p.scene.tired;
-    const sat = age - (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 2.6 : 4) * thin - slow * 2;
+    const sat = age - (m.asking ? 0.9 : m.stop === "clause" || m.begins ? 2.6 : 4) * thin - slow * 6;
     // And not in the middle of what the tune is saying, if that's nearly over.
     if (down && sat > (p.next === 0 || m.asking ? 0 : 1.2)) {
       const name = m.asking ? (this.field === FIELDS.V || this.field === FIELDS["V+"] ? "vi" : "V") : this.onward(m.grain);
@@ -606,7 +606,7 @@ export class Postcards implements Composer {
     }
     if (keep !== null) {
       t = this.floor(p, at + (sang ? 0.008 : 0), cause, 0.46 + lift, keep);
-      t = this.strum(p, t + 0.035, cause, sang ? [1, 2] : [1, 2, 3], 0.3 + lift, 0.034);
+      t = this.strum(p, t + 0.035, cause, slow > 0.3 ? [2] : sang ? [1, 2] : [1, 2, 3], 0.3 + lift, 0.034);
       p.step = 1;
     } else if (down) {
       const n = this.tenor[p.steps[p.step++ % p.steps.length]!] ?? this.tenor[0] ?? this.bass + 12;
@@ -618,7 +618,7 @@ export class Postcards implements Composer {
       if (m.grain > 0.87 && at - p.spark > 5 && p.scene.near > 0.6 && !m.asking) this.sparkle(p, at + 0.02, cause);
     }
     // A handful of words is more than one tap: the other hand answers, once.
-    if (keep === null && m.words >= 5 && m.grain > 0.4 && p.scene.near > 0.6 && p.scene.tired < 0.6 && this.crowd(at) < 4 && p.swing > 0.2) {
+    if (keep === null && m.words >= 5 && m.grain > 0.4 + slow * 0.8 && p.scene.near > 0.6 && p.scene.tired < 0.6 && this.crowd(at) < 4 && p.swing > 0.2) {
       t = at + Math.max(0.09, Math.min(0.17, p.swing * 0.42));
       this.note(p, t, cause, this.bar(p), 0.18 + lift * 0.8, "inner", VIBES);
     }
@@ -672,7 +672,7 @@ export class Postcards implements Composer {
     // First sentence of a pair looks up, second looks down.
     const lean = closes ? -1 : p.sentences % 2 ? -1 : 1;
     // Patterns want something still to go round over: a field gets its time.
-    const name = at - this.turned > (closes ? 0.9 : 2.4 + slow) ? this.onward(m.grain) : null;
+    const name = at - this.turned > (closes ? 0.9 : 2 + 5 * slow) ? this.onward(m.grain) : null;
     const next = name ? FIELDS[name] : this.field;
     let to = settle(next, p.at + lean, lean * 0.6);
     while (this.key.midi(to, next) > 84) to = settle(next, to - 3, -1);
@@ -684,10 +684,10 @@ export class Postcards implements Composer {
     let t = at;
     if (keep !== null) {
       this.floor(p, at + 0.01, cause, 0.48 + lift, keep);
-      t = this.strum(p, at + 0.045, cause, this.crowd(at) > 5 ? [1, 3] : [0, 2, 3], 0.31 + lift, 0.038);
+      t = this.strum(p, at + 0.045, cause, this.crowd(at) > 5 || slow > 0.3 ? [1, 3] : [0, 2, 3], 0.31 + lift, 0.038);
     } else {
       this.note(p, at + 0.01, cause, this.tenor[0] ?? this.bass + 12, 0.4 + lift, "inner", MARIMBA);
-      t = this.strum(p, at + 0.03, cause, [1, 2], 0.27, 0.03);
+      t = this.strum(p, at + 0.03, cause, slow > 0.3 ? [2] : [1, 2], 0.27, 0.03);
     }
     p.since = 0;
     this.onset(p, at, t);
