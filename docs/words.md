@@ -95,11 +95,19 @@ The whole page. It's also in `docs/store.md`, with everything the store's form a
 
 ## the terminal's page, `src/listen`
 
-- let me hear them. browsers want a click first. · let me hear them here · this browser won't let me
-- your coding agents, as one piece of music. this page gets the rhythm of what they write, never the words.
-- looking for them. · nobody has said anything yet. i'm listening. · and 3 more, too far off to draw. · nobody here is real. it's a demo.
-- working · thinking · talking · writing code · running something · waiting for you · done · stopped
-- the tab's title: two is waiting for you · 3 are waiting for you
-- i've lost the other half of me. `bun run listen` starts it again.
-- the sound broke. reload me.
-- in the terminal: reading along. leave it open in a tab. · made-up agents. nothing of yours is open. · something is already on port 4502. probably me, in another window. · something went wrong at … i'm not saying more, it might quote you.
+N is a number, or a name for a made-up one.
+
+- music to my ai · your agents talk, this plays it. it gets the rhythm of what they write, never the words.
+- N is working (or thinking, talking, writing code, running something) · N is still running something
+- N is waiting for you · two and three are waiting for you · 2 more are waiting for you
+- N is done, just now (a minute ago, 5 minutes ago, an hour ago, 2 hours ago) · N stopped halfway · both are done · all four are done · the rest are done
+- N's helper · N and its helper · N and 3 helpers · N's helpers are still at it · and 3 more are working
+- nobody yet. i'm listening. · start claude code or codex in a terminal. or put your hand in the water. · they'll be along. until then there's the water.
+- press one to sit next to it. the others move back. · sit next to it · get up · you're sitting next to N. press it again to get up.
+- not sure which one N is? the window i run in says. · not sure which is which? the window i run in says.
+- i can't hear them any more · the window i run in has closed, or i broke. this starts me again: bun run listen
+- turn the sound on · it's silent until you click. browsers insist. · one moment · this browser won't let me · everything else still works.
+- play them here instead · another tab of mine has the sound. · the sound broke. reload me.
+- volume · mute · muted · nobody here is real. it's a demo.
+- the tab's title and what a screen reader says: everyone's done · i can't hear them · i can't hear your agents any more. bun run listen starts me again. · your agents. press one to sit next to it
+- in the terminal: reading along. leave it open in a tab. · made-up agents. nothing of yours is open. · N is in kitchen (claude code) · N is in a folder it didn't mention · N is in kitchen, which isn't real either · something is already on port 4502. probably me, in another window. · something went wrong at … i'm not saying more, it might quote you.

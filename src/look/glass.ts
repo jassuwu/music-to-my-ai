@@ -18,7 +18,7 @@ const BLUR = `${HEAD}
 uniform sampler2D t; uniform vec2 d;
 void main(){
   float s = 0., w = 0.;
-  for (int i=-7;i<=7;i++){ float k = exp(-float(i*i)/18.); s += k*texture(t, uv+d*float(i)).a; w += k; }
+  for (int i=-14;i<=14;i++){ float k = exp(-float(i*i)/72.); s += k*texture(t, uv+d*float(i)).a; w += k; }
   o = vec4(0.,0.,0.,s/w);
 }`;
 
@@ -102,11 +102,15 @@ void main(){
   float t = now*.55;
   // Bend it first, or it looks like tiles.
   q += .035*vec2(sin(q.y*9.+t*.7)+sin(q.y*17.-t), cos(q.x*8.-t*.6)+sin(q.x*15.+t*.9));
-  float big = seam(q*4.2+vec2(t*.05,0.), t);
-  float small = seam(q*7.7-vec2(0.,t*.06)+3.1, t*1.25+2.);
+  // They wander in a big slow circle, not off into the distance, so it all comes round again. See LOOP.
+  float big = seam(q*4.2+.6*vec2(sin(t*.1),cos(t*.1)), t);
+  float small = seam(q*7.7+.7*vec2(cos(t*.1),sin(t*.1))+3.1, t*1.25+2.);
   float f = pow(big, 3.2)*.8 + pow(small, 4.)*.38 + pow(big*small, 2.)*1.1;
   o = vec4(f,0.,0.,1.);
 }`;
+
+/** Seconds after which every wave in WEB is where it began. Any other number and the water jumps. */
+const LOOP = (40 * Math.PI) / 0.55;
 
 const SHOW = `${HEAD}
 uniform sampler2D ink, glow, web, text, high, sway; uniform vec2 px; uniform float now, size, ratio, lit, big;
@@ -377,7 +381,8 @@ export class Glass {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const step = Math.max(this.size * 0.021, 1.05);
+      // Small steps. Big ones show, as terraces round a thick letter.
+      const step = Math.max(this.size * 0.021, 1.05) / 2;
       this.run("blur", high[0], { t: this.textTex, d: [step / this.wide, 0] });
       this.run("blur", high[1], { t: high[0].t, d: [0, step / this.tall] });
     }
@@ -400,7 +405,7 @@ export class Glass {
     ink.reverse();
     this.run("glow", glow[0], { x: ink[0].t, d: [1 / glow[0].w, 0] });
     this.run("glow", glow[1], { x: glow[0].t, d: [0, 1 / glow[0].h] });
-    const at = this.still ? 3 : now % 1000;
+    const at = this.still ? 3 : now % LOOP;
     // Small letters haven't the pixels for a sharp glint.
     const k = Math.min(1, Math.max(0, (this.size * this.dpr - 34) / 50));
     this.run("web", this.web, { now: at, ratio, down: this.down / this.tall, ripple: this.ripple });
