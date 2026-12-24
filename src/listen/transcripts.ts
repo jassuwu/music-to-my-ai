@@ -22,6 +22,13 @@ const str = (x: unknown): string => (typeof x === "string" ? x : "");
 /** When the tool says the line was made, in ms. NaN when it doesn't. */
 export const madeAt = (line: unknown): number => Date.parse(str(bag(line).timestamp));
 
+/** The name of the folder it was working in, for the window this runs in. Nothing in it can move the cursor about. */
+export const folderIn = (line: unknown): string => {
+  const o = bag(line);
+  const path = str(o.cwd) || str(bag(o.payload).cwd);
+  return path.replace(/[\\/]+$/, "").split(/[\\/]/).pop()!.replace(/\p{C}/gu, "").slice(0, 60);
+};
+
 /** All the text in a tool call, whatever the tool. */
 const textIn = (x: unknown): string => {
   if (typeof x === "string") return x;

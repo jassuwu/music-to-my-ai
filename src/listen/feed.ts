@@ -41,7 +41,7 @@ const DOINGS: readonly Doing[] = ["working", "thinking", "talking", "code", "too
 const num = (x: number): number => (Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : 0);
 const one = <T extends string>(of: readonly T[], x: T): T => of[Math.max(0, of.indexOf(x))]!;
 const id = (x: string): string => (/^a\d+(\.\d+)?$/.test(x) ? x : "a0");
-const NAME = /^[a-z]+(-[a-z]+)?('s helper( \d+)?)?$/;
+const NAME = /^([a-z]+(-[a-z]+)?|\d{3,6})('s helper( \d+)?)?$/;
 
 /** The only way an event gets out. */
 export function plain(e: ReplyEvent): ReplyEvent {

@@ -6,27 +6,33 @@
     <meta name="color-scheme" content="dark" />
     <title>music to my ai</title>
     <link rel="icon" href="/icon.png" />
+    <link rel="preload" href="/rounded-heavy.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/page.css" />
   </head>
-  <body>
+  <body class="silent">
+    <!-- The words you see are drawn on this. The words you can read are in the list. -->
+    <canvas id="glass" aria-hidden="true"></canvas>
+    <header>
+      <h1>music to my ai</h1>
+      <p id="what">your agents talk, this plays it. it gets the rhythm of what they write, never the words.</p>
+    </header>
     <main id="room">
-      <ul id="agents" aria-label="agents"></ul>
-      <p id="state" role="status">looking for them.</p>
+      <ul id="agents" aria-label="your agents. press one to sit next to it"></ul>
+      <p id="hint"></p>
+      <p id="said" class="hide" role="status"></p>
+      <span id="tag" aria-hidden="true" hidden></span>
     </main>
-    <div id="front">
-      <button id="go">
-        <span class="ball" aria-hidden="true"></span>
-        <b id="go-word">let me hear them</b>
-        <small>browsers want a click first</small>
-      </button>
-    </div>
     <footer>
-      <p id="what">your coding agents, as one piece of music. this page gets the rhythm of what they write, never the words.</p>
+      <div id="ask">
+        <button type="button" id="go">turn the sound on</button>
+        <span id="why">it's silent until you click. browsers insist.</span>
+      </div>
       <form id="controls">
         <fieldset id="sounds"><legend class="hide">sound</legend></fieldset>
         <label class="slide">volume <input type="range" id="volume" min="0" max="100" step="1" /></label>
         <button type="button" id="mute" aria-pressed="false">mute</button>
       </form>
+      <p id="made" hidden>nobody here is real. it's a demo.</p>
     </footer>
     <script src="/page.js"></script>
   </body>
