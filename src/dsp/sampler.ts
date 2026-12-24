@@ -212,7 +212,7 @@ export class Sampler {
   }
 }
 
-function hermite(a: number, b: number, c: number, d: number, f: number): number {
+export function hermite(a: number, b: number, c: number, d: number, f: number): number {
   const c1 = 0.5 * (c - a);
   const c2 = a - 2.5 * b + 2 * c - 0.5 * d;
   const c3 = 0.5 * (d - a) + 1.5 * (b - c);

@@ -66,7 +66,7 @@ async function read(id: string): Promise<Pack> {
       ...(await Promise.all(
         json.zones.slice(i, i + 4).map(async (z: Omit<Zone, "channels"> & { file: string }): Promise<Zone> => {
           const channels = await decode(join(dir, z.file), json.rate);
-          return { root: z.root, vel: z.vel, take: z.take ?? 0, kind: z.kind ?? "note", channels, level: z.level ?? rms(channels, json.rate * 0.4) };
+          return { ...z, take: z.take ?? 0, kind: z.kind ?? "note", channels, level: z.level ?? rms(channels, json.rate * 0.4) };
         }),
       )),
     );
