@@ -1,60 +1,35 @@
 # music to my ai
 
-your ai talks, this plays it.
+your ai talks, this plays it. an orchestra, one stroke per chunk of the reply, nothing to configure.
 
-a chrome extension. when a reply streams in, every bit of text that lands plays a note, and the notes are a piece of music that knows what it's playing: you can hear it think, hear it write code, hear a list go by, and hear when it's done without looking. nothing plays unless something is being written. no loop, no drone, no backing track.
+a chrome extension that turns a streaming llm answer into music while it arrives. every piece of text that lands is played the moment it lands. no loops, no backing track, nothing playing alongside the stream. the stream is the instrument.
 
-[hear it before you install it](https://music-to-my-ai.jass.gg). that page runs this repo's band, not a recording. the zip is at the bottom of it.
-
-## what you'll hear
-
-| | |
-|---|---|
-| thinking | low and slow, like someone humming next door |
-| talking | a tune. commas breathe, full stops don't quite close |
-| code | dry and even, a line at a time |
-| a list | a short riff, one step over each time |
-| stuck | the last chord just hangs there |
-| done | it comes home |
-| your turn | it stops on the doorstep |
-
-most of the day you aren't looking at the tab, so then it plays from the next room: softer, darker, fewer notes. it thins out as a reply gets long and as the day does. it stops for a call or a song in another tab. several replies at once play one piece.
-
-pick a sound in the popup. there are a few and they're nothing like each other. `⌥⇧M` turns it off and on, `alt+shift+m` if you're not on a mac.
-
-## what it knows
-
-your words never leave the tab they're in. the part that plays gets told how long each bit was, how it ended and what kind of thing it was in. two permissions, no servers, no analytics, and `bun run check` fails if anything in `src/` tries to call out.
-
-it can read nine chat sites and nothing else. it has to. that's where the replies are. [docs/extension.md](docs/extension.md) says exactly what it reads and what nobody has tested.
+[hear it before you install it](https://music-to-my-ai.jass.gg). the demo on that page runs this repo's engine, not a recording.
 
 ## works on
 
-claude.ai and chatgpt.com it knows by shape, from when version one measured them live. this version has only met copies of them, so if one goes quiet, that's news. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it works out as it goes: text that keeps growing and never shrinks is a reply.
+claude.ai and chatgpt.com are read by their real markup, measured live. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy share a generic reader that makes a stream prove itself before anything sounds: three growths in two seconds, never shrinking. timestamps and loading dots can't fake that. every site gets its own checkbox.
 
-## agents in a terminal
+## controls
 
-`bun run listen`, then http://localhost:4502. claude code and codex, each one a line of glass, all of them one piece of music. it reads what they write down, on your mac, and sends it nowhere. they write a message at a time, not a word at a time, so that's how it plays. `--demo` makes some agents up. [docs/listen.md](docs/listen.md) has the rest.
+seven voices, one volume slider, per-site checkboxes, mute with a shortcut (`⌥⇧M`, or `alt+shift+m`). the orchestra is the default. the other six are the first version's: kalimba, piano, acoustic guitar, bass, harp and sitar, one note per chunk. picking a voice plays it. it goes quiet while another tab is making sound, unless you tick "play over other tabs". that's the whole popup.
 
-## build it
+## build it yourself
 
 ```
 bun install
 bun run build     # dist/, load unpacked at chrome://extensions
-bun test          # includes three simulated working days
-bun run check     # permissions, privacy, licences, versions
-bun run package   # the zip
-bun run site      # dist-site/. add --serve to look at it, /choose to compare sounds
-bun run pick      # which sound goes first
-bun run bench     # fake chat pages that stream like the real ones
+bun run check     # permissions, licences, samples and versions agree
+bun test          # includes three made-up working days
+bun run package   # a zip anyone can unzip and load unpacked
+bun run site      # dist-site/, the demo page
+bun run bench     # pretend chat pages that stream like the real ones
 ```
 
-releasing is a tag. bump the version in `manifest.json` and `package.json`, push `v2.3.4`, and the workflow builds the zip and cuts the release.
+releasing is a tag. bump the version in `manifest.json` and `package.json`, push `v1.2.3`, and the workflow builds the zip and cuts the release with it. a tag that disagrees with the manifest fails instead of shipping. ci runs the same checks on every push, and hangs the built zip off each one so a branch can be installed without cloning it.
 
-## where things are
-
-`src/read` turns text into strokes. `src/directions` are the sounds, each a composer and an instrument. `src/stage` is the band, the room and the thing that decides when to be quiet. `src/extension` is the bit chrome sees. `lab/` is how you work on music you can't hear: it renders replies to audio, measures them, and [puts a whole working day through in a second](docs/day.md). [docs/sound.md](docs/sound.md) is how to make a new sound. `video/` is version one's film and still runs version one's engine.
+no bundler framework, no plugins. `bun build` does everything an extension needs. [docs/extension.md](docs/extension.md) says what it reads, what it keeps and what nobody has tested. `tracker/` is the decision log, `CONTEXT.md` the glossary, and the git history is a diary that includes the day this thing had four names.
 
 ## credits
 
-every recording and its licence is in [docs/credits.md](docs/credits.md). some sounds have none and are worked out as they play. letters on the site are m plus rounded 1c. it's by [jass](https://jass.gg).
+the orchestra is [vsco 2 ce](https://github.com/sgossner/VSCO-2-CE) (cc0). the other six are from [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (fluidr3_gm render, mit). look and voice lifted from [jass.gg](https://jass.gg), because it's his tool.
