@@ -2,10 +2,12 @@ import { beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { moments } from "../lab/breath/health";
 import { events, recording } from "../lab/streams";
 import { AT_HAND, type Damp, type Gesture, type Note, type ReplyEvent, type Scene, type Stroke } from "../src/core/types";
+import { breath } from "../src/directions/breath";
 import { BreathComposer } from "../src/directions/breath/compose";
 import { Reeds } from "../src/directions/breath/reeds";
 import { CHORDS, Key, mod12, mod7, voice } from "../src/directions/breath/theory";
 import { harmonics } from "../src/directions/breath/tone";
+import { Band } from "../src/stage/band";
 import { compose } from "../src/stage/perform";
 
 const REPLIES = ["essay", "question", "list", "code", "thinking"];
@@ -299,6 +301,31 @@ describe("company", () => {
     expect(other.every((x) => x.role !== "bass" && x.hold < 5)).toBe(true);
     const side = (xs: Note[]): number => xs.reduce((q, x) => q + x.pan, 0) / xs.length;
     expect(side(other) - side(both.filter((x) => x.stream === "essay"))).toBeGreaterThan(0.2);
+  });
+});
+
+describe("in the band", () => {
+  test("plays live what it wrote, and is idle within twelve seconds of the end", async () => {
+    const ev = events(await recording("question", { site: "claude" }), 0, "question", 1);
+    const wrote = play(ev, 1).n;
+    const band = new Band(48000);
+    const live: Note[] = [];
+    band.onGesture = (g) => void (isNote(g) && live.push(g));
+    band.use(breath, new Map(), 1);
+    const [l, r] = [new Float32Array(128), new Float32Array(128)];
+    const run = (seconds: number): void => {
+      for (let i = 0; i < seconds * 48000; i += 128) band.render(l.fill(0), r.fill(0), 128);
+    };
+    let now = 0;
+    for (const e of ev) {
+      run(e.at - now);
+      now = e.at;
+      band.hear(e, AT_HAND);
+    }
+    run(12);
+    live.sort((a, b) => a.at - b.at);
+    expect(live.map((x) => Math.round(x.midi))).toEqual(wrote.map((x) => Math.round(x.midi)));
+    expect(band.level().idle).toBe(true);
   });
 });
 
