@@ -171,8 +171,9 @@ export function voice(key: Key, chord: Chord, from: readonly number[], f: Frame)
         continue;
       }
       const apart = p - hand[i - 1]!.p;
-      if (apart === 1) v += 8;
-      else if (apart < 3 && p < 60) v += 6;
+      // A half step is a colour above middle C and a growl an octave under it.
+      if (apart === 1) v += p < 58 ? 30 : 8;
+      else if (apart < 3 && p < 60) v += p < 55 ? 16 : 6;
       else if (apart > 8) v += (apart - 8) * 1.5;
     }
     chord.want.forEach((deg, i) => {
@@ -196,7 +197,14 @@ export function voice(key: Key, chord: Chord, from: readonly number[], f: Frame)
     }
   };
   reach(0);
-  return best.length ? best : spots.slice(0, f.count).map((s) => s.p);
+  if (!best.length) return spots.slice(0, f.count).map((s) => s.p);
+  // With no room to open it out, three fingers and no growl beats four with one.
+  if (best.length > 3) {
+    const low = best.findIndex((p, i) => i > 0 && p < 58 && p - best[i - 1]! === 1);
+    const rank = (p: number): number => chord.want.indexOf(mod7(key.step(p)));
+    if (low > 0) best.splice(rank(best[low]!) > rank(best[low - 1]!) ? low : low - 1, 1);
+  }
+  return best;
 }
 
 /** The bass note for a chord: near the last one, in the warm octave and a half. */
