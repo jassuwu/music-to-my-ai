@@ -535,6 +535,19 @@ export class BreathComposer implements Composer {
   }
 
   /** Would this note grind on somebody who's holding? */
+  /** The nearest note to the one it wanted that nobody minds, up or down. */
+  private beside(p: Player, want: number): number {
+    let best = p.step;
+    let cost = Infinity;
+    for (let s = p.step - 4; s <= p.step + 4; s++) {
+      const m = this.key.midi(s, this.chord);
+      if (m < (p.dark ? 57 : 63) || m > 79 || this.grinds(S, s)) continue;
+      const v = Math.abs(s - want) + 0.5 * Math.abs(s - p.step) + (s === p.step ? 1.5 : 0) + (this.chord.tones.includes(mod7(s)) ? 0 : 1);
+      if (v < cost) [cost, best] = [v, s];
+    }
+    return best;
+  }
+
   private grinds(chair: number, step: number): boolean {
     const m = this.key.midi(step, this.chord);
     return this.hand.some((h, c) => {
@@ -659,7 +672,7 @@ export class BreathComposer implements Composer {
     const way = Math.sign(to - p.step) || 1;
     const strong = m.begins || m.stop === "clause" || m.stop === "sentence";
     if ((strong || Math.abs(to - p.step) > 1 || this.grinds(S, to)) && !this.chord.tones.includes(mod7(to))) to = this.settle(to, way * 0.5, this.chord, p.step);
-    if (this.grinds(S, to)) to = this.settle(to + way, way);
+    if (this.grinds(S, to)) to = this.beside(p, to);
     const peak = p.tune.length > 0 && to >= Math.max(...p.tune);
     this.blow(p, at, cause, S, to, 0.6 + (peak ? 0.08 : 0) + (m.begins ? 0.05 : 0), this.room(p, at, cause, to), last);
     p.step = to;
