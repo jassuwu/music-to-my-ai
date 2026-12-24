@@ -113,7 +113,7 @@ export interface Range {
 }
 /** Soprano, alto, tenor, bass. Where a clarinet played softly is warm. */
 export const RANGES: readonly Range[] = [
-  { low: 63, high: 80 },
+  { low: 57, high: 80 },
   { low: 56, high: 72 },
   { low: 49, high: 65 },
   { low: 38, high: 54 },

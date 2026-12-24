@@ -45,8 +45,8 @@ export interface Voicing {
 }
 
 export const VOICING: Voicing = {
-  loud: -23, range: 32, speak: 0.026, slur: 0.075, hang: 0.5, thread: 9, swell: 0.1, hiss: -36, chiff: -21,
-  open: 6200, shut: 620, wetNear: 0.2, wetFar: 0.5, far: 8,
+  loud: -22, range: 32, speak: 0.026, slur: 0.075, hang: 0.5, thread: 9, swell: 0.14, hiss: -36, chiff: -21,
+  open: 6200, shut: 620, wetNear: 0.24, wetFar: 0.5, far: 8,
 };
 
 export const S = 0;
@@ -62,7 +62,7 @@ const REEDS = 40;
 const QUEUE = 64;
 
 /** What a chair keeps of its push once it has been said: tune, middle, middle, floor. */
-const KEEP = [0.6, 0.5, 0.5, 0.56, 0.42];
+const KEEP = [0.56, 0.44, 0.44, 0.5, 0.42];
 /** Seconds for the lean to wear off. A tune is held; the middle gives way. */
 const WANE = [1.25, 0.6, 0.6, 0.9, 0.5];
 
@@ -82,6 +82,8 @@ class Reed {
   closing = false;
   close = 1;
   letGo = Infinity;
+  /** Seconds it takes to go, once it's let go. */
+  over = 0.22;
   lean = 0;
   leanTo = 0;
   wane = 1;
@@ -169,7 +171,7 @@ export class Reeds implements Instrument {
     this.aDrift = 1 - Math.exp(-1 / (0.12 * blocks));
     this.chiffFall = Math.exp(-1 / (0.016 * blocks));
     this.hiss = db(v.hiss);
-    this.sag = Math.exp(-1 / (0.28 * blocks));
+    this.sag = Math.exp(-1 / (0.24 * blocks));
   }
 
   play(g: Gesture): void {
@@ -270,7 +272,8 @@ export class Reeds implements Instrument {
       same.incTo = hz(n.midi) / rate;
       same.letGo = this.frame + n.hold * rate;
       same.wane = this.waning(chair, h?.short ?? 0);
-      same.keep = KEEP[chair]! * (1 - 0.75 * (h?.short ?? 0));
+      same.keep = h?.keep ?? KEEP[chair]! * (1 - 0.7 * (h?.short ?? 0));
+      same.over = h?.over ?? 0.22;
       return;
     }
     const o = this.free();
@@ -293,7 +296,8 @@ export class Reeds implements Instrument {
     o.letGo = this.frame + n.hold * rate;
     o.lean = o.leanTo = vel;
     o.wane = this.waning(chair, h?.short ?? 0);
-    o.keep = KEEP[chair]! * (1 - 0.75 * (h?.short ?? 0));
+    o.keep = h?.keep ?? KEEP[chair]! * (1 - 0.7 * (h?.short ?? 0));
+    o.over = h?.over ?? 0.22;
     o.puff = 1;
     o.amp = 0;
     o.breath = 0;
@@ -303,7 +307,7 @@ export class Reeds implements Instrument {
     o.lo = o.bp = 0;
     o.f = 2 * Math.sin(Math.PI * Math.min(0.12, clamp(f * 3, 600, 2300) / rate));
     // Never far to one side: this lives in headphones.
-    const p = (clamp(n.pan, -1, 1) * 0.7 + 1) * (Math.PI / 4);
+    const p = (clamp(n.pan, -1, 1) * 0.85 + 1) * (Math.PI / 4);
     o.gl = Math.cos(p) * Math.SQRT2;
     o.gr = Math.sin(p) * Math.SQRT2;
   }
@@ -394,7 +398,7 @@ export class Reeds implements Instrument {
       const o = this.reeds[k]!;
       if (!o.on) continue;
       const c = this.choirs[o.choir]!;
-      if (this.frame >= o.letGo && !o.closing) this.shut(o, 0.22);
+      if (this.frame >= o.letGo && !o.closing) this.shut(o, o.over);
       if (o.gate < 1 && !o.closing) o.gate = Math.min(1, o.gate + o.opening);
       if (o.closing) o.gate *= o.close;
       o.leanTo *= o.wane;
@@ -404,7 +408,8 @@ export class Reeds implements Instrument {
       seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
       o.shake += (seed / 2147483648 - o.shake) * this.aDrift;
       // How hard this reed is blown, 0-1.
-      const blow = Math.min(1, c.air * (o.keep + (1 - o.keep) * o.lean) * (1 + 0.1 * o.shake) + v.swell * c.swell * c.air);
+      // Losing air costs everyone the same number of decibels, held or not.
+      const blow = Math.min(1, (o.keep + (1 - o.keep) * o.lean) * (1 + 0.1 * o.shake) + v.swell * c.swell - (1 - c.air));
       const g = o.gate * o.gate * (3 - 2 * o.gate);
       const amp = Math.pow(10, (v.loud - v.range * (1 - blow)) / 20) * g * Math.min(1, c.air * 14);
       if (o.gate < 1e-3 && o.closing) {
@@ -419,7 +424,7 @@ export class Reeds implements Instrument {
       }
       // The overtones catch before the note does. On the recordings the third
       // harmonic is up in half the time the first one takes.
-      const mix = Math.max(0, Math.min(1, (blow - 0.34) * 0.95 + 0.3 * (1 - g) * (o.closing ? 0 : 1)));
+      const mix = Math.max(0, Math.min(1, (blow - 0.34) * 0.95 + 0.22 * o.shake + 0.3 * (1 - g) * (o.closing ? 0 : 1)));
       o.inc += (o.incTo - o.inc) * this.aGlide;
       const inc = o.inc * (1 + o.drift * 0.0042) * SIZE;
       const breath = amp * this.hiss + this.chiffOf(o, blow);
