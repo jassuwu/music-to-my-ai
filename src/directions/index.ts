@@ -10,7 +10,7 @@ import { v1 } from "./v1";
 export const OLD = v1.id;
 
 /** The ones someone can choose. The first is what a new listener hears. */
-export const CHOICES: readonly Direction[] = [felt, nylon, postcards, breath, raga];
+export const CHOICES: readonly Direction[] = [postcards, felt, nylon, breath, raga];
 
 /** Every answer to "what should this sound like". */
 export const DIRECTIONS: readonly Direction[] = [...CHOICES, v1];
