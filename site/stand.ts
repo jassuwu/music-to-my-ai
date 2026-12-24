@@ -29,7 +29,10 @@ const chrome = {
     connect: () => ({
       onMessage: { addListener: (fn: (m: ToPopup) => void) => void far.then((f) => f.open(fn)) },
       onDisconnect: never,
+      // There's one page here and you're looking at it.
+      postMessage(): void {},
     }),
+    onMessage: never,
   },
   storage: {
     local: {
