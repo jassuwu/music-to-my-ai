@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>a chat page</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 20px 24px 60px; font: 15px/1.55 system-ui; max-width: 640px; background: light-dark(#fff, #1c1b20); }
+  pre { background: light-dark(#f3f1f6, #111015); padding: 12px; border-radius: 8px; overflow: auto; font-size: 13px; }
+  .you { margin: 18px 0; padding: 8px 14px; border-radius: 14px; background: light-dark(#eeeaf5, #2b2933); width: fit-content; }
+  .actions { display: flex; gap: 6px; margin-top: 8px; }
+  .thinking { opacity: 0.6; font-style: italic; border-left: 2px solid; padding-left: 10px; }
+</style>
+<main id="chat"></main>
+<script src="/bench/chat.js"></script>

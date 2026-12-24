@@ -10,7 +10,8 @@
     "build": "bun run scripts/build.ts",
     "dev": "bun --watch scripts/build.ts",
     "site": "bun run scripts/build-site.ts",
-    "package": "bun run scripts/package.ts"
+    "package": "bun run scripts/package.ts",
+    "bench": "bun run bench/serve.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.14",
