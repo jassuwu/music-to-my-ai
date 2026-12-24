@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { measure } from "../lab/felt/tune";
 import { events, recording } from "../lab/streams";
 import { AT_HAND, type Damp, type Gesture, type Note, type Pack, type ReplyEvent, type Scene, type Stroke, type Zone } from "../src/core/types";
 import { FeltComposer } from "../src/directions/felt/compose";
@@ -114,6 +115,33 @@ describe("the same, and not the same", () => {
   });
 });
 
+describe("the tune", () => {
+  test("comes back later in the reply, more than another reply's would, and gets somewhere when the sentence does", async () => {
+    const m = await measure("felt", 6);
+    expect(m["  their opening comes back %"]!).toBeGreaterThan(50);
+    expect(m["  times a reply"]!).toBeGreaterThan(m["  times a reply, somebody else's"]! * 2);
+    expect(m["  came to rest somewhere %"]!).toBeGreaterThan(80);
+    expect(m["moves by step %"]!).toBeGreaterThan(40);
+    expect(m["leaps over a fourth %"]!).toBeLessThan(14);
+  });
+  test("a chair that has only kept company can take it over", () => {
+    const c = new FeltComposer(2);
+    const away = { ...AT_HAND, near: 0.2, voices: 2, seat: 1 };
+    c.hear(begin(0), AT_HAND);
+    c.hear(begin(0, "b"), away);
+    for (let i = 0; i < 12; i++) {
+      c.hear(say(0.2 + i * 0.3, { opens: i === 0, begins: i === 0 }), AT_HAND);
+      c.hear(say(0.35 + i * 0.3, { stream: "b", opens: i === 0, begins: i === 0 }), away);
+    }
+    c.hear(end(4), AT_HAND);
+    const n: Note[] = [];
+    for (let i = 0; i < 40; i++) n.push(...c.hear(say(4.2 + i * 0.3, { stream: "b" }), AT_HAND).filter(isNote));
+    const tune = n.filter((x) => x.role === "lead");
+    expect(tune.length).toBeGreaterThan(3);
+    expect(n.every((x) => x.midi > 20 && x.midi < 100)).toBe(true);
+  });
+});
+
 describe("what it says", () => {
   test("done comes home: the tonic with its root in the bass", () => {
     for (const { ev, n } of takes.filter((t) => t.id !== "question")) {
@@ -201,6 +229,21 @@ describe("what it says", () => {
         expect(step).toBeGreaterThan(0);
         expect(step).toBeLessThan(3);
       }
+    }
+  });
+  test("every item is the same figure, moved", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const ev: ReplyEvent[] = [begin(0), say(0.1, { opens: true, begins: true, stop: "clause" })];
+      for (let i = 0; i < 5; i++) for (let k = 0; k < 6; k++) ev.push(
+        say(1.5 + i * 2.4 + k * 0.4, { place: "list", ordinal: i + 1, level: 1, block: i + 1, opens: k === 0, begins: k === 0, stop: k === 5 ? "sentence" : "word" }));
+      const { n } = play(ev, seed);
+      const figures = Array.from({ length: 5 }, (_, i) => {
+        const from = 1.5 + i * 2.4;
+        const tune = n.filter((x) => x.role === "lead" && x.cause > from - 1e-6 && x.cause < from + 2.3).map((x) => x.midi);
+        expect(tune.length).toBe(3);
+        return tune.slice(1).map((m, j) => Math.sign(m - tune[j]!)).join();
+      });
+      expect(new Set(figures).size).toBe(1);
     }
   });
   test("no growl: the left hand never holds a half step down among the bass strings", () => {
