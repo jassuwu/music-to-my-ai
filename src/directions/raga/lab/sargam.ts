@@ -26,7 +26,8 @@ export function near(raga: number, cents: number): string {
   return d < 0.05 ? best : `${best}${d > 0 ? "+" : ""}`;
 }
 
-export function word(n: Note): string {
+/** `until`: seconds before the next stroke. Pulls it cuts off aren't shown. */
+export function word(n: Note, until = Infinity): string {
   const h = n.hint!;
   const at = n.midi - h.sa!;
   let w = near(h.raga!, at);
@@ -36,7 +37,7 @@ export function word(n: Note): string {
   if (h.from !== undefined) w = h.glide! > 0.05 ? `/${near(h.raga!, at + h.from)}${w}` : `(${near(h.raga!, at + h.from)})${w}`;
   if (h.pull) w = `⌒${w}`;
   if (h.rate) w += "~";
-  if (h.to !== undefined) w += `>${near(h.raga!, at + h.to)}`;
+  for (let k = 0; h[`to${k}`] !== undefined && h[`at${k}`]! + h[`for${k}`]! * 0.6 < until; k++) w += `>${near(h.raga!, at + h[`to${k}`]!)}`;
   return w;
 }
 
@@ -60,12 +61,14 @@ if (import.meta.main) {
     const w = e.type === "stroke" ? `${e.place}${e.opens ? " opens" : ""}${e.stop === "none" || e.stop === "word" ? "" : ` ${e.stop}`}${e.asking ? " ?" : ""}` : e.type;
     why.set(e.at, why.has(e.at) ? `${why.get(e.at)} + ${w}` : w);
   }
+  const lead = notes.filter((n) => n.role === "lead");
+  const until = (n: Note): number => (lead.find((m) => m.at > n.at)?.at ?? Infinity) - n.at;
   let line = "";
   let last = notes[0]!.at;
   let start = last;
   for (const n of notes) {
     if (o.long) {
-      console.log(`${n.at.toFixed(2)}  +${(n.at - last).toFixed(2)}  ${word(n).padEnd(12)} v${n.vel.toFixed(2)} ${n.role.padEnd(6)} ${why.get(n.cause) ?? ""}`);
+      console.log(`${n.at.toFixed(2)}  +${(n.at - last).toFixed(2)}  ${word(n, until(n)).padEnd(12)} v${n.vel.toFixed(2)} ${n.role.padEnd(6)} ${why.get(n.cause) ?? ""}`);
       last = n.at;
       continue;
     }
@@ -75,7 +78,7 @@ if (import.meta.main) {
       line = "";
       start = n.at;
     } else if (gap > 0.3) line += " ";
-    line += `${word(n)} `;
+    line += `${word(n, until(n))} `;
     last = n.at;
   }
   if (line) console.log(`${start.toFixed(1).padStart(5)}  ${line}`);
