@@ -31,11 +31,13 @@ export function whereIs(el: Element, root: Element): Where {
   if (tool) return { place: "tool", block: tool, level: 0, ordinal: 0 };
   if (code) return { place: "code", block: code, level: 0, ordinal: 0 };
 
+  // A row is a row, whatever they put in its cells.
+  const row = inside("tr");
+  if (row) return { place: "table", block: row, level: 0, ordinal: rowOf(row, root) };
   const block = inside(BLOCK);
   if (!block) return { place: "prose", block: root, level: 0, ordinal: 0 };
   const tag = block.tagName;
   if (/^H[1-6]$/.test(tag)) return { place: "heading", block, level: Number(tag[1]), ordinal: 0 };
-  if (tag === "TR") return { place: "table", block, level: 0, ordinal: place(block, "TR") };
 
   // A paragraph inside an item is the item.
   const item = tag === "LI" ? block : inside("li");
@@ -50,6 +52,13 @@ export function whereIs(el: Element, root: Element): Where {
   const quote = inside("blockquote");
   if (quote) return { place: "quote", block, level: 0, ordinal: 0 };
   return { place: "prose", block, level: 0, ordinal: 0 };
+}
+
+/** Counted from the top of the table: the head is row one, as it is in the text. */
+function rowOf(row: Element, root: Element): number {
+  const table = row.closest("table");
+  if (!table || !root.contains(table)) return place(row, "TR");
+  return Array.prototype.indexOf.call(table.querySelectorAll("tr"), row) + 1;
 }
 
 function place(el: Element, tag: string): number {

@@ -23,6 +23,10 @@ if (tag && tag !== manifest.version) fail(`tag v${tag} isn't manifest.json's ${m
 const asks = JSON.stringify([...manifest.permissions].sort());
 if (asks !== '["offscreen","storage"]' || manifest.host_permissions || manifest.optional_permissions) fail(`permissions grew: ${asks}`);
 
+/* No web page can talk to it or see it, and the browser itself won't let it call out. */
+for (const door of ["web_accessible_resources", "externally_connectable"]) if (manifest[door]) fail(`manifest.json has ${door}: web pages could tell it's there`);
+if (!/default-src 'none'.*connect-src 'self'/.test(manifest.content_security_policy?.extension_pages ?? "")) fail("the content security policy lets it talk to someone");
+
 /* It sends nothing anywhere: no address but its own files, no way to send. */
 for await (const file of new Bun.Glob("src/**/*.{ts,html,css}").scan(".")) {
   if (/directions\/[^/]+\/(lab\/|pack\.ts|check\.ts)/.test(file)) continue; // Tools. Never bundled.

@@ -1,6 +1,7 @@
 import type { Pack, Place, ReplyEvent } from "../core/types";
 import { CHOICES, direction } from "../directions";
 import { change, onSettings, settings } from "../extension/settings";
+import { soundOf } from "../extension/sound";
 import { send, WHERE, type Kept, type Settings, type ToPopup } from "../extension/wire";
 import { noteLight, shown } from "../look/colour";
 import { Lines } from "../look/lines";
@@ -25,8 +26,10 @@ const DOING: Record<Place, string> = {
 let now: Settings;
 let here: string | undefined;
 let port: chrome.runtime.Port | null = null;
-let last: readonly ReplyEvent[] = [];
+/** The last one that finished: what "again" and "keep it" are about. */
+let last: Kept | null = null;
 let live: Extract<ToPopup, { t: "now" }> | null = null;
+/** Is there a hidden page to play from? Not every browser has one. */
 let able = true;
 /** Audio clock minus this page's clock. */
 let offset = 0;
@@ -37,22 +40,34 @@ lines.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function show(): void {
   on.checked = now.on;
   $("on-word").textContent = now.on ? "on" : "off";
+  const sound = soundOf(now);
   document.body.classList.toggle("off", !now.on);
-  volume.value = String(Math.round(now.volume * 100));
+  // Not under someone's finger. What we hear back is always a moment old.
+  if (document.activeElement !== volume) volume.value = String(Math.round(now.volume * 100));
   away.checked = now.away;
   skip.checked = here !== undefined && now.skip.includes(here);
   $("skip-row").hidden = here === undefined;
   $("skip-word").textContent = `not on ${here}`;
-  for (const r of document.querySelectorAll<HTMLInputElement>("#sounds input")) r.checked = r.value === now.sound;
-  againButton.disabled = !now.on || last.length === 0 || (live?.playing.length ?? 0) > 0;
+  for (const r of document.querySelectorAll<HTMLInputElement>("#sounds input")) r.checked = r.value === sound;
+  if (last && now.skip.includes(last.from)) last = null;
+  const busy = (live?.playing.length ?? 0) > 0;
+  againButton.disabled = !now.on || !last || busy;
   againButton.textContent = live?.again ? "stop" : "play the last one again";
-  keepButton.disabled = last.length === 0 || keeping;
-  $("state").textContent = state();
+  // Not while it works: that would take the keyboard away from whoever pressed it.
+  keepButton.disabled = !keeping && (!last || busy);
+  // Said aloud by a screen reader when it matters. Not "talking", "making a
+  // list", "talking" all the way through a reply.
+  const line = $("state");
+  line.setAttribute("aria-live", busy && !live?.trouble && !live?.quiet ? "off" : "polite");
+  const text = state();
+  if (line.textContent !== text) line.textContent = text;
 }
 
 function state(): string {
-  if (!able) return "this browser won't let me make sound. it needs to be chrome 116 or newer.";
+  if (!able) return "this browser has nowhere for me to play from. chrome does.";
   if (!now.on) return "off. nothing is being read.";
+  if (live?.trouble === "blocked") return "the browser isn't letting any sound out. are your speakers there?";
+  if (live?.trouble === "broken") return "something of mine broke. give it half a minute, then try again.";
   if (live?.quiet) return "another tab is making sound, so i'm not.";
   if (live?.again) return "the last one, again.";
   const playing = live?.playing ?? [];
@@ -60,7 +75,7 @@ function state(): string {
   if (playing.length > 1) return `${playing.map((p) => p.from).join(", ")}, all at once.`;
   if (here && now.skip.includes(here)) return `not playing ${here}. you said.`;
   if (here) return `waiting for ${here} to say something.`;
-  return `nothing to play on this page. try ${SITES.slice(0, 2).map((s) => s.id).join(" or ")}.`;
+  return `can't read this page. if it's ${SITES.slice(0, 2).map((s) => s.id).join(" or ")}, reload it.`;
 }
 
 function draw(events: readonly ReplyEvent[]): void {
@@ -70,10 +85,9 @@ function draw(events: readonly ReplyEvent[]): void {
 
 function told(m: ToPopup): void {
   if ("now" in m) offset = m.now - performance.now() / 1000;
-  if (m.t === "sofar") {
-    last = m.events;
-    draw(last);
-  } else if (m.t === "begin") lines.clear();
+  if (m.t === "sofar") draw(m.events);
+  else if (m.t === "kept") last = m.kept;
+  else if (m.t === "begin") lines.clear();
   else if (m.t === "stroke") lines.stroke(m.stroke);
   else if (m.t === "gestures") {
     for (const g of m.list) {
@@ -87,14 +101,11 @@ function told(m: ToPopup): void {
   show();
 }
 
-/** Open the player, so a choice can be heard at once. */
+/** Open the player, so a choice can be heard at once. It may have gone to sleep while this was open. */
 async function reach(): Promise<void> {
-  if (port || !now.on) return;
-  if (!(await send<boolean>({ to: "background", t: "wake" }))) {
-    able = typeof chrome.offscreen !== "undefined";
-    show();
-    return;
-  }
+  if (port || !now.on || !able) return;
+  if (!(await send<boolean>({ to: "background", t: "wake" }))) return;
+  if (port) return;
   port = chrome.runtime.connect({ name: "popup" });
   port.onMessage.addListener(told);
   port.onDisconnect.addListener(() => {
@@ -104,19 +115,26 @@ async function reach(): Promise<void> {
   });
 }
 
+/** Play it, waking the player first if it has dozed off. */
+async function again(sound: string): Promise<void> {
+  await reach();
+  await send({ to: "player", t: "again", sound });
+}
+
 let keeping = false;
 /** The last reply as a file. Played again from its rhythm; the words were never here. */
 async function keep(): Promise<void> {
-  if (keeping || last.length === 0) return;
+  if (keeping || !last) return;
+  const { events } = last;
   keeping = true;
   show();
   try {
-    const d = direction(now.sound);
+    const d = direction(soundOf(now));
     const ctx = new OfflineAudioContext(2, 1, 48000);
     const packs = new Map<string, Pack>();
     await Promise.all(d.packs.map(async (id) => packs.set(id, await fetchPack(id, (p) => chrome.runtime.getURL(p), ctx))));
-    const gestures = score(d, last, 1);
-    const until = (last[last.length - 1]?.at ?? 0) + 7;
+    const gestures = score(d, events, 1);
+    const until = (events[events.length - 1]?.at ?? 0) + 7;
     const job = rendering(d.build(48000, packs, 1), gestures, { rate: 48000, from: 0, seconds: until });
     let step = job.next();
     while (!step.done) {
@@ -140,19 +158,20 @@ async function keep(): Promise<void> {
 
 async function main(): Promise<void> {
   now = await settings();
+  able = typeof chrome.offscreen !== "undefined";
   for (const d of CHOICES) {
     const row = document.createElement("label");
     row.className = "sound";
-    row.innerHTML = '<input type="radio" name="sound" /><b></b><span></span>';
+    row.innerHTML = '<input type="radio" name="sound" /><span><b></b> <small></small></span>';
     const input = row.querySelector("input")!;
     input.value = d.id;
     row.querySelector("b")!.textContent = d.name;
-    row.querySelector("span")!.textContent = d.about ?? "";
+    row.querySelector("small")!.textContent = d.about ?? "";
     input.addEventListener("change", () => {
       now = { ...now, sound: d.id };
       void change({ sound: d.id }).then(() => {
         // Something's playing: it changes under you. Otherwise, a reminder of what it does.
-        if (!live?.playing.length) void send({ to: "player", t: "again", sound: d.id });
+        if (!live?.playing.length) void again(d.id);
       });
       show();
     });
@@ -160,24 +179,32 @@ async function main(): Promise<void> {
   }
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id !== undefined) here = await chrome.tabs.sendMessage(tab.id, WHERE).catch(() => undefined);
-  const kept = await send<Kept | null>({ to: "background", t: "last" });
-  if (kept) {
-    last = kept.events;
-    draw(last);
-  }
+  last = (await send<Kept | null>({ to: "background", t: "last" })) ?? null;
+  if (last) draw(last.events);
   const commands = await chrome.commands.getAll();
-  $("key").textContent = commands.find((c) => c.name === "toggle")?.shortcut ?? "";
+  const shortcut = commands.find((c) => c.name === "toggle")?.shortcut;
+  // Chrome gives a shortcut only if nobody else has it. Then it's theirs to pick.
+  const key = $("key");
+  key.textContent = shortcut || "no shortcut yet";
+  key.setAttribute("aria-label", shortcut ? `on and off is ${shortcut}. change it` : "pick a shortcut for on and off");
+  key.addEventListener("click", () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
   show();
   await reach();
 
-  on.addEventListener("change", () => void change({ on: on.checked }));
-  volume.addEventListener("input", () => void change({ volume: Number(volume.value) / 100 }));
-  away.addEventListener("change", () => void change({ away: away.checked }));
+  /** Show it now. Chrome gets round to telling us in a moment. */
+  const set = (s: Partial<Settings>): void => {
+    now = { ...now, ...s };
+    show();
+    void change(s);
+  };
+  on.addEventListener("change", () => set({ on: on.checked }));
+  volume.addEventListener("input", () => set({ volume: Number(volume.value) / 100 }));
+  away.addEventListener("change", () => set({ away: away.checked }));
   skip.addEventListener("change", () => {
-    if (here) void change({ skip: skip.checked ? [...now.skip, here] : now.skip.filter((s) => s !== here) });
+    if (here) set({ skip: skip.checked ? [...now.skip, here] : now.skip.filter((s) => s !== here) });
   });
   againButton.addEventListener("click", () =>
-    void send(live?.again ? { to: "player", t: "hush" } : { to: "player", t: "again", sound: now.sound }),
+    void (live?.again ? send({ to: "player", t: "hush" }) : again(soundOf(now))),
   );
   keepButton.addEventListener("click", () => void keep());
   onSettings((s) => {

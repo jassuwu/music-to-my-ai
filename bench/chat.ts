@@ -20,7 +20,7 @@ const add = (into: Element, markup: string): Element => {
 };
 const until = (at: number, t0: number): Promise<void> => new Promise((r) => setTimeout(r, Math.max(0, (t0 + at) * 1000 - performance.now())));
 const stopButton = (): Element => {
-  const b = add(document.body, '<button class="stop" aria-label="Stop generating">stop</button>');
+  const b = add(document.body, '<button class="stop" data-testid="stop-button" aria-label="Stop generating">stop</button>');
   b.addEventListener("click", () => (halt = true));
   return b;
 };
@@ -48,22 +48,43 @@ const actions = (wrap: Element): Element =>
   actions(wrap);
 }
 
+/** A list of old chats that won't sit still. */
+const nav = add(document.body, "<nav></nav>");
+setInterval(() => (nav.innerHTML = `<a>an old chat, ${new Date().getSeconds()} s ago</a>`), 700);
+
+/** When each piece touched the page, on everyone's clock. */
+const landed: number[] = [];
+
 async function play(rec: Recording): Promise<{ pieces: number; seconds: number }> {
   halt = false;
   add(chat, `<div class="you">${rec.title}</div>`);
   const stop = stopButton();
   await until(0.7, performance.now() / 1000);
-  const { message, wrap } = skeleton(turn++, false);
+  const { message: first, wrap } = skeleton(turn++, false);
+  let message = first;
   let thinking = "";
   let text = "";
   let thought: Element | null = null;
-  const body = site.id === "claude" ? add(message, "<div></div>") : message;
+  let body = site.id === "claude" ? add(message, "<div></div>") : message;
   const t0 = performance.now() / 1000;
   let n = 0;
   for (const p of rec.pieces) {
     await until(p.at, t0);
     if (halt) break;
     n++;
+    landed.push(performance.timeOrigin + performance.now());
+    if (thought && p.channel !== "thinking" && !thought.hasAttribute("data-shut")) {
+      // It folds itself away when the answer starts.
+      thought.setAttribute("data-shut", "");
+      thought.innerHTML = "<span>Thought for a while</span>";
+    }
+    if (site.id === "chatgpt" && n === 3) {
+      // The message they put up first was a stand-in. Here's the real one.
+      const real = message.cloneNode(true) as Element;
+      message.replaceWith(real);
+      message = body = real;
+    }
+    if (site.id === "chatgpt" && n % 11 === 0) wrap.setAttribute("data-testid", `conversation-turn-${turn + (n % 2)}`);
     if (p.channel === "thinking") {
       thinking += p.text;
       thought ??= (body.insertAdjacentHTML("beforebegin", '<div class="thinking" data-testid="thinking-block"></div>'), body.previousElementSibling);
@@ -88,5 +109,5 @@ async function play(rec: Recording): Promise<{ pieces: number; seconds: number }
   setTimeout(() => stop.remove(), site.id === "chatgpt" ? 2500 : 0);
   return { pieces: n, seconds: performance.now() / 1000 - t0 };
 }
-Object.assign(window, { play, stop: () => document.querySelector<HTMLButtonElement>(".stop")?.click() });
+Object.assign(window, { landed, play, stop: () => document.querySelector<HTMLButtonElement>(".stop")?.click() });
 start(site);

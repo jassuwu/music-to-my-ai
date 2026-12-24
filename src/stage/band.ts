@@ -26,7 +26,7 @@ const IDLE_AFTER = 1.5;
 const AHEAD = 0.05;
 
 const sane = (g: Gesture): boolean =>
-  Number.isFinite(g.at) && (g.type === "damp" || (Number.isFinite(g.midi) && Number.isFinite(g.vel) && Number.isFinite(g.pan) && g.hold > 0));
+  Number.isFinite(g.at) && (g.type === "damp" || (Number.isFinite(g.midi) && Number.isFinite(g.vel) && Number.isFinite(g.pan) && g.hold >= 0));
 
 export class Band {
   private seat: Seat | null = null;

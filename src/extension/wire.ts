@@ -16,7 +16,7 @@ export interface Settings {
   readonly on: boolean;
   /** 0-1, as the slider shows it. */
   readonly volume: number;
-  /** A direction id. */
+  /** A direction id. Empty, or one that's gone, means the first. See sound.ts. */
   readonly sound: string;
   /** Only play tabs that aren't in front. */
   readonly away: boolean;
@@ -24,7 +24,7 @@ export interface Settings {
   readonly skip: readonly string[];
 }
 
-export const SETTINGS: Omit<Settings, "sound"> = { on: true, volume: 0.6, away: false, skip: [] };
+export const SETTINGS: Settings = { on: true, volume: 0.6, sound: "", away: false, skip: [] };
 
 /** A finished reply, as the player remembers it: when, how much, what kind. */
 export interface Kept {
@@ -38,7 +38,7 @@ export type Message =
   | { to: "background"; t: "wake" }
   /** player → background: I'm up. Answered with a Briefing. */
   | { to: "background"; t: "hello" }
-  /** player → background: keep this for me. */
+  /** player → background: keep this for me. No `kept`, nothing kept. */
   | { to: "background"; t: "remember"; tally: Tally; kept: Kept | null }
   /** popup → background: what did it last play? Answered with Kept | null. */
   | { to: "background"; t: "last" }
@@ -57,7 +57,12 @@ export interface Briefing {
 }
 
 /** content → player, down the port named "reply". */
-export type FromTab = { t: "event"; event: ReplyEvent; front: boolean } | { t: "look"; front: boolean };
+export type FromTab =
+  /** `keep`: may it be remembered afterwards? Not from a private window. */
+  | { t: "event"; event: ReplyEvent; front: boolean; keep: boolean }
+  /** To a player that wasn't there: what's already been said. For the record, not for playing. */
+  | { t: "sofar"; events: readonly ReplyEvent[]; now: number; front: boolean; keep: boolean }
+  | { t: "look"; front: boolean };
 /** player → content. A hidden tab's own timers can be a minute late. This isn't. */
 export type ToTab = { t: "nudge" };
 
@@ -65,16 +70,25 @@ export type ToTab = { t: "nudge" };
 export type ToPopup =
   /** Everything there is to draw right now: a reply under way, or the last one. */
   | { t: "sofar"; events: readonly ReplyEvent[] }
+  /** One finished. This is the one to play again, or to keep. */
+  | { t: "kept"; kept: Kept }
   | { t: "begin" }
   | { t: "stroke"; stroke: Stroke; now: number }
   | { t: "gestures"; list: readonly Gesture[]; now: number }
-  | { t: "now"; playing: readonly { from: string; place: Place }[]; quiet: boolean; again: boolean };
+  | { t: "now"; playing: readonly { from: string; place: Place }[]; quiet: boolean; again: boolean; trouble: Trouble };
+
+/** blocked: the browser won't start the sound. broken: something of ours fell over. */
+export type Trouble = "" | "blocked" | "broken";
 
 /** popup → content: is this a page you read? Answered with a site id. */
 export const WHERE = "music-to-my-ai:where";
 
 export const send = <T = unknown>(m: Message): Promise<T | undefined> =>
   chrome.runtime.sendMessage(m).catch(() => undefined) as Promise<T | undefined>;
+
+/** From one of our own pages, and not from a script inside someone else's. */
+export const isOurs = (from: chrome.runtime.MessageSender | undefined): boolean =>
+  !from?.tab || (from.url ?? "").startsWith(chrome.runtime.getURL(""));
 
 export const isFor = <W extends Message["to"]>(who: W, m: unknown): m is Extract<Message, { to: W }> =>
   typeof m === "object" && m !== null && (m as { to?: unknown }).to === who;

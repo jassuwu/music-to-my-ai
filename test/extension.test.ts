@@ -1,155 +1,13 @@
-import { Window } from "happy-dom";
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { Host, type Kind } from "../bench/chrome";
-import type { Gesture, Scene } from "../src/core/types";
-
-/**
- * The built scripts, talking to each other the way they do in Chrome, with the
- * real audio-thread code on a clock we turn by hand. What's pretend: the
- * browser, the page, and what the notes sound like.
- */
-const code: Record<string, string> = {};
-beforeAll(async () => {
-  const built = await Bun.build({
-    entrypoints: ["src/extension/background.ts", "src/extension/player.ts", "src/stage/worklet.ts", "test/page-entry.ts"],
-    target: "browser",
-    format: "iife",
-    naming: "[name].js",
-  });
-  for (const o of built.outputs) code[o.path.replace(/^.*\//, "").replace(".js", "")] = await o.text();
-});
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const run = (name: string, scope: Record<string, unknown>): void => {
-  new Function(...Object.keys(scope), code[name]!)(...Object.values(scope));
-};
-
-function world() {
-  const host = new Host();
-  const sent: unknown[] = [];
-  host.spy = (m) => sent.push(m);
-  const gestures: Gesture[] = [];
-  const scenes = new Map<string, Scene>();
-  let loudest = 0;
-  let volume = 0;
-  let audio: ReturnType<typeof setInterval> | undefined;
-  const wins: Window[] = [];
-
-  /** Enough of Web Audio to stand the real worklet up in. */
-  class Ctx {
-    state = "running";
-    sampleRate = 48000;
-    currentTime = 0;
-    destination = {};
-    make: (new () => any) | null = null;
-    audioWorklet = {
-      addModule: async () => {
-        const ctx = this;
-        class Base {
-          port = pair.inside;
-        }
-        const g = { AudioWorkletProcessor: Base, registerProcessor: (_: string, c: any) => (ctx.make = c) };
-        // `currentTime` is a live global in there, so it has to be a live one here.
-        new Function("g", "scope", `with (scope) { ${code.worklet!.replace('"use strict"', "")} }`)(g, new Proxy(g, {
-          has: (t, k) => k in t || k === "currentTime" || k === "sampleRate",
-          get: (t, k) => (k === "currentTime" ? ctx.currentTime : k === "sampleRate" ? 48000 : (t as any)[k]),
-        }));
-      },
-    };
-    resume = async () => void (this.state = "running");
-    suspend = async () => void (this.state = "suspended");
-    decodeAudioData = async () => {
-      const ch = Float32Array.from({ length: 4800 }, (_, i) => 0.3 * Math.sin(i * 0.06) * Math.exp(-i / 1500));
-      return { numberOfChannels: 1, getChannelData: () => ch };
-    };
-  }
-  const pair: any = (() => {
-    const inside: any = { onmessage: null, postMessage: (m: any) => {
-      if (m.t === "gestures") gestures.push(...m.list);
-      if (m.t === "trouble") throw new Error(m.what);
-      setTimeout(() => outside.onmessage?.({ data: structuredClone(m) }), 0);
-    } };
-    const outside: any = { onmessage: null, postMessage: (m: any) => {
-      if (m.t === "volume") volume = m.to;
-      if (m.t === "hear") scenes.set(m.event.stream, m.scene);
-      const c = structuredClone(m);
-      setTimeout(() => inside.onmessage?.({ data: c }), 0);
-    } };
-    return { inside, outside };
-  })();
-  class Node_ {
-    port = pair.outside;
-    constructor(ctx: Ctx) {
-      const p = new ctx.make!();
-      const l = new Float32Array(128);
-      const r = new Float32Array(128);
-      let last = performance.now();
-      audio = setInterval(() => {
-        const now = performance.now();
-        for (; last < now; last += (128 / 48000) * 1000) {
-          if (ctx.state !== "running") continue;
-          p.process([], [[l, r]]);
-          ctx.currentTime += 128 / 48000;
-          for (const x of l) loudest = Math.max(loudest, Math.abs(x));
-        }
-      }, 5);
-    }
-    connect() {}
-    disconnect() {}
-  }
-
-  const start = (kind: Kind, name: string, tab?: number, url = "https://claude.ai/chat/1"): Window => {
-    const w = new Window({ url });
-    wins.push(w);
-    const d = w.document;
-    Object.defineProperty(d, "visibilityState", { get: () => (host.front === tab ? "visible" : "hidden") });
-    (d as any).hasFocus = () => host.front === tab;
-    run(name, {
-      chrome: host.make(kind, tab), window: w, document: d, location: w.location, MutationObserver: w.MutationObserver, Element: w.Element,
-      AudioContext: Ctx, AudioWorkletNode: Node_,
-      fetch: async (u: string) => ({
-        json: async () => (u.endsWith("pack.json") ? { zones: [48, 60, 72, 84].map((root) => ({ file: `${root}.ogg`, root, vel: 0.8, level: -20 })) } : null),
-        arrayBuffer: async () => new ArrayBuffer(8),
-      }),
-    });
-    return w;
-  };
-  host.openPlayer = async () => {
-    start("player", "player");
-    await wait(5);
-  };
-  start("background", "background");
-  return {
-    host, sent, gestures, scenes, start,
-    notes: () => gestures.filter((g) => g.type === "note"),
-    loudest: () => loudest,
-    volume: () => volume,
-    reset: () => ((loudest = 0), (gestures.length = 0)),
-    end: async () => {
-      clearInterval(audio);
-      await Promise.all(wins.map((w) => w.happyDOM.close()));
-    },
-  };
-}
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from "bun:test";
+import { build, SECRET, wait, world, write } from "./world";
 
 let w: ReturnType<typeof world>;
-afterEach(() => w.end());
-
-/** Writes into a claude.ai-shaped page, a word every 40 ms. */
-async function write(win: Window, text: string, close = true): Promise<void> {
-  const d = win.document;
-  const m = d.createElement("div");
-  m.setAttribute("data-is-streaming", "true");
-  const p = d.createElement("p");
-  m.append(p);
-  d.body.append(m);
-  for (const word of text.split(/(?<= )/)) {
-    p.append(word);
-    await wait(40);
-  }
-  if (close) m.setAttribute("data-is-streaming", "false");
-}
-const SECRET = "Marigold told nobody about the lighthouse, because the lighthouse had begged her not to. Would you? ";
+beforeAll(build);
+beforeEach(() => void jest.useFakeTimers());
+afterEach(async () => {
+  jest.useRealTimers();
+  await w.end();
+});
 
 describe("the extension, put together", () => {
   test("a reply becomes notes, and not one word of it leaves the tab", async () => {
@@ -228,5 +86,146 @@ describe("the extension, put together", () => {
     expect(new Set(w.notes().map((n) => n.stream)).size).toBe(2);
     const [a = 0, b = 0] = [...w.scenes.values()].map((x) => x.near);
     expect(Math.abs(a - b)).toBeGreaterThan(0.5);
+  });
+});
+
+describe("a day in chrome", () => {
+  test("closed for being quiet during a long tool call, it comes back knowing how the reply began", async () => {
+    w = world();
+    w.host.front = 1;
+    const page = w.start("content", "page-entry", 1);
+    await wait(20);
+    await write(page, SECRET, false);
+    await wait(500);
+    w.closePlayer();
+    await wait(60_000);
+    w.reset();
+    const p = page.document.querySelector("[data-is-streaming] p")!;
+    for (const word of SECRET.split(/(?<= )/)) {
+      p.append(word);
+      await wait(40);
+    }
+    page.document.querySelector("[data-is-streaming]")!.setAttribute("data-is-streaming", "false");
+    await wait(500);
+    expect(w.players()).toBe(1);
+    expect(w.notes().length).toBeGreaterThan(5);
+    const { from, events } = w.kept()!;
+    expect(from).toBe("claude");
+    expect(events[0].type).toBe("begin");
+    // All of it, both sides of the gap, with the gap in it.
+    expect(events.reduce((n, e) => n + (e.chars ?? 0), 0)).toBe(SECRET.length * 2);
+    expect(events.at(-1).at).toBeGreaterThan(60);
+  });
+
+  test("the line to the player goes dead mid-reply: it's picked up again, and remembered as one reply", async () => {
+    w = world();
+    w.host.front = 1;
+    const page = w.start("content", "page-entry", 1);
+    await wait(20);
+    const writing = write(page, SECRET.repeat(4));
+    await wait(1200);
+    w.host.cut(1);
+    await wait(300);
+    w.reset();
+    await writing;
+    await wait(600);
+    expect(w.notes().length).toBeGreaterThan(5);
+    expect(w.players()).toBe(1);
+    const { events } = w.kept()!;
+    expect(events.filter((e) => e.type === "begin").length).toBe(1);
+    expect(events.at(-1)).toMatchObject({ type: "end", how: "done" });
+    // Every character, across the join.
+    expect(events.reduce((n, e) => n + (e.chars ?? 0), 0)).toBe(SECRET.repeat(4).length);
+  });
+
+  test("the background asleep, it's woken, and doesn't try for a second player", async () => {
+    w = world();
+    w.host.front = 1;
+    w.sleep();
+    const page = w.start("content", "page-entry", 1);
+    await write(page, SECRET);
+    await wait(300);
+    expect(w.notes().length).toBeGreaterThan(5);
+    w.sleep();
+    w.reset();
+    const other = w.start("content", "page-entry", 2);
+    await write(other, SECRET);
+    await wait(300);
+    expect(w.players()).toBe(1);
+    expect(w.notes().length).toBeGreaterThan(5);
+  });
+
+  test("two tabs in the same instant, with the background asleep", async () => {
+    w = world();
+    w.host.front = 1;
+    w.sleep();
+    const a = w.start("content", "page-entry", 1);
+    const b = w.start("content", "page-entry", 2);
+    await wait(20);
+    w.sleep();
+    await Promise.all([write(a, SECRET), write(b, SECRET)]);
+    await wait(300);
+    expect(w.players()).toBe(1);
+    expect(new Set(w.notes().map((n) => n.stream)).size).toBe(2);
+  });
+
+  test("updated under an open tab: that tab goes quiet, stops reading and throws nothing", async () => {
+    w = world();
+    w.host.front = 1;
+    const page = w.start("content", "page-entry", 1);
+    await write(page, SECRET, false);
+    const trouble: unknown[] = [];
+    const caught = (e: unknown): void => void trouble.push(e);
+    process.on("unhandledRejection", caught);
+    w.host.orphan(1);
+    page.document.querySelector("[data-is-streaming] p")!.append("and more ");
+    await wait(200);
+    page.document.querySelector("[data-is-streaming]")!.setAttribute("data-is-streaming", "false");
+    await write(page, SECRET);
+    await wait(200);
+    process.off("unhandledRejection", caught);
+    expect(trouble).toEqual([]);
+    expect(w.watching.has(1)).toBe(false);
+  });
+
+  test("chrome won't let it make a sound: the popup says so, and nothing piles up for later", async () => {
+    w = world();
+    w.host.front = 1;
+    w.opts.blocked = true;
+    const page = w.start("content", "page-entry", 1);
+    const popup = w.start("popup", "popup");
+    await write(page, SECRET.repeat(4));
+    await wait(2500);
+    expect(popup.document.getElementById("state")!.textContent).toMatch(/sound/);
+    expect(popup.document.getElementById("state")!.textContent).not.toMatch(/talking|waiting/);
+    w.opts.blocked = false;
+    w.reset();
+    await write(page, "Right. ");
+    await wait(400);
+    expect(w.notes().length).toBeLessThan(12);
+  });
+
+  test("a browser with no hidden page says so", async () => {
+    w = world();
+    w.host.offscreen = false;
+    w.sleep();
+    const popup = w.start("popup", "popup");
+    await wait(100);
+    expect(popup.document.getElementById("state")!.textContent).toMatch(/browser/);
+  });
+
+  test("the popup left open past the player's bedtime can still play the last one", async () => {
+    w = world();
+    w.host.front = 1;
+    await write(w.start("content", "page-entry", 1), SECRET);
+    await wait(500);
+    const popup = w.start("popup", "popup");
+    await wait(200);
+    w.closePlayer();
+    await wait(100);
+    w.reset();
+    (popup.document.getElementById("again") as any).click();
+    await wait(3000);
+    expect(w.notes().length).toBeGreaterThan(5);
   });
 });
