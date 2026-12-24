@@ -27,9 +27,10 @@ const BUDGET = 5;
 
 /**
  * A chunk is everything one look at the page found. The reader sends it a block
- * at a time, so pieces this close together, in seconds, are one chunk.
+ * at a time, so pieces this close together, in seconds, are one chunk. Less
+ * than a frame, and no later than the old one's timer made it.
  */
-const SAME = 0.008;
+const SAME = 0.012;
 
 interface Chunk {
   readonly stream: string;

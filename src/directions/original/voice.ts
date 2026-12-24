@@ -50,6 +50,12 @@ export class Recorded implements Instrument {
   private readonly room: Room;
   private readonly wl = new Float32Array(2048);
   private readonly wr = new Float32Array(2048);
+  private readonly rl = new Float32Array(2048);
+  private readonly rr = new Float32Array(2048);
+  /** How much of the room is let through. A hush quiets the room too. */
+  private open = 1;
+  /** What a hush takes off per sample. 1 when there isn't one. */
+  private hush = 1;
   private frame = 0;
   private sounding = 0;
 
@@ -64,6 +70,7 @@ export class Recorded implements Instrument {
   play(g: Gesture): void {
     if (g.type === "damp") {
       const at = g.at * this.rate;
+      this.hush = fall(g.over, this.rate);
       for (const v of this.voices) {
         if (!v.on || v.stream !== g.stream || v.start >= at) continue;
         v.damped = Math.min(v.damped, at);
@@ -78,6 +85,7 @@ export class Recorded implements Instrument {
     const zone = this.nearest(n.midi);
     if (!zone) return;
     const { rate } = this;
+    this.hush = 1;
     const v = this.free();
     const gain = Math.max(NOTHING, n.hint?.gain ?? n.vel);
     const rings = Math.max(0.01, n.hold) * rate;
@@ -115,7 +123,7 @@ export class Recorded implements Instrument {
   }
 
   render(l: Float32Array, r: Float32Array, n: number): void {
-    const { wl, wr, reverb } = this;
+    const { wl, wr, rl, rr, hush, reverb } = this;
     wl.fill(0, 0, n);
     wr.fill(0, 0, n);
     const until = this.frame + n;
@@ -168,7 +176,16 @@ export class Recorded implements Instrument {
       wl[s] = clamp(wl[s]! * send, -8, 8);
       wr[s] = clamp(wr[s]! * send, -8, 8);
     }
-    this.room.render(wl, wr, l, r, n);
+    rl.fill(0, 0, n);
+    rr.fill(0, 0, n);
+    this.room.render(wl, wr, rl, rr, n);
+    const lift = 20 / this.rate;
+    for (let s = 0; s < n; s++) {
+      this.open = hush < 1 ? this.open * hush : Math.min(1, this.open + lift);
+      l[s] = l[s]! + rl[s]! * this.open;
+      r[s] = r[s]! + rr[s]! * this.open;
+    }
+    this.open = flush(this.open);
     this.frame = until;
   }
 
