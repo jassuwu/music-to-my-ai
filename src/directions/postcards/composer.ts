@@ -986,10 +986,17 @@ export class Postcards implements Composer {
     const low = p.scene.seat % 2 === 1;
     if (this.hand.length === 0) this.move("I/3", at, c);
     const strong = m.opens || over(m.stop);
-    let to = settle(this.field, strong ? p.at + (m.stop === "question" ? 2 : -1) : p.at + (m.grain > 0.5 ? 2 : -2), m.stop === "question" ? 0.6 : 0);
+    // Its own small round, on what everyone's holding, and never the same note twice.
     const mid = low ? c - 9 : c;
-    while (to > mid + 4) to = settle(this.field, to - 3, -1);
-    while (to < mid - 4) to = settle(this.field, to + 3, 1);
+    const round: number[] = [];
+    for (let s = mid - 4; s <= mid + 4; s++) if (this.field.tones.includes(mod7(s)) && s !== p.at) round.push(s);
+    let to = round[p.round[p.turn++ % p.round.length]! % round.length]!;
+    if (strong) {
+      // A full stop goes to the next one down, a question up, and round again from the other end.
+      const up = m.stop === "question";
+      const way = round.filter((s) => (up ? s > p.at : s < p.at));
+      to = up ? (way[0] ?? round[0]!) : (way[way.length - 1] ?? round[round.length - 1]!);
+    }
     this.note(p, at, cause, this.key.midi(to, this.field), strong ? 0.42 : 0.28, strong ? "lead" : "inner", low ? MARIMBA : VIBES);
     p.at = to;
     this.onset(p, at);

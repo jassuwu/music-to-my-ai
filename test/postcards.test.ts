@@ -300,6 +300,9 @@ describe("company", () => {
     expect(other.length).toBeGreaterThan(1);
     expect(other.every((x) => x.role !== "bass" && x.hint!.who !== KALIMBA)).toBe(true);
     expect(mean(other.map((x) => x.pan)) - mean(both.filter((x) => x.stream !== "b").map((x) => x.pan))).toBeGreaterThan(0.15);
+    // It has something to say, not one note over and over.
+    const line = n.filter((x) => x.stream === "b").map((x) => x.midi);
+    expect(line.filter((x, i) => i > 0 && x === line[i - 1]).length).toBeLessThan(line.length * 0.1);
   });
 });
 
