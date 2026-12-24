@@ -215,6 +215,8 @@ export class Glass {
   /** How far down the page we are, in CSS px, and how light it is there, 0-1. */
   down = 0;
   lit = 1;
+  /** How many of the pixels to bother with, 0-1. */
+  sharp = 1;
   private slid = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -273,7 +275,7 @@ export class Glass {
     this.wide = Math.max(1, canvas.clientWidth);
     this.tall = Math.max(1, canvas.clientHeight);
     // Sharp, but never more than about three million pixels.
-    this.dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (this.wide * this.tall)));
+    this.dpr = this.sharp * Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (this.wide * this.tall)));
     const w = Math.round(this.wide * this.dpr);
     const h = Math.round(this.tall * this.dpr);
     if (w === canvas.width && h === canvas.height && this.ink) return false;

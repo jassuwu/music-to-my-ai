@@ -4,6 +4,7 @@ import { unfold, type Recording } from "../lab/replay";
 import { Reader } from "../src/read/reader";
 import { Stage } from "../src/stage/live";
 import { score } from "../src/stage/perform";
+import { Sharp } from "../src/look/sharp";
 import type { Surface } from "../src/look/surface";
 import { Writing } from "./writing";
 
@@ -41,6 +42,8 @@ export class Show {
   page: () => number = () => 0;
   private starts = 0;
   private lastFrame = 0;
+  /** Null: as sharp as it goes, however long that takes. */
+  sharp: Sharp | null = new Sharp();
 
   mood: Mood = "idle";
   onMood: (m: Mood) => void = () => {};
@@ -187,12 +190,13 @@ export class Show {
 
   private frame(): void {
     const now = this.now();
+    const t = performance.now() / 1000;
+    if (this.sharp) this.glass.sharp = this.sharp.frame(t - this.lastFrame);
     if (this.glass.resize()) {
       this.writing.margin = this.room();
       this.writing.fit();
     }
     this.writing.reveal(now);
-    const t = performance.now() / 1000;
     this.writing.follow(Math.min(0.1, t - this.lastFrame), this.page(), this.glass.still);
     this.lastFrame = t;
     if (this.due.length > 0) {
