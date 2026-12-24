@@ -113,3 +113,36 @@ test("a tired house is quieter but never gone", () => {
   const worn = h.level(7200);
   expect(20 * Math.log10(worn / fresh)).toBeCloseTo(-5, 0);
 });
+
+test("someone who has gone quiet gives up the chair, to anyone, and can have it back", () => {
+  const h = new House();
+  for (const s of ["a", "b", "c", "d"]) {
+    h.admit(begin(s), 0, 10);
+    h.look(s, 0.7, 0);
+  }
+  for (const s of ["a", "b", "c"]) h.admit(stroke(s, 1, true), 1, 10);
+  h.admit(stroke("b", 12), 12, 10);
+  h.admit(stroke("c", 14), 14, 10);
+  h.look("d", 0.2, 14);
+  // Nobody has been quiet long enough yet.
+  expect(h.admit(stroke("d", 15, true), 15, 10)).toEqual([]);
+  const out = h.admit(stroke("d", 22, true), 22, 10);
+  expect(out.map((x) => [x.event.type, x.event.stream])).toEqual([["end", "a"], ["begin", "d"], ["stroke", "d"]]);
+  expect(out[2]!.scene.seat).toBe(0);
+  expect(h.voices).toBe(3);
+  // It wasn't finished, so its own ending isn't owed. Its next sentence is.
+  expect(h.admit(stroke("a", 23), 23, 10)).toEqual([]);
+  expect(h.admit(stroke("a", 24, true), 24, 10).map((x) => x.event.stream)).toEqual(["d", "a", "a"]);
+});
+
+test("someone nearer takes the furthest chair, never the other way round", () => {
+  const h = new House();
+  for (const [s, near] of [["a", 0.7], ["b", 0.2], ["c", 0.7], ["d", 0.7], ["e", 0.2]] as const) {
+    h.admit(begin(s), 0, 10);
+    h.look(s, near, 0);
+  }
+  for (const s of ["a", "b", "c"]) h.admit(stroke(s, 1, true), 1, 10);
+  expect(h.admit(stroke("e", 2, true), 2, 10)).toEqual([]);
+  expect(h.admit(stroke("d", 2, true), 2, 10).map((x) => [x.event.type, x.event.stream])).toEqual([["end", "b"], ["begin", "d"], ["stroke", "d"]]);
+  expect(h.admit(stroke("b", 3, true), 3, 10)).toEqual([]);
+});

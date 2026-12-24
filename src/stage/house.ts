@@ -23,6 +23,8 @@ const CHAIRS = 3;
 const WALK = 1.2;
 /** After other sound stops, wait this long: a call has pauses. */
 const MANNERS = 4;
+/** Silent this long and someone else can have the chair: an agent can wait on a test for an hour. */
+const LAPSE = 20;
 /** Minutes of steady playing that make the last quarter hour feel full. */
 const LATELY = 15 * 60;
 /** Minutes of sound in a day after which it's as tired as the day can make it. */
@@ -37,8 +39,11 @@ interface Guest {
   readonly begin: Begin;
   seat: number;
   near: number;
-  front: boolean;
+  /** Where it's walking to: 1 in front of you, 0 the next room. */
+  to: number;
   touched: number;
+  /** When it last said something. */
+  spoke: number;
   /** Its opening has been played, so its ending is owed. */
   heard: boolean;
   /** Came in late or was cut off: wait for a sentence to start. */
@@ -85,14 +90,14 @@ export class House {
     this.lastSound = t.lastSound;
   }
 
-  /** A stream's tab came to the front, or left it. */
-  look(stream: string, front: boolean, now: number): void {
+  /** A stream's tab came to the front, or left it. Or somewhere between, for whoever isn't a tab. */
+  look(stream: string, front: boolean | number, now: number): void {
     const g = this.guests.get(stream);
     if (!g) return;
     this.walk(g, now);
-    g.front = front;
+    g.to = Number(front);
     // It hasn't made a sound yet, so nobody saw it move.
-    if (!g.heard) g.near = front ? 1 : 0;
+    if (!g.heard) g.near = g.to;
   }
 
   /**
@@ -142,7 +147,7 @@ export class House {
     if (event.type === "begin") {
       const old = this.guests.get(event.stream);
       this.guests.set(event.stream, {
-        id: event.stream, begin: event, seat: -1, near: old?.near ?? 1, front: old?.front ?? true, touched: now, heard: false, waiting: false,
+        id: event.stream, begin: event, seat: -1, near: old?.near ?? 1, to: old?.to ?? 1, touched: now, spoke: now, heard: false, waiting: false,
       });
       return [];
     }
@@ -151,7 +156,7 @@ export class House {
       if (event.type === "end") return [];
       // Joined half way: the player wasn't there for the start.
       const begin: Begin = { type: "begin", stream: event.stream, at: event.at, from: "", seed: 0 };
-      g = { id: event.stream, begin, seat: -1, near: 1, front: true, touched: now, heard: false, waiting: true };
+      g = { id: event.stream, begin, seat: -1, near: 1, to: 1, touched: now, spoke: now, heard: false, waiting: true };
       this.guests.set(event.stream, g);
     }
     this.walk(g, now);
@@ -161,12 +166,10 @@ export class House {
       return g.heard ? [{ event, scene: this.scene(g, now, hour) }] : [];
     }
 
-    if (this.wishes.muted || this.quiet(now) || (this.wishes.away && g.front) || this.wishes.skip.includes(g.begin.from)) {
+    if (this.wishes.muted || this.quiet(now) || (this.wishes.away && g.to === 1) || this.wishes.skip.includes(g.begin.from)) {
       // Whatever it was saying is over. Come back on a fresh sentence.
       if (g.heard) {
-        g.heard = false;
-        g.seat = -1;
-        g.waiting = true;
+        this.leave(g);
         return [{ event: { type: "end", stream: g.id, at: event.at, how: "lost", asked: false }, scene: this.scene(g, now, hour) }];
       }
       g.waiting = true;
@@ -174,15 +177,21 @@ export class House {
     }
     if (!g.heard) {
       if (g.waiting && !event.begins && !event.opens) return [];
-      if (!this.sit(g)) {
+      const left = this.sit(g) ? null : this.swap(g, now);
+      if (g.seat < 0) {
         g.waiting = true;
         return [];
       }
       g.heard = true;
       g.waiting = false;
+      g.spoke = now;
       const scene = this.scene(g, now, hour);
-      return [{ event: { ...g.begin, at: event.at }, scene }, { event, scene }];
+      const goodbye: Admitted[] = left
+        ? [{ event: { type: "end", stream: left.id, at: event.at, how: "lost", asked: false }, scene: this.scene(left, now, hour) }]
+        : [];
+      return [...goodbye, { event: { ...g.begin, at: event.at }, scene }, { event, scene }];
     }
+    g.spoke = now;
     return [{ event, scene: this.scene(g, now, hour) }];
   }
 
@@ -200,7 +209,7 @@ export class House {
   /** Find a chair. The reply you're looking at can always have one. */
   private sit(g: Guest): boolean {
     const taken = new Set([...this.guests.values()].filter((x) => x.heard).map((x) => x.seat));
-    const chairs = g.front ? CHAIRS + 1 : CHAIRS;
+    const chairs = g.to === 1 ? CHAIRS + 1 : CHAIRS;
     for (let s = 0; s < chairs; s++) {
       if (!taken.has(s)) {
         g.seat = s;
@@ -210,19 +219,39 @@ export class House {
     return false;
   }
 
+  /**
+   * No chair free. Someone who has gone quiet gives theirs up to anyone, and
+   * someone further off to someone nearer: the furthest first, then whoever has
+   * been quiet longest. They come back on a fresh sentence.
+   */
+  private swap(g: Guest, now: number): Guest | null {
+    let out: Guest | null = null;
+    for (const x of this.guests.values()) {
+      if (!x.heard || (now - x.spoke < LAPSE && x.to > g.to - 0.05)) continue;
+      if (!out || x.to < out.to - 0.05 || (x.to < out.to + 0.05 && x.spoke < out.spoke)) out = x;
+    }
+    if (!out) return null;
+    g.seat = out.seat;
+    this.leave(out);
+    return out;
+  }
+
+  private leave(g: Guest): void {
+    g.heard = false;
+    g.seat = -1;
+    g.waiting = true;
+  }
+
   /** Nearness is a walk, not a switch. */
   private walk(g: Guest, now: number): void {
     const k = 1 - Math.exp(-Math.max(0, now - g.touched) / WALK);
-    g.near += ((g.front ? 1 : 0) - g.near) * k;
+    g.near += (g.to - g.near) * k;
     g.touched = now;
   }
 
   private interrupt(): void {
     for (const g of this.guests.values()) {
-      if (!g.heard) continue;
-      g.heard = false;
-      g.seat = -1;
-      g.waiting = true;
+      if (g.heard) this.leave(g);
     }
   }
 
