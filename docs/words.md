@@ -4,7 +4,7 @@ What a visitor can read, by where it is. **New** is a line the original didn't h
 
 ## the top
 
-- music to my ai
+- music to my ai. Drawn now, same words
 - **changed:** your ai talks, this plays it. an orchestra, one chunk of the reply at a time, nothing to configure.
   - was "one note per chunk of the reply". Also the description under a search result and a shared link
 

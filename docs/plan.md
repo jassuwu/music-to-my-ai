@@ -19,6 +19,7 @@ So:
   - there's one instrument for each part you can hear. One piano is one piano. A one-line answer is four of them and six for its last chord, a long one gets to about twenty. A phone gets one of each at most
   - all of it is made in code: twenty-one instruments, no models to license. three.js draws it, and the extension doesn't have it
   - it loads after the page. No 3d, and you still get the chat and the music. Reduced motion, and they stay where they appear
+- **Same name, new look.** Three others were tried (tutti, orchestrion, ghost note) and jass kept this one. In the lettering each i is a typing cursor with a note for its dot, and the icon is the same two things put together: a note whose stem is the cursor. The colours stay
 - **One demo, in that chat.** Press play, a reply streams in, the orchestra plays it live with the extension's own engine. Or paste your own text.
 - **The orchestra is the default and the main job.** Real recordings of a real orchestra (VSCO 2 CE, CC0). Sections come in for a reason:
   - a short reply is a few players
