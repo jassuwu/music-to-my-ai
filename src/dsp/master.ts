@@ -2,7 +2,8 @@ import { clamp, db, flush, pole } from "./util";
 
 /**
  * The last thing before the speaker, the same for every direction: a low cut,
- * the volume, and a limiter that should never have anything to do.
+ * the volume, and a limiter that should never have anything to do. It remembers
+ * what it was given, so anything that isn't a number stops here.
  */
 export class Master {
   private gain = 0;
@@ -44,10 +45,12 @@ export class Master {
     const look = bufL.length;
     for (let s = 0; s < n; s++) {
       this.gain += (this.target - this.gain) * this.glide;
-      this.lowL += (l[s]! - this.lowL) * this.aCut;
-      this.lowR += (r[s]! - this.lowR) * this.aCut;
-      const xl = (l[s]! - this.lowL) * this.gain;
-      const xr = (r[s]! - this.lowR) * this.gain;
+      const il = Number.isFinite(l[s]!) ? l[s]! : 0;
+      const ir = Number.isFinite(r[s]!) ? r[s]! : 0;
+      this.lowL += (il - this.lowL) * this.aCut;
+      this.lowR += (ir - this.lowR) * this.aCut;
+      const xl = (il - this.lowL) * this.gain;
+      const xr = (ir - this.lowR) * this.gain;
       const peak = Math.max(Math.abs(xl), Math.abs(xr));
       const need = peak > ceiling ? ceiling / peak : 1;
       if (need < this.duck) this.duck += (need - this.duck) * 0.05;

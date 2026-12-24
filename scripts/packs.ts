@@ -25,6 +25,9 @@ export const packIds = (directions: readonly Direction[]): string[] => [...new S
 export async function copyPacks(directions: readonly Direction[], out: string): Promise<void> {
   for (const id of packIds(directions)) {
     const { from = ".", ...pack } = await readPack(id);
+    // Without one the volume isn't a number, and that isn't a quiet note. It's no sound at all, from anything.
+    const lost = pack.zones.filter((z) => !Number.isFinite(z.level));
+    if (lost.length) throw new Error(`${id}: ${lost.map((z) => z.file).join(", ")} doesn't say how loud it is`);
     const dir = join(packDir(id), from);
     await mkdir(`${out}/packs/${id}`, { recursive: true });
     await Promise.all(pack.zones.map((z) => cp(join(dir, z.file), `${out}/packs/${id}/${z.file}`)));
