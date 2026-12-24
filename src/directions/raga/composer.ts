@@ -349,7 +349,7 @@ export class RagaComposer implements Composer {
 
     const quiet = this.follows(v);
     if ((fresh || (lands && r() < 0.55)) && at - v.lastBass > (fresh ? 1.4 : Math.max(2.4, v.gap * 4)) && !quiet) {
-      out.push(this.bass(v, at + 0.018 + r() * 0.012, cause, vel - 0.2));
+      out.push(this.bass(v, at + 0.018 + r() * 0.012, cause, Math.min(0.38, vel - 0.2)));
     }
     // Alone on a resting note, the hand falls on the side strings.
     if (lands && v.gap > 0.5 && !quiet && r() < 0.7) this.touch(v, at + 0.3 + r() * 0.06, cause, 0.2);
@@ -678,7 +678,7 @@ export class RagaComposer implements Composer {
     v.next += 1;
     this.wait(v, s, n.long * (0.9 + v.r() * 0.3));
     return [this.strike(v, at, cause, n.p, {
-      vel: 0.27 + wobble(v.r) * 0.04, role: "lead", kan: n.kan, glide: true, pulled: n.pulled, shake: n.shake || n.rest,
+      vel: 0.31 + wobble(v.r) * 0.05, role: "lead", kan: n.kan, glide: true, pulled: n.pulled, shake: n.shake || n.rest,
       cover: 1, follow: true, rest: n.rest,
     })];
   }
@@ -926,7 +926,7 @@ export class RagaComposer implements Composer {
     }
     const quiet = this.follows(v) ? 0.1 : 0;
     // Nobody at a desk should ever be startled by one note.
-    if (vel > 0.56) vel = 0.56 + (vel - 0.56) * 0.4;
+    if (vel > 0.54) vel = 0.54 + (vel - 0.54) * 0.35;
     const pan = PAN[v.scene.seat % PAN.length]!;
     return {
       type: "note", stream: v.stream, at, cause, role,
