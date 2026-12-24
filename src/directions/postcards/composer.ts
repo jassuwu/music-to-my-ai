@@ -654,7 +654,7 @@ export class Postcards implements Composer {
   }
 
   private tune(p: Player, at: number, cause: number, to: number, vel: number, role: Role = "lead"): void {
-    this.note(p, at, cause, this.key.midi(to, this.field), vel + (to - this.centre(p)) * 0.006, role, KALIMBA);
+    this.note(p, at, cause, this.key.midi(to, this.field), Math.min(0.66, vel + Math.min(0, to - this.centre(p)) * 0.006), role, KALIMBA);
     p.at = to;
     p.high = to;
     p.sung = at;

@@ -137,6 +137,9 @@ describe("three players", () => {
       expect(x.midi).toBeLessThanOrEqual(x.role === "lead" ? 87 : 92);
     }
   });
+  test("soft mallets and a thumb: nobody hits anything hard", () => {
+    for (const { n } of takes) expect(Math.max(...n.map((x) => x.vel))).toBeLessThan(0.72);
+  });
   test("low do is kept for the end", () => {
     for (const { ev, n, trace } of takes.filter((t) => t.id === "essay" || t.id === "plan")) {
       const at = ev[ev.length - 1]!.at;
