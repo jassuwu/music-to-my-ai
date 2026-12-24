@@ -16,7 +16,7 @@ import { clamp, db, fall, flush, pole } from "../../dsp/util";
  */
 export const VOICING = {
   /** dBFS over the first 400 ms at vel 1, and how far below vel 0 is. */
-  loud: -18.6,
+  loud: -18,
   range: 28,
   /** Tone at vel 0 and vel 1, Hz, around middle C. */
   dark: 1050,
@@ -34,6 +34,10 @@ export const VOICING = {
   far: 5.5,
 };
 
+/** dB on a thinking note: level, not brightness. It belongs about 10 dB under prose. At 15 it sounds stuck. */
+const LID = 2;
+/** The same for code, whose notes are short and add up to less than they look. */
+const DRY = 4;
 const VOICES = 56;
 const STRINGS = 32;
 const BLOCK = 256;
@@ -251,7 +255,7 @@ export class Piano implements Instrument {
     v.dry = dry;
     // Ears want a little more from the bottom and a little less from the top.
     const even = g.midi < 48 ? (48 - g.midi) * 0.12 : g.midi > 72 ? (72 - g.midi) * 0.2 : 0;
-    const gain = db(shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 1.5 * veil + even - zone.level);
+    const gain = db(shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) + LID * veil + (dry ? DRY : 0) + even - zone.level);
     const p = (clamp(g.pan, -0.6, 0.6) + 1) * (Math.PI / 4);
     v.gl = gain * Math.cos(p) * Math.SQRT2;
     v.gr = gain * Math.sin(p) * Math.SQRT2;
@@ -263,7 +267,7 @@ export class Piano implements Instrument {
     v.a = pole(v.open, rate);
     v.l1 = v.l2 = v.r1 = v.r2 = 0;
     this.recent[Math.round(g.midi) & 127] = at;
-    if (!dry) this.wake(g, at, v, shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) - 1.5 * veil + even + 3);
+    if (!dry) this.wake(g, at, v, shape.loud - shape.range * (1 - vel) - shape.far * (1 - near) + LID * veil + even + 3);
     // Wood doesn't come through a wall.
     this.knock(at, g.midi, shape.loud + shape.knock - shape.knocks * (1 - vel) - (shape.far + 14) * (1 - near) - 3 * veil, g.pan, v.wet);
   }

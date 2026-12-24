@@ -44,6 +44,8 @@ export const TINE = { ratio: 6.2, over: -17.5, overtone: 0.17, knock: -8, box: 0
 /** Seconds for a tine to fall 60 dB. */
 export const ringing = (midi: number): number => clamp(TINE.ring * 2 ** (-(midi - 64) / TINE.halves), 0.3, 3.4);
 
+/** dB on a thinking note: level, not brightness. It belongs about 10 dB under prose. At 15 it sounds stuck. */
+const LID = 0.3;
 const BARS = 48;
 const TINES = 20;
 const BLOCK = 128;
@@ -186,7 +188,7 @@ export class Trio implements Instrument {
     v.sag = g.hint?.air ? fall(g.hint.air, this.rate) : 1;
     // Ears hear the top sooner than the bottom.
     const even = g.midi > 67 ? (67 - g.midi) * 0.17 : 0;
-    this.place(v, g, db(part.loud - part.range * (1 - vel) - FAR * (1 - near) - 2 * veil + even - zone.level));
+    this.place(v, g, db(part.loud - part.range * (1 - vel) - FAR * (1 - near) + LID * veil + even - zone.level));
     v.wet = part.far + (part.near - part.far) * near + 0.12 * veil;
     const tone = part.dark * (part.bright / part.dark) ** vel * 2 ** (((g.midi - 60) / 12) * 0.7);
     v.a = pole(clamp(tone * (0.5 + 0.5 * near) * (1 - 0.45 * veil), 220, 7000), this.rate);

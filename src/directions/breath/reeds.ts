@@ -56,6 +56,8 @@ export const B = 3;
 /** Chairs beside the four, for a sound that comes and goes. */
 export const X = 4;
 
+/** dB on a thinking note: level, not brightness. It belongs about 10 dB under prose. At 15 it sounds stuck. */
+const LID = 4;
 const STEP = 64;
 const CHOIRS = 5;
 const REEDS = 40;
@@ -348,7 +350,7 @@ export class Reeds implements Instrument {
     c.near += (c.nearTo - c.near) * this.aSeat;
     c.cover += (c.coverTo - c.cover) * this.aSeat;
     const near = c.near;
-    c.mix[0] = db(-v.far * (1 - near));
+    c.mix[0] = db(-v.far * (1 - near) + LID * c.cover);
     c.mix[2] = v.wetFar + (v.wetNear - v.wetFar) * near + 0.12 * c.cover;
     c.mix[1] = 1 - 0.5 * c.mix[2]!;
     const lid = Math.max(c.cover, 0.62 * (1 - near));
