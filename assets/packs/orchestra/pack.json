@@ -7,325 +7,297 @@
  "licence": "CC0 1.0, https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
  "zones": [
   {
-   "file": "violins-sus-g3-60.ogg",
+   "file": "violins-sus-a3-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 55.003,
+   "root": 56.975,
    "vel": 0.6,
    "take": 0,
-   "level": -13,
+   "level": -13.8,
    "ready": 0.135,
    "loop": [
-    1.025,
-    3.024167
-   ]
-  },
-  {
-   "file": "violins-sus-b3-60.ogg",
-   "inst": "violins",
-   "art": "sus",
-   "root": 58.99,
-   "vel": 0.6,
-   "take": 0,
-   "level": -12.7,
-   "ready": 0.15,
-   "loop": [
-    0.78,
-    2.658792
+    0.894604,
+    2.750333
    ]
   },
   {
    "file": "violins-sus-d4-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 62.021,
+   "root": 62.016,
    "vel": 0.6,
    "take": 0,
    "level": -13.8,
-   "ready": 0.15,
+   "ready": 0.115,
    "loop": [
-    0.755,
-    2.819479
+    0.604958,
+    2.258229
    ]
   },
   {
    "file": "violins-sus-fs4-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 66.001,
+   "root": 66,
    "vel": 0.6,
    "take": 0,
-   "level": -14.9,
+   "level": -15,
    "ready": 0.145,
    "loop": [
-    0.815,
-    2.701146
+    0.759,
+    2.706979
    ]
   },
   {
    "file": "violins-sus-a4-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 68.977,
+   "root": 68.986,
    "vel": 0.6,
    "take": 0,
    "level": -13.1,
    "ready": 0.085,
    "loop": [
-    0.76,
-    2.510292
+    0.752563,
+    2.489271
    ]
   },
   {
    "file": "violins-sus-c5-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 71.989,
+   "root": 71.997,
    "vel": 0.6,
    "take": 0,
-   "level": -13.8,
-   "ready": 0.075,
+   "level": -12.5,
+   "ready": 0.065,
    "loop": [
-    1.12,
-    3.466354
+    0.568833,
+    2.253542
    ]
   },
   {
    "file": "violins-sus-e5-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 75.984,
+   "root": 75.982,
    "vel": 0.6,
    "take": 0,
-   "level": -14.5,
+   "level": -14.4,
    "ready": 0.145,
    "loop": [
-    0.75,
-    2.787125
+    0.627521,
+    2.290042
    ]
   },
   {
    "file": "violins-sus-g5-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 78.977,
+   "root": 78.986,
    "vel": 0.6,
    "take": 0,
-   "level": -14.2,
+   "level": -14.3,
    "ready": 0.15,
    "loop": [
-    1.08,
-    3.379125
+    0.624042,
+    2.273938
    ]
   },
   {
    "file": "violins-sus-b5-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 82.98,
+   "root": 83.021,
    "vel": 0.6,
    "take": 0,
    "level": -13.9,
    "ready": 0.145,
    "loop": [
-    0.8,
-    2.579354
+    0.764521,
+    2.544833
    ]
   },
   {
    "file": "violins-sus-d6-60.ogg",
    "inst": "violins",
    "art": "sus",
-   "root": 85.982,
+   "root": 86.018,
    "vel": 0.6,
    "take": 0,
    "level": -14.3,
    "ready": 0.15,
    "loop": [
-    1.03,
-    3.207792
+    0.642875,
+    2.296875
    ]
   },
   {
-   "file": "violas-sus-c3-60.ogg",
+   "file": "violas-sus-d3-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 48.005,
+   "root": 49.953,
    "vel": 0.6,
    "take": 0,
-   "level": -12.6,
-   "ready": 0.15,
+   "level": -13.2,
+   "ready": 0.075,
    "loop": [
-    0.98,
-    2.889479
-   ]
-  },
-  {
-   "file": "violas-sus-e3-60.ogg",
-   "inst": "violas",
-   "art": "sus",
-   "root": 52.014,
-   "vel": 0.6,
-   "take": 0,
-   "level": -14,
-   "ready": 0.05,
-   "loop": [
-    0.955,
-    2.758167
+    0.671083,
+    2.481458
    ]
   },
   {
    "file": "violas-sus-g3-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 54.966,
+   "root": 54.951,
    "vel": 0.6,
    "take": 0,
-   "level": -14,
-   "ready": 0.085,
+   "level": -13.5,
+   "ready": 0.075,
    "loop": [
-    0.665,
-    2.954833
+    0.620938,
+    2.308604
    ]
   },
   {
    "file": "violas-sus-b3-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 59.009,
+   "root": 58.996,
    "vel": 0.6,
    "take": 0,
    "level": -13.3,
    "ready": 0.06,
    "loop": [
-    1.095,
-    2.844917
+    0.601667,
+    2.308313
    ]
   },
   {
    "file": "violas-sus-d4-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 61.991,
+   "root": 61.988,
    "vel": 0.6,
    "take": 0,
    "level": -12.3,
-   "ready": 0.13,
+   "ready": 0.11,
    "loop": [
-    0.95,
-    2.796688
+    0.648854,
+    2.303396
    ]
   },
   {
    "file": "violas-sus-f4-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 64.994,
+   "root": 65.006,
    "vel": 0.6,
    "take": 0,
-   "level": -14.3,
+   "level": -14.4,
    "ready": 0.065,
    "loop": [
-    0.65,
-    2.758396
+    0.478646,
+    2.257479
    ]
   },
   {
    "file": "violas-sus-a4-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 69.052,
+   "root": 69.036,
    "vel": 0.6,
    "take": 0,
-   "level": -11.1,
-   "ready": 0.135,
+   "level": -11,
+   "ready": 0.13,
    "loop": [
-    0.75,
-    2.843
+    0.524542,
+    2.254208
    ]
   },
   {
    "file": "violas-sus-c5-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 72.008,
+   "root": 72,
    "vel": 0.6,
    "take": 0,
-   "level": -13.4,
-   "ready": 0.08,
+   "level": -13.5,
+   "ready": 0.075,
    "loop": [
-    0.775,
-    2.545354
+    0.747542,
+    2.527438
    ]
   },
   {
    "file": "violas-sus-e5-60.ogg",
    "inst": "violas",
    "art": "sus",
-   "root": 75.988,
+   "root": 75.98,
    "vel": 0.6,
    "take": 0,
    "level": -14.5,
-   "ready": 0.08,
+   "ready": 0.06,
    "loop": [
-    0.975,
-    3.303417
+    0.489042,
+    2.235708
    ]
   },
   {
    "file": "celli-sus-c2-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 36.002,
+   "root": 35.994,
    "vel": 0.6,
    "take": 0,
    "level": -13.9,
    "ready": 0.08,
    "loop": [
-    0.975,
-    3.029354
+    0.536938,
+    2.22075
    ]
   },
   {
    "file": "celli-sus-e2-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 39.959,
+   "root": 39.956,
    "vel": 0.6,
    "take": 0,
-   "level": -14.2,
-   "ready": 0.045,
+   "level": -13.9,
+   "ready": 0.04,
    "loop": [
-    0.755,
-    2.760042
+    0.760875,
+    2.436063
    ]
   },
   {
    "file": "celli-sus-g2-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 42.999,
+   "root": 42.995,
    "vel": 0.6,
    "take": 0,
-   "level": -12.4,
+   "level": -11.7,
    "ready": 0.04,
    "loop": [
-    0.58,
-    2.653063
+    0.45875,
+    2.112458
    ]
   },
   {
    "file": "celli-sus-b2-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 46.996,
+   "root": 47.007,
    "vel": 0.6,
    "take": 0,
-   "level": -13.7,
-   "ready": 0.105,
+   "level": -12.9,
+   "ready": 0.1,
    "loop": [
-    0.83,
-    3.108708
+    0.465875,
+    2.169563
    ]
   },
   {
@@ -335,223 +307,223 @@
    "root": 50.01,
    "vel": 0.6,
    "take": 0,
-   "level": -12.9,
-   "ready": 0.035,
+   "level": -12.8,
+   "ready": 0.04,
    "loop": [
-    0.82,
-    3.027625
+    0.440708,
+    2.124354
    ]
   },
   {
    "file": "celli-sus-f3-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 52.998,
+   "root": 52.987,
    "vel": 0.6,
    "take": 0,
-   "level": -14.4,
-   "ready": 0.035,
+   "level": -14.5,
+   "ready": 0.03,
    "loop": [
-    0.775,
-    2.925
+    0.458479,
+    2.235313
    ]
   },
   {
    "file": "celli-sus-a3-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 56.976,
+   "root": 56.98,
    "vel": 0.6,
    "take": 0,
-   "level": -12.4,
-   "ready": 0.06,
+   "level": -12.2,
+   "ready": 0.055,
    "loop": [
-    0.735,
-    2.952333
+    0.773042,
+    2.534542
    ]
   },
   {
    "file": "celli-sus-c4-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 59.992,
+   "root": 59.982,
    "vel": 0.6,
    "take": 0,
-   "level": -15.1,
-   "ready": 0.025,
+   "level": -14.3,
+   "ready": 0.03,
    "loop": [
-    0.755,
-    2.609438
+    0.739646,
+    2.448521
    ]
   },
   {
    "file": "celli-sus-e4-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 63.966,
+   "root": 63.995,
    "vel": 0.6,
    "take": 0,
-   "level": -13.6,
+   "level": -13.5,
    "ready": 0.035,
    "loop": [
-    0.75,
-    2.581
+    0.629938,
+    2.28125
    ]
   },
   {
    "file": "celli-sus-g4-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 66.987,
+   "root": 66.971,
    "vel": 0.6,
    "take": 0,
-   "level": -13.5,
-   "ready": 0.04,
+   "level": -13.4,
+   "ready": 0.035,
    "loop": [
-    1.04,
-    2.877354
+    0.475188,
+    2.304458
    ]
   },
   {
    "file": "celli-sus-b4-60.ogg",
    "inst": "celli",
    "art": "sus",
-   "root": 71.001,
+   "root": 71.006,
    "vel": 0.6,
    "take": 0,
-   "level": -16.3,
+   "level": -16.2,
    "ready": 0.015,
    "loop": [
-    0.885,
-    3.141313
+    0.440792,
+    2.233083
    ]
   },
   {
    "file": "basses-sus-fs1-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 30.003,
+   "root": 30.001,
    "vel": 0.6,
    "take": 0,
-   "level": -10.1,
-   "ready": 0.05,
+   "level": -10.3,
+   "ready": 0.045,
    "loop": [
-    0.485,
-    2.128
+    0.404271,
+    2.025604
    ]
   },
   {
    "file": "basses-sus-as1-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 34.001,
+   "root": 33.988,
    "vel": 0.6,
    "take": 0,
-   "level": -8.2,
-   "ready": 0.05,
+   "level": -9.2,
+   "ready": 0.045,
    "loop": [
-    0.83,
-    2.511813
+    0.393833,
+    2.007563
    ]
   },
   {
    "file": "basses-sus-d2-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 38.004,
+   "root": 37.999,
    "vel": 0.6,
    "take": 0,
-   "level": -9,
+   "level": -9.7,
    "ready": 0.09,
    "loop": [
-    0.785,
-    2.581875
+    0.5435,
+    2.150938
    ]
   },
   {
    "file": "basses-sus-fs2-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 42.005,
+   "root": 42.006,
    "vel": 0.6,
    "take": 0,
-   "level": -10.3,
-   "ready": 0.085,
+   "level": -10.6,
+   "ready": 0.055,
    "loop": [
-    0.495,
-    2.321979
+    0.427271,
+    2.027438
    ]
   },
   {
    "file": "basses-sus-a2-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 44.999,
+   "root": 45.008,
    "vel": 0.6,
    "take": 0,
-   "level": -7.3,
+   "level": -7.1,
    "ready": 0.09,
    "loop": [
-    0.84,
-    2.739979
+    0.431958,
+    2.040021
    ]
   },
   {
    "file": "basses-sus-cs3-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 48.993,
+   "root": 48.992,
    "vel": 0.6,
    "take": 0,
-   "level": -11,
+   "level": -11.7,
    "ready": 0.025,
    "loop": [
-    0.46,
-    2.1775
+    0.390854,
+    2.036354
    ]
   },
   {
    "file": "basses-sus-e3-60.ogg",
    "inst": "basses",
    "art": "sus",
-   "root": 52.005,
+   "root": 51.996,
    "vel": 0.6,
    "take": 0,
-   "level": -11.8,
-   "ready": 0.05,
+   "level": -11.9,
+   "ready": 0.045,
    "loop": [
-    0.8,
-    2.493
+    0.397313,
+    2.102
    ]
   },
   {
    "file": "violins-spic-g3-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 54.963,
+   "root": 54.961,
    "vel": 0.6,
    "take": 0,
-   "level": -14.8,
-   "ready": 0.05
+   "level": -15,
+   "ready": 0.045
   },
   {
    "file": "violins-spic-g3-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 54.995,
+   "root": 54.991,
    "vel": 0.6,
    "take": 1,
-   "level": -13.9,
+   "level": -14,
    "ready": 0.055
   },
   {
    "file": "violins-spic-b3-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 58.842,
+   "root": 58.843,
    "vel": 0.6,
    "take": 0,
-   "level": -14.2,
+   "level": -14.1,
    "ready": 0.045
   },
   {
@@ -571,14 +543,14 @@
    "root": 61.997,
    "vel": 0.6,
    "take": 0,
-   "level": -13.9,
+   "level": -14.2,
    "ready": 0.05
   },
   {
    "file": "violins-spic-d4-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 62.039,
+   "root": 62.044,
    "vel": 0.6,
    "take": 1,
    "level": -14.9,
@@ -588,77 +560,77 @@
    "file": "violins-spic-fs4-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 65.988,
+   "root": 65.985,
    "vel": 0.6,
    "take": 1,
-   "level": -12.6,
+   "level": -12.9,
    "ready": 0.05
   },
   {
    "file": "violins-spic-fs4-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 66.061,
+   "root": 66.058,
    "vel": 0.6,
    "take": 0,
-   "level": -12.7,
+   "level": -13,
    "ready": 0.05
   },
   {
    "file": "violins-spic-a4-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 68.969,
+   "root": 68.97,
    "vel": 0.6,
    "take": 0,
-   "level": -15.4,
+   "level": -15.5,
    "ready": 0.055
   },
   {
    "file": "violins-spic-a4-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 69.025,
+   "root": 69.013,
    "vel": 0.6,
    "take": 1,
-   "level": -15.6,
+   "level": -15.8,
    "ready": 0.05
   },
   {
    "file": "violins-spic-c5-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 71.985,
+   "root": 71.987,
    "vel": 0.6,
    "take": 0,
    "level": -13.5,
-   "ready": 0.05
+   "ready": 0.045
   },
   {
    "file": "violins-spic-c5-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 71.988,
+   "root": 71.989,
    "vel": 0.6,
    "take": 1,
-   "level": -12.4,
-   "ready": 0.055
+   "level": -12.2,
+   "ready": 0.05
   },
   {
    "file": "violins-spic-e5-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 75.951,
+   "root": 75.949,
    "vel": 0.6,
    "take": 0,
-   "level": -15.9,
+   "level": -15.8,
    "ready": 0.05
   },
   {
    "file": "violins-spic-e5-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 76.135,
+   "root": 76.134,
    "vel": 0.6,
    "take": 1,
    "level": -16.4,
@@ -668,7 +640,7 @@
    "file": "violins-spic-g5-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 78.936,
+   "root": 78.935,
    "vel": 0.6,
    "take": 1,
    "level": -18,
@@ -678,17 +650,17 @@
    "file": "violins-spic-g5-60.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 78.992,
+   "root": 78.993,
    "vel": 0.6,
    "take": 0,
-   "level": -13.4,
+   "level": -13.6,
    "ready": 0.05
   },
   {
    "file": "violins-spic-b5-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 82.942,
+   "root": 82.941,
    "vel": 0.6,
    "take": 1,
    "level": -14.3,
@@ -718,87 +690,87 @@
    "file": "violins-spic-d6-60-1.ogg",
    "inst": "violins",
    "art": "spic",
-   "root": 86.146,
+   "root": 86.145,
    "vel": 0.6,
    "take": 1,
-   "level": -15.2,
+   "level": -15.3,
    "ready": 0.05
   },
   {
    "file": "violas-spic-c3-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 48.058,
+   "root": 48.062,
    "vel": 0.6,
    "take": 1,
-   "level": -14.2,
+   "level": -14.5,
    "ready": 0.04
   },
   {
    "file": "violas-spic-c3-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 48.111,
+   "root": 48.114,
    "vel": 0.6,
    "take": 0,
-   "level": -13.8,
+   "level": -14.2,
    "ready": 0.05
   },
   {
    "file": "violas-spic-e3-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 51.898,
+   "root": 51.899,
    "vel": 0.6,
    "take": 0,
-   "level": -13.3,
+   "level": -13.2,
    "ready": 0.05
   },
   {
    "file": "violas-spic-e3-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 51.904,
+   "root": 51.911,
    "vel": 0.6,
    "take": 1,
-   "level": -13.7,
-   "ready": 0.035
+   "level": -14.1,
+   "ready": 0.03
   },
   {
    "file": "violas-spic-g3-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 54.991,
+   "root": 54.989,
    "vel": 0.6,
    "take": 0,
-   "level": -15,
+   "level": -14.9,
    "ready": 0.04
   },
   {
    "file": "violas-spic-g3-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 55.115,
+   "root": 55.113,
    "vel": 0.6,
    "take": 1,
-   "level": -15.5,
+   "level": -15.6,
    "ready": 0.05
   },
   {
    "file": "violas-spic-b3-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 58.94,
+   "root": 58.937,
    "vel": 0.6,
    "take": 1,
-   "level": -13.4,
+   "level": -13.5,
    "ready": 0.05
   },
   {
    "file": "violas-spic-b3-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 58.984,
+   "root": 58.982,
    "vel": 0.6,
    "take": 0,
    "level": -14.2,
@@ -808,67 +780,67 @@
    "file": "violas-spic-d4-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 61.916,
+   "root": 61.913,
    "vel": 0.6,
    "take": 1,
-   "level": -13.5,
-   "ready": 0.045
+   "level": -13.6,
+   "ready": 0.05
   },
   {
    "file": "violas-spic-d4-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 62.036,
+   "root": 62.038,
    "vel": 0.6,
    "take": 0,
-   "level": -15.1,
+   "level": -15.2,
    "ready": 0.045
   },
   {
    "file": "violas-spic-f4-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 65.022,
+   "root": 65.025,
    "vel": 0.6,
    "take": 1,
-   "level": -17.1,
+   "level": -17.2,
    "ready": 0.035
   },
   {
    "file": "violas-spic-f4-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 65.062,
+   "root": 65.063,
    "vel": 0.6,
    "take": 0,
-   "level": -14.8,
+   "level": -14.6,
    "ready": 0.04
-  },
-  {
-   "file": "violas-spic-a4-60.ogg",
-   "inst": "violas",
-   "art": "spic",
-   "root": 68.865,
-   "vel": 0.6,
-   "take": 0,
-   "level": -15.6,
-   "ready": 0.05
   },
   {
    "file": "violas-spic-a4-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 69.003,
+   "root": 69.004,
    "vel": 0.6,
    "take": 1,
-   "level": -13.3,
+   "level": -13,
    "ready": 0.045
+  },
+  {
+   "file": "violas-spic-a4-60.ogg",
+   "inst": "violas",
+   "art": "spic",
+   "root": 69.082,
+   "vel": 0.6,
+   "take": 0,
+   "level": -15.7,
+   "ready": 0.05
   },
   {
    "file": "violas-spic-c5-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 72.049,
+   "root": 72.048,
    "vel": 0.6,
    "take": 0,
    "level": -14.4,
@@ -878,7 +850,7 @@
    "file": "violas-spic-c5-60-1.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 72.08,
+   "root": 72.081,
    "vel": 0.6,
    "take": 1,
    "level": -17.4,
@@ -898,7 +870,7 @@
    "file": "violas-spic-e5-60.ogg",
    "inst": "violas",
    "art": "spic",
-   "root": 76.123,
+   "root": 76.121,
    "vel": 0.6,
    "take": 0,
    "level": -15.3,
@@ -908,40 +880,40 @@
    "file": "celli-spic-c2-60-1.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 36.001,
+   "root": 35.999,
    "vel": 0.6,
    "take": 1,
-   "level": -13.9,
-   "ready": 0.035
+   "level": -14.2,
+   "ready": 0.04
   },
   {
    "file": "celli-spic-c2-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 36.104,
+   "root": 36.106,
    "vel": 0.6,
    "take": 0,
-   "level": -14.1,
-   "ready": 0.045
+   "level": -14.4,
+   "ready": 0.05
   },
   {
    "file": "celli-spic-e2-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 39.936,
+   "root": 39.94,
    "vel": 0.6,
    "take": 0,
-   "level": -15.5,
+   "level": -15.3,
    "ready": 0.04
   },
   {
    "file": "celli-spic-e2-60-1.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 40.176,
+   "root": 40.182,
    "vel": 0.6,
    "take": 1,
-   "level": -14.5,
+   "level": -14.6,
    "ready": 0.04
   },
   {
@@ -951,37 +923,37 @@
    "root": 42.992,
    "vel": 0.6,
    "take": 1,
-   "level": -14.6,
+   "level": -14.9,
    "ready": 0.045
   },
   {
    "file": "celli-spic-g2-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 43.002,
+   "root": 43.003,
    "vel": 0.6,
    "take": 0,
-   "level": -15.4,
+   "level": -15.9,
    "ready": 0.04
   },
   {
    "file": "celli-spic-b2-60-1.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 47.087,
+   "root": 47.085,
    "vel": 0.6,
    "take": 1,
-   "level": -13.4,
-   "ready": 0.04
+   "level": -14.3,
+   "ready": 0.035
   },
   {
    "file": "celli-spic-b2-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 47.092,
+   "root": 47.093,
    "vel": 0.6,
    "take": 0,
-   "level": -14.8,
+   "level": -15.1,
    "ready": 0.04
   },
   {
@@ -991,18 +963,18 @@
    "root": 50.002,
    "vel": 0.6,
    "take": 0,
-   "level": -12.5,
+   "level": -12.8,
    "ready": 0.05
   },
   {
    "file": "celli-spic-d3-60-1.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 50.028,
+   "root": 50.026,
    "vel": 0.6,
    "take": 1,
-   "level": -16,
-   "ready": 0.045
+   "level": -16.6,
+   "ready": 0.05
   },
   {
    "file": "celli-spic-f3-60-1.ogg",
@@ -1011,7 +983,7 @@
    "root": 53.037,
    "vel": 0.6,
    "take": 1,
-   "level": -15.7,
+   "level": -15.4,
    "ready": 0.05
   },
   {
@@ -1021,7 +993,7 @@
    "root": 53.068,
    "vel": 0.6,
    "take": 0,
-   "level": -15.7,
+   "level": -15,
    "ready": 0.05
   },
   {
@@ -1031,7 +1003,7 @@
    "root": 57.014,
    "vel": 0.6,
    "take": 0,
-   "level": -13.7,
+   "level": -13.8,
    "ready": 0.05
   },
   {
@@ -1041,14 +1013,14 @@
    "root": 57.015,
    "vel": 0.6,
    "take": 1,
-   "level": -15.2,
+   "level": -15.5,
    "ready": 0.05
   },
   {
    "file": "celli-spic-c4-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 60.042,
+   "root": 60.043,
    "vel": 0.6,
    "take": 0,
    "level": -15.8,
@@ -1061,17 +1033,17 @@
    "root": 60.045,
    "vel": 0.6,
    "take": 1,
-   "level": -13.8,
-   "ready": 0.05
+   "level": -14,
+   "ready": 0.04
   },
   {
    "file": "celli-spic-e4-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 63.943,
+   "root": 63.949,
    "vel": 0.6,
    "take": 0,
-   "level": -13,
+   "level": -13.8,
    "ready": 0.04
   },
   {
@@ -1081,118 +1053,118 @@
    "root": 64.027,
    "vel": 0.6,
    "take": 1,
-   "level": -13.8,
+   "level": -14.1,
    "ready": 0.05
   },
   {
    "file": "celli-spic-g4-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 66.855,
+   "root": 66.859,
    "vel": 0.6,
    "take": 0,
-   "level": -11.7,
-   "ready": 0.05
+   "level": -11.6,
+   "ready": 0.045
   },
   {
    "file": "celli-spic-g4-60-1.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 66.882,
+   "root": 66.883,
    "vel": 0.6,
    "take": 1,
-   "level": -12.2,
+   "level": -12.1,
    "ready": 0.05
   },
   {
    "file": "celli-spic-b4-60-1.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 70.959,
+   "root": 70.961,
    "vel": 0.6,
    "take": 1,
-   "level": -16,
+   "level": -15.9,
    "ready": 0.045
   },
   {
    "file": "celli-spic-b4-60.ogg",
    "inst": "celli",
    "art": "spic",
-   "root": 70.995,
+   "root": 70.996,
    "vel": 0.6,
    "take": 0,
-   "level": -13.1,
+   "level": -12.9,
    "ready": 0.05
   },
   {
    "file": "basses-spic-e1-60-1.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 28.014,
+   "root": 28.013,
    "vel": 0.6,
    "take": 1,
-   "level": -13.5,
+   "level": -13.9,
    "ready": 0.045
   },
   {
    "file": "basses-spic-e1-60.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 28.031,
+   "root": 28.034,
    "vel": 0.6,
    "take": 0,
-   "level": -12.5,
+   "level": -12.9,
    "ready": 0.05
   },
   {
    "file": "basses-spic-g1-60.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 30.998,
+   "root": 30.991,
    "vel": 0.6,
    "take": 0,
-   "level": -13.9,
+   "level": -14,
    "ready": 0.05
   },
   {
    "file": "basses-spic-g1-60-1.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 31.085,
+   "root": 31.087,
    "vel": 0.6,
    "take": 1,
-   "level": -11.1,
+   "level": -12.1,
    "ready": 0.045
   },
   {
    "file": "basses-spic-c2-60.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 36.053,
+   "root": 36.054,
    "vel": 0.6,
    "take": 0,
-   "level": -14.2,
+   "level": -14.3,
    "ready": 0.025
   },
   {
    "file": "basses-spic-c2-60-1.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 36.055,
+   "root": 36.063,
    "vel": 0.6,
    "take": 1,
-   "level": -12.9,
-   "ready": 0.045
+   "level": -13.4,
+   "ready": 0.05
   },
   {
    "file": "basses-spic-e2-60.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 39.991,
+   "root": 39.992,
    "vel": 0.6,
    "take": 0,
-   "level": -15.2,
-   "ready": 0.04
+   "level": -15,
+   "ready": 0.045
   },
   {
    "file": "basses-spic-e2-60-1.ogg",
@@ -1201,7 +1173,7 @@
    "root": 40.014,
    "vel": 0.6,
    "take": 1,
-   "level": -13.9,
+   "level": -13.5,
    "ready": 0.045
   },
   {
@@ -1211,7 +1183,7 @@
    "root": 44.196,
    "vel": 0.6,
    "take": 0,
-   "level": -10.6,
+   "level": -10.4,
    "ready": 0.05
   },
   {
@@ -1221,7 +1193,7 @@
    "root": 44.236,
    "vel": 0.6,
    "take": 1,
-   "level": -10.9,
+   "level": -11.1,
    "ready": 0.05
   },
   {
@@ -1238,37 +1210,37 @@
    "file": "basses-spic-cs3-60.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 49.183,
+   "root": 49.182,
    "vel": 0.6,
    "take": 0,
-   "level": -16.2,
+   "level": -14.7,
    "ready": 0.045
   },
   {
    "file": "basses-spic-e3-60.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 52.041,
+   "root": 52.039,
    "vel": 0.6,
    "take": 0,
-   "level": -13.3,
+   "level": -14.3,
    "ready": 0.05
   },
   {
    "file": "basses-spic-e3-60-1.ogg",
    "inst": "basses",
    "art": "spic",
-   "root": 52.075,
+   "root": 52.074,
    "vel": 0.6,
    "take": 1,
-   "level": -12.6,
+   "level": -13.5,
    "ready": 0.04
   },
   {
    "file": "violins-pizz-g3-60.ogg",
    "inst": "violins",
    "art": "pizz",
-   "root": 54.996,
+   "root": 54.984,
    "vel": 0.6,
    "take": 0,
    "level": -13.3,
@@ -1278,7 +1250,7 @@
    "file": "violins-pizz-b3-60.ogg",
    "inst": "violins",
    "art": "pizz",
-   "root": 58.991,
+   "root": 58.998,
    "vel": 0.6,
    "take": 0,
    "level": -15.8,
@@ -1288,17 +1260,17 @@
    "file": "violins-pizz-d4-60.ogg",
    "inst": "violins",
    "art": "pizz",
-   "root": 61.897,
+   "root": 61.892,
    "vel": 0.6,
    "take": 0,
-   "level": -16.1,
+   "level": -16,
    "ready": 0.025
   },
   {
    "file": "violins-pizz-fs4-60.ogg",
    "inst": "violins",
    "art": "pizz",
-   "root": 65.949,
+   "root": 65.95,
    "vel": 0.6,
    "take": 0,
    "level": -14.2,
@@ -1311,7 +1283,7 @@
    "root": 69.005,
    "vel": 0.6,
    "take": 0,
-   "level": -14.4,
+   "level": -14.5,
    "ready": 0.05
   },
   {
@@ -1331,14 +1303,14 @@
    "root": 76.091,
    "vel": 0.6,
    "take": 0,
-   "level": -16.5,
+   "level": -16.4,
    "ready": 0.03
   },
   {
    "file": "violins-pizz-g5-60.ogg",
    "inst": "violins",
    "art": "pizz",
-   "root": 78.909,
+   "root": 78.91,
    "vel": 0.6,
    "take": 0,
    "level": -20.7,
@@ -1348,17 +1320,17 @@
    "file": "violins-pizz-b5-60.ogg",
    "inst": "violins",
    "art": "pizz",
-   "root": 82.983,
+   "root": 82.985,
    "vel": 0.6,
    "take": 0,
-   "level": -21.6,
+   "level": -21.4,
    "ready": 0.045
   },
   {
    "file": "violas-pizz-c3-60.ogg",
    "inst": "violas",
    "art": "pizz",
-   "root": 47.938,
+   "root": 47.952,
    "vel": 0.6,
    "take": 0,
    "level": -13.9,
@@ -1371,37 +1343,37 @@
    "root": 51.924,
    "vel": 0.6,
    "take": 0,
-   "level": -15.9,
+   "level": -15.5,
    "ready": 0.005
   },
   {
    "file": "violas-pizz-g3-60.ogg",
    "inst": "violas",
    "art": "pizz",
-   "root": 54.997,
+   "root": 55.002,
    "vel": 0.6,
    "take": 0,
-   "level": -13.5,
+   "level": -13.7,
    "ready": 0.015
   },
   {
    "file": "violas-pizz-b3-60.ogg",
    "inst": "violas",
    "art": "pizz",
-   "root": 58.848,
+   "root": 58.857,
    "vel": 0.6,
    "take": 0,
-   "level": -10.2,
+   "level": -10,
    "ready": 0.035
   },
   {
    "file": "violas-pizz-d4-60.ogg",
    "inst": "violas",
    "art": "pizz",
-   "root": 62.007,
+   "root": 62.009,
    "vel": 0.6,
    "take": 0,
-   "level": -16.4,
+   "level": -16.3,
    "ready": 0.02
   },
   {
@@ -1411,7 +1383,7 @@
    "root": 64.9,
    "vel": 0.6,
    "take": 0,
-   "level": -14.6,
+   "level": -14.7,
    "ready": 0.04
   },
   {
@@ -1431,7 +1403,7 @@
    "root": 71.972,
    "vel": 0.6,
    "take": 0,
-   "level": -16.5,
+   "level": -16.6,
    "ready": 0.01
   },
   {
@@ -1441,94 +1413,94 @@
    "root": 76.017,
    "vel": 0.6,
    "take": 0,
-   "level": -19.7,
+   "level": -19.8,
    "ready": 0.015
   },
   {
    "file": "celli-pizz-c2-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 36.079,
+   "root": 36.063,
    "vel": 0.6,
    "take": 0,
-   "level": -11.1,
+   "level": -10.7,
    "ready": 0.015
   },
   {
    "file": "celli-pizz-e2-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 39.926,
+   "root": 39.939,
    "vel": 0.6,
    "take": 0,
-   "level": -14.4,
+   "level": -14.7,
    "ready": 0.02
   },
   {
    "file": "celli-pizz-g2-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 42.979,
+   "root": 42.992,
    "vel": 0.6,
    "take": 0,
-   "level": -11.9,
+   "level": -12.5,
    "ready": 0.035
   },
   {
    "file": "celli-pizz-b2-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 47.064,
+   "root": 47.07,
    "vel": 0.6,
    "take": 0,
-   "level": -13.9,
+   "level": -13.3,
    "ready": 0.02
   },
   {
    "file": "celli-pizz-d3-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 50.024,
+   "root": 50.028,
    "vel": 0.6,
    "take": 0,
-   "level": -15.2,
-   "ready": 0.025
+   "level": -15.3,
+   "ready": 0.03
   },
   {
    "file": "celli-pizz-f3-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 53.007,
+   "root": 53.012,
    "vel": 0.6,
    "take": 0,
-   "level": -14,
+   "level": -14.4,
    "ready": 0.02
   },
   {
    "file": "celli-pizz-a3-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 57.05,
+   "root": 57.06,
    "vel": 0.6,
    "take": 0,
-   "level": -14.7,
+   "level": -14.6,
    "ready": 0.01
   },
   {
    "file": "celli-pizz-c4-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 60.073,
+   "root": 60.075,
    "vel": 0.6,
    "take": 0,
-   "level": -13.9,
+   "level": -13.8,
    "ready": 0.035
   },
   {
    "file": "celli-pizz-e4-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 64.03,
+   "root": 64.037,
    "vel": 0.6,
    "take": 0,
    "level": -15,
@@ -1538,60 +1510,60 @@
    "file": "celli-pizz-g4-60.ogg",
    "inst": "celli",
    "art": "pizz",
-   "root": 67.007,
+   "root": 67.004,
    "vel": 0.6,
    "take": 0,
-   "level": -14.6,
+   "level": -14.7,
    "ready": 0.015
   },
   {
    "file": "basses-pizz-e1-60.ogg",
    "inst": "basses",
    "art": "pizz",
-   "root": 27.981,
+   "root": 27.982,
    "vel": 0.6,
    "take": 0,
-   "level": -12.3,
+   "level": -12.2,
    "ready": 0.015
   },
   {
    "file": "basses-pizz-g1-60.ogg",
    "inst": "basses",
    "art": "pizz",
-   "root": 30.997,
-   "vel": 0.6,
-   "take": 0,
-   "level": -14.3,
-   "ready": 0.02
-  },
-  {
-   "file": "basses-pizz-c2-60.ogg",
-   "inst": "basses",
-   "art": "pizz",
-   "root": 36.031,
+   "root": 30.996,
    "vel": 0.6,
    "take": 0,
    "level": -13.2,
    "ready": 0.02
   },
   {
+   "file": "basses-pizz-c2-60.ogg",
+   "inst": "basses",
+   "art": "pizz",
+   "root": 36.032,
+   "vel": 0.6,
+   "take": 0,
+   "level": -12.6,
+   "ready": 0.02
+  },
+  {
    "file": "basses-pizz-e2-60.ogg",
    "inst": "basses",
    "art": "pizz",
-   "root": 40.037,
+   "root": 40.038,
    "vel": 0.6,
    "take": 0,
-   "level": -12.9,
+   "level": -12.5,
    "ready": 0.02
   },
   {
    "file": "basses-pizz-gs2-60.ogg",
    "inst": "basses",
    "art": "pizz",
-   "root": 44.074,
+   "root": 44.077,
    "vel": 0.6,
    "take": 0,
-   "level": -10.4,
+   "level": -10.1,
    "ready": 0.035
   },
   {
@@ -1601,8 +1573,8 @@
    "root": 49.042,
    "vel": 0.6,
    "take": 0,
-   "level": -14.9,
-   "ready": 0.005
+   "level": -14.6,
+   "ready": 0.01
   },
   {
    "file": "basses-pizz-e3-60.ogg",
@@ -1611,203 +1583,203 @@
    "root": 52.02,
    "vel": 0.6,
    "take": 0,
-   "level": -13.7,
+   "level": -14,
    "ready": 0.005
   },
   {
    "file": "flute-sus-c4-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 59.98,
+   "root": 59.968,
    "vel": 0.6,
    "take": 0,
-   "level": -11.8,
+   "level": -11.7,
    "ready": 0.09,
    "loop": [
-    0.795,
-    2.418479
+    0.432479,
+    2.044521
    ]
   },
   {
    "file": "flute-sus-e4-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 63.982,
+   "root": 64.019,
    "vel": 0.6,
    "take": 0,
-   "level": -11.1,
+   "level": -11.2,
    "ready": 0.09,
    "loop": [
-    0.635,
-    2.339333
+    0.447438,
+    2.157938
    ]
   },
   {
    "file": "flute-sus-a4-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 68.997,
+   "root": 69.003,
    "vel": 0.6,
    "take": 0,
-   "level": -11.5,
+   "level": -11.4,
    "ready": 0.08,
    "loop": [
-    0.745,
-    2.746958
+    0.458229,
+    2.071521
    ]
   },
   {
    "file": "flute-sus-c5-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 72.013,
+   "root": 71.999,
    "vel": 0.6,
    "take": 0,
-   "level": -11.8,
+   "level": -11.7,
    "ready": 0.03,
    "loop": [
-    0.675,
-    2.358
+    0.360438,
+    2.095271
    ]
   },
   {
    "file": "flute-sus-e5-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 75.98,
+   "root": 75.976,
    "vel": 0.6,
    "take": 0,
-   "level": -8.9,
+   "level": -9,
    "ready": 0.05,
    "loop": [
-    0.825,
-    2.899667
+    0.401542,
+    2.101021
    ]
   },
   {
    "file": "flute-sus-a5-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 81.039,
+   "root": 81.05,
    "vel": 0.6,
    "take": 0,
    "level": -9.1,
    "ready": 0.04,
    "loop": [
-    0.66,
-    2.425667
+    0.424125,
+    2.181292
    ]
   },
   {
    "file": "flute-sus-c6-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 83.991,
+   "root": 83.99,
    "vel": 0.6,
    "take": 0,
    "level": -7.1,
-   "ready": 0.04,
+   "ready": 0.035,
    "loop": [
-    0.56,
-    2.380167
+    0.541979,
+    2.362167
    ]
   },
   {
    "file": "flute-sus-e6-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 88.001,
+   "root": 88,
    "vel": 0.6,
    "take": 0,
-   "level": -8.5,
+   "level": -8.3,
    "ready": 0.03,
    "loop": [
-    0.795,
-    2.604
+    0.396479,
+    1.996979
    ]
   },
   {
    "file": "flute-sus-a6-60.ogg",
    "inst": "flute",
    "art": "sus",
-   "root": 92.934,
+   "root": 92.974,
    "vel": 0.6,
    "take": 0,
    "level": -9.3,
    "ready": 0.035,
    "loop": [
-    0.465,
-    2.2255
+    0.454583,
+    2.219083
    ]
   },
   {
    "file": "oboe-sus-as3-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 58.043,
+   "root": 58.06,
    "vel": 0.6,
    "take": 0,
-   "level": -13.7,
+   "level": -13.8,
    "ready": 0.035,
    "loop": [
-    0.455,
-    2.426813
+    0.357292,
+    2.140458
    ]
   },
   {
    "file": "oboe-sus-d4-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 62.007,
+   "root": 62.01,
    "vel": 0.6,
    "take": 0,
-   "level": -10.6,
+   "level": -11,
    "ready": 0.03,
    "loop": [
-    0.57,
-    2.336833
+    0.522729,
+    2.12275
    ]
   },
   {
    "file": "oboe-sus-f4-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 65.01,
+   "root": 65,
    "vel": 0.6,
    "take": 0,
-   "level": -9.4,
+   "level": -9.7,
    "ready": 0.02,
    "loop": [
-    0.71,
-    2.356167
+    0.404,
+    2.032813
    ]
   },
   {
    "file": "oboe-sus-as4-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 70.021,
+   "root": 70.007,
    "vel": 0.6,
    "take": 0,
    "level": -8.8,
    "ready": 0.03,
    "loop": [
-    0.695,
-    2.3325
+    0.371458,
+    2.021792
    ]
   },
   {
    "file": "oboe-sus-d5-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 74.041,
+   "root": 74.049,
    "vel": 0.6,
    "take": 0,
-   "level": -12,
+   "level": -12.4,
    "ready": 0.03,
    "loop": [
-    0.815,
-    2.782521
+    0.495396,
+    2.272729
    ]
   },
   {
@@ -1820,176 +1792,162 @@
    "level": -8.8,
    "ready": 0.025,
    "loop": [
-    0.515,
-    2.228167
+    0.508063,
+    2.221229
    ]
   },
   {
    "file": "oboe-sus-as5-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 81.997,
+   "root": 82.028,
    "vel": 0.6,
    "take": 0,
-   "level": -12.7,
-   "ready": 0.01,
+   "level": -11.5,
+   "ready": 0.015,
    "loop": [
-    0.53,
-    2.157
+    0.337688,
+    1.944458
    ]
   },
   {
    "file": "oboe-sus-d6-60.ogg",
    "inst": "oboe",
    "art": "sus",
-   "root": 86.027,
+   "root": 85.958,
    "vel": 0.6,
    "take": 0,
-   "level": -9.3,
+   "level": -9.1,
    "ready": 0.05,
    "loop": [
-    0.805,
-    2.549167
-   ]
-  },
-  {
-   "file": "clarinet-sus-d3-60.ogg",
-   "inst": "clarinet",
-   "art": "sus",
-   "root": 49.999,
-   "vel": 0.6,
-   "take": 0,
-   "level": -9.6,
-   "ready": 0.09,
-   "loop": [
-    1.025,
-    2.849833
+    0.355771,
+    2.045604
    ]
   },
   {
    "file": "clarinet-sus-f3-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 53.014,
+   "root": 53.015,
    "vel": 0.6,
    "take": 0,
-   "level": -9.6,
+   "level": -9.3,
    "ready": 0.09,
    "loop": [
-    0.51,
-    2.135646
+    0.417354,
+    2.020021
    ]
   },
   {
    "file": "clarinet-sus-as3-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 58.017,
+   "root": 58.012,
    "vel": 0.6,
    "take": 0,
-   "level": -8.6,
+   "level": -8.3,
    "ready": 0.09,
    "loop": [
-    0.78,
-    2.4095
+    0.405521,
+    2.009375
    ]
   },
   {
    "file": "clarinet-sus-d4-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 61.996,
+   "root": 62.006,
    "vel": 0.6,
    "take": 0,
-   "level": -5.8,
-   "ready": 0.08,
+   "level": -6,
+   "ready": 0.075,
    "loop": [
-    0.65,
-    2.727167
+    0.405417,
+    2.008083
    ]
   },
   {
    "file": "clarinet-sus-f4-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 65.029,
+   "root": 65.047,
    "vel": 0.6,
    "take": 0,
-   "level": -6.3,
-   "ready": 0.06,
+   "level": -6.2,
+   "ready": 0.065,
    "loop": [
-    0.66,
-    2.657833
+    0.397,
+    2.007833
    ]
   },
   {
    "file": "clarinet-sus-as4-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 70.011,
+   "root": 70.019,
    "vel": 0.6,
    "take": 0,
-   "level": -5.8,
+   "level": -5.9,
    "ready": 0.09,
    "loop": [
-    0.85,
-    2.940688
+    0.414104,
+    2.027958
    ]
   },
   {
    "file": "clarinet-sus-d5-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 74.018,
+   "root": 74.017,
    "vel": 0.6,
    "take": 0,
-   "level": -7.9,
+   "level": -7.6,
    "ready": 0.065,
    "loop": [
-    0.825,
-    2.718833
+    0.418625,
+    2.023938
    ]
   },
   {
    "file": "clarinet-sus-f5-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 77.02,
+   "root": 77.012,
    "vel": 0.6,
    "take": 0,
    "level": -9.3,
    "ready": 0.09,
    "loop": [
-    0.925,
-    2.912375
+    0.494563,
+    2.09825
    ]
   },
   {
    "file": "clarinet-sus-as5-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 82.018,
+   "root": 82.021,
    "vel": 0.6,
    "take": 0,
-   "level": -9.7,
+   "level": -9.5,
    "ready": 0.045,
    "loop": [
-    0.71,
-    2.3605
+    0.36675,
+    1.966896
    ]
   },
   {
    "file": "clarinet-sus-d6-60.ogg",
    "inst": "clarinet",
    "art": "sus",
-   "root": 86.05,
+   "root": 86.053,
    "vel": 0.6,
    "take": 0,
    "level": -7.4,
    "ready": 0.045,
    "loop": [
-    0.465,
-    2.187
+    0.379542,
+    2.160875
    ]
   },
   {
@@ -1999,25 +1957,25 @@
    "root": 36.998,
    "vel": 0.6,
    "take": 0,
-   "level": -11.3,
+   "level": -11.6,
    "ready": 0.035,
    "loop": [
-    0.605,
-    2.365667
+    0.355792,
+    1.972146
    ]
   },
   {
    "file": "bassoon-sus-f2-60.ogg",
    "inst": "bassoon",
    "art": "sus",
-   "root": 41.003,
+   "root": 41.002,
    "vel": 0.6,
    "take": 0,
-   "level": -10.4,
-   "ready": 0.03,
+   "level": -10.8,
+   "ready": 0.025,
    "loop": [
-    0.6,
-    2.318
+    0.359042,
+    1.962542
    ]
   },
   {
@@ -2027,67 +1985,67 @@
    "root": 44.987,
    "vel": 0.6,
    "take": 0,
-   "level": -9.3,
-   "ready": 0.03,
+   "level": -9.9,
+   "ready": 0.025,
    "loop": [
-    0.615,
-    2.251833
+    0.430479,
+    2.039958
    ]
   },
   {
    "file": "bassoon-sus-c3-60.ogg",
    "inst": "bassoon",
    "art": "sus",
-   "root": 48.002,
+   "root": 48.007,
    "vel": 0.6,
    "take": 0,
-   "level": -9.9,
-   "ready": 0.03,
+   "level": -10.1,
+   "ready": 0.025,
    "loop": [
-    0.44,
-    2.2595
+    0.345583,
+    1.951104
    ]
   },
   {
    "file": "bassoon-sus-e3-60.ogg",
    "inst": "bassoon",
    "art": "sus",
-   "root": 51.999,
+   "root": 52,
    "vel": 0.6,
    "take": 0,
-   "level": -10.7,
+   "level": -10.5,
    "ready": 0.02,
    "loop": [
-    0.435,
-    2.061146
+    0.348625,
+    1.962625
    ]
   },
   {
    "file": "bassoon-sus-g3-60.ogg",
    "inst": "bassoon",
    "art": "sus",
-   "root": 55.002,
+   "root": 54.996,
    "vel": 0.6,
    "take": 0,
-   "level": -9.4,
-   "ready": 0.05,
+   "level": -10,
+   "ready": 0.045,
    "loop": [
-    0.535,
-    2.560667
+    0.37125,
+    1.978583
    ]
   },
   {
    "file": "bassoon-sus-c4-60.ogg",
    "inst": "bassoon",
    "art": "sus",
-   "root": 59.987,
+   "root": 60.013,
    "vel": 0.6,
    "take": 0,
-   "level": -9.5,
-   "ready": 0.055,
+   "level": -9.6,
+   "ready": 0.05,
    "loop": [
-    0.815,
-    2.664667
+    0.3685,
+    1.973688
    ]
   },
   {
@@ -2100,52 +2058,52 @@
    "level": -8,
    "ready": 0.075,
    "loop": [
-    0.485,
-    2.146667
+    0.393479,
+    2.085479
    ]
   },
   {
    "file": "bassoon-sus-g4-60.ogg",
    "inst": "bassoon",
    "art": "sus",
-   "root": 67,
+   "root": 66.998,
    "vel": 0.6,
    "take": 0,
-   "level": -8,
-   "ready": 0.05,
+   "level": -8.1,
+   "ready": 0.045,
    "loop": [
-    0.595,
-    2.641
+    0.377604,
+    2.000104
    ]
   },
   {
    "file": "flute-stac-c5-60.ogg",
    "inst": "flute",
    "art": "stac",
-   "root": 71.938,
+   "root": 71.942,
    "vel": 0.6,
    "take": 0,
-   "level": -14.4,
+   "level": -14,
    "ready": 0.05
   },
   {
    "file": "flute-stac-e5-60.ogg",
    "inst": "flute",
    "art": "stac",
-   "root": 76.001,
+   "root": 75.999,
    "vel": 0.6,
    "take": 0,
-   "level": -13,
+   "level": -12.5,
    "ready": 0.05
   },
   {
    "file": "flute-stac-a5-60.ogg",
    "inst": "flute",
    "art": "stac",
-   "root": 81.012,
+   "root": 81.002,
    "vel": 0.6,
    "take": 0,
-   "level": -13.8,
+   "level": -13.2,
    "ready": 0.035
   },
   {
@@ -2155,7 +2113,7 @@
    "root": 84.062,
    "vel": 0.6,
    "take": 0,
-   "level": -12.2,
+   "level": -12.1,
    "ready": 0.03
   },
   {
@@ -2182,90 +2140,90 @@
    "file": "oboe-stac-as3-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 58.013,
+   "root": 58.01,
    "vel": 0.6,
    "take": 0,
-   "level": -12.9,
+   "level": -12.6,
    "ready": 0.05
   },
   {
    "file": "oboe-stac-d4-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 62.057,
+   "root": 62.089,
    "vel": 0.6,
    "take": 0,
-   "level": -12.4,
+   "level": -12.5,
    "ready": 0.04
   },
   {
    "file": "oboe-stac-f4-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 65.076,
+   "root": 65.08,
    "vel": 0.6,
    "take": 0,
-   "level": -13.1,
+   "level": -12.7,
    "ready": 0.02
   },
   {
    "file": "oboe-stac-as4-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 69.992,
+   "root": 69.991,
    "vel": 0.6,
    "take": 0,
-   "level": -10.3,
+   "level": -9.9,
    "ready": 0.03
   },
   {
    "file": "oboe-stac-d5-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 74.004,
+   "root": 74.008,
    "vel": 0.6,
    "take": 0,
-   "level": -10.8,
+   "level": -10.6,
    "ready": 0.03
   },
   {
    "file": "oboe-stac-f5-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 77.011,
+   "root": 77.014,
    "vel": 0.6,
    "take": 0,
-   "level": -9.6,
+   "level": -9.3,
    "ready": 0.025
   },
   {
    "file": "oboe-stac-as5-60.ogg",
    "inst": "oboe",
    "art": "stac",
-   "root": 82.032,
+   "root": 82.039,
    "vel": 0.6,
    "take": 0,
-   "level": -8.5,
+   "level": -8.3,
    "ready": 0.03
   },
   {
    "file": "clarinet-stac-d3-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 49.667,
+   "root": 49.651,
    "vel": 0.6,
    "take": 0,
-   "level": -17,
+   "level": -16.8,
    "ready": 0.05
   },
   {
    "file": "clarinet-stac-as3-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 57.858,
+   "root": 57.852,
    "vel": 0.6,
    "take": 0,
-   "level": -16,
+   "level": -15.1,
    "ready": 0.05
   },
   {
@@ -2275,57 +2233,57 @@
    "root": 61.705,
    "vel": 0.6,
    "take": 0,
-   "level": -14.1,
+   "level": -13.7,
    "ready": 0.035
   },
   {
    "file": "clarinet-stac-f4-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 64.75,
+   "root": 64.749,
    "vel": 0.6,
    "take": 0,
-   "level": -15.4,
+   "level": -14.8,
    "ready": 0.05
   },
   {
    "file": "clarinet-stac-as4-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 69.93,
+   "root": 69.931,
    "vel": 0.6,
    "take": 0,
-   "level": -14.2,
+   "level": -14.1,
    "ready": 0.045
   },
   {
    "file": "clarinet-stac-d5-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 73.947,
+   "root": 73.949,
    "vel": 0.6,
    "take": 0,
-   "level": -17.7,
+   "level": -17.3,
    "ready": 0.05
   },
   {
    "file": "clarinet-stac-f5-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 76.758,
+   "root": 76.753,
    "vel": 0.6,
    "take": 0,
-   "level": -17,
+   "level": -16.6,
    "ready": 0.04
   },
   {
    "file": "clarinet-stac-as5-60.ogg",
    "inst": "clarinet",
    "art": "stac",
-   "root": 82.032,
+   "root": 82.031,
    "vel": 0.6,
    "take": 0,
-   "level": -16.7,
+   "level": -16.1,
    "ready": 0.025
   },
   {
@@ -2335,74 +2293,74 @@
    "root": 34,
    "vel": 0.6,
    "take": 0,
-   "level": -17.3,
+   "level": -17.1,
    "ready": 0.045
   },
   {
    "file": "bassoon-stac-f2-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 40.992,
+   "root": 40.989,
    "vel": 0.6,
    "take": 0,
-   "level": -11.7,
+   "level": -11.9,
    "ready": 0.045
   },
   {
    "file": "bassoon-stac-a2-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 44.995,
+   "root": 44.994,
    "vel": 0.6,
    "take": 0,
-   "level": -13.5,
+   "level": -13,
    "ready": 0.025
   },
   {
    "file": "bassoon-stac-c3-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 48.004,
+   "root": 48.003,
    "vel": 0.6,
    "take": 0,
-   "level": -12.1,
+   "level": -12.3,
    "ready": 0.03
   },
   {
    "file": "bassoon-stac-e3-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 51.998,
+   "root": 51.999,
    "vel": 0.6,
    "take": 0,
-   "level": -12.4,
+   "level": -12.1,
    "ready": 0.025
   },
   {
    "file": "bassoon-stac-a3-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 57.005,
+   "root": 57.006,
    "vel": 0.6,
    "take": 0,
-   "level": -10.6,
+   "level": -10.2,
    "ready": 0.035
   },
   {
    "file": "bassoon-stac-c4-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 59.984,
+   "root": 59.98,
    "vel": 0.6,
    "take": 0,
-   "level": -11.2,
+   "level": -10.9,
    "ready": 0.05
   },
   {
    "file": "bassoon-stac-e4-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 63.99,
+   "root": 63.991,
    "vel": 0.6,
    "take": 0,
    "level": -9.8,
@@ -2412,38 +2370,38 @@
    "file": "bassoon-stac-g4-60.ogg",
    "inst": "bassoon",
    "art": "stac",
-   "root": 67.01,
+   "root": 67.013,
    "vel": 0.6,
    "take": 0,
-   "level": -11.6,
+   "level": -11.4,
    "ready": 0.05
   },
   {
    "file": "horn-sus-ds2-35.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 39.006,
+   "root": 39,
    "vel": 0.35,
    "take": 0,
-   "level": -11.1,
-   "ready": 0.05,
+   "level": -11.3,
+   "ready": 0.045,
    "loop": [
-    0.7,
-    2.320292
+    0.552583,
+    2.237292
    ]
   },
   {
    "file": "horn-sus-as2-35.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 45.997,
+   "root": 45.996,
    "vel": 0.35,
    "take": 0,
-   "level": -11.1,
+   "level": -10.9,
    "ready": 0.09,
    "loop": [
-    0.52,
-    2.194813
+    0.513042,
+    2.187854
    ]
   },
   {
@@ -2453,375 +2411,361 @@
    "root": 52.98,
    "vel": 0.35,
    "take": 0,
-   "level": -10.2,
+   "level": -10.1,
    "ready": 0.05,
    "loop": [
-    0.475,
-    2.189646
+    0.465833,
+    2.1805
    ]
   },
   {
    "file": "horn-sus-c4-35.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 60.016,
+   "root": 60.013,
    "vel": 0.35,
    "take": 0,
-   "level": -8.6,
+   "level": -9.1,
    "ready": 0.09,
    "loop": [
-    0.835,
-    2.5265
+    0.59725,
+    2.20075
    ]
   },
   {
    "file": "horn-sus-f4-35.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 65.016,
+   "root": 65.015,
    "vel": 0.35,
    "take": 0,
-   "level": -6.8,
+   "level": -7.8,
    "ready": 0.09,
    "loop": [
-    0.775,
-    2.479667
+    0.553063,
+    2.157708
    ]
   },
   {
    "file": "horn-sus-as4-60.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 70.014,
+   "root": 70.031,
    "vel": 0.6,
    "take": 0,
-   "level": -9.6,
+   "level": -9.1,
    "ready": 0.04,
    "loop": [
-    0.485,
-    2.106333
+    0.364104,
+    1.974771
    ]
   },
   {
    "file": "horn-sus-d5-60.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 74.019,
+   "root": 74.007,
    "vel": 0.6,
    "take": 0,
-   "level": -10.4,
+   "level": -9.5,
    "ready": 0.03,
    "loop": [
-    0.775,
-    2.5395
+    0.350563,
+    1.957229
    ]
   },
   {
    "file": "horn-sus-f5-60.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 77.014,
+   "root": 77.02,
    "vel": 0.6,
    "take": 0,
-   "level": -6.9,
+   "level": -7,
    "ready": 0.09,
    "loop": [
-    0.86,
-    2.7935
+    0.415958,
+    2.017104
    ]
   },
   {
    "file": "horn-sus-ds2-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 38.995,
+   "root": 39.015,
    "vel": 0.85,
    "take": 0,
-   "level": -11.8,
-   "ready": 0.06,
+   "level": -12,
+   "ready": 0.05,
    "loop": [
-    0.695,
-    2.315563
+    0.374438,
+    2.123083
    ]
   },
   {
    "file": "horn-sus-g2-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 42.995,
+   "root": 42.964,
    "vel": 0.85,
    "take": 0,
-   "level": -12.4,
+   "level": -12.7,
    "ready": 0.04,
    "loop": [
-    0.805,
-    2.836188
+    0.56475,
+    2.432063
    ]
   },
   {
    "file": "horn-sus-as2-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 46.007,
+   "root": 46.04,
    "vel": 0.85,
    "take": 0,
-   "level": -11.2,
+   "level": -12,
    "ready": 0.03,
    "loop": [
-    0.795,
-    2.450333
+    0.477458,
+    2.080813
    ]
   },
   {
    "file": "horn-sus-d3-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 50.033,
+   "root": 50.032,
    "vel": 0.85,
    "take": 0,
-   "level": -9.8,
-   "ready": 0.065,
+   "level": -10,
+   "ready": 0.06,
    "loop": [
-    0.49,
-    2.298188
+    0.397625,
+    2.260125
    ]
   },
   {
    "file": "horn-sus-f3-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 53.019,
+   "root": 52.988,
    "vel": 0.85,
    "take": 0,
-   "level": -10.8,
-   "ready": 0.08,
+   "level": -11.1,
+   "ready": 0.055,
    "loop": [
-    0.885,
-    2.688667
+    0.453063,
+    2.058417
    ]
   },
   {
    "file": "horn-sus-a3-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 56.988,
+   "root": 56.985,
    "vel": 0.85,
    "take": 0,
-   "level": -11.2,
-   "ready": 0.045,
+   "level": -11.3,
+   "ready": 0.04,
    "loop": [
-    0.45,
-    2.074313
+    0.467667,
+    2.078333
    ]
   },
   {
    "file": "horn-sus-c4-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 59.982,
+   "root": 59.979,
    "vel": 0.85,
    "take": 0,
-   "level": -7.3,
-   "ready": 0.05,
+   "level": -7.5,
+   "ready": 0.045,
    "loop": [
-    0.585,
-    2.461
+    0.564604,
+    2.241771
    ]
   },
   {
    "file": "horn-sus-f4-85.ogg",
    "inst": "horn",
    "art": "sus",
-   "root": 64.994,
+   "root": 64.984,
    "vel": 0.85,
    "take": 0,
-   "level": -8.6,
+   "level": -8.4,
    "ready": 0.015,
    "loop": [
-    0.785,
-    2.469854
+    0.442292,
+    2.042521
    ]
   },
   {
    "file": "trombone-sus-ds2-35.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 39.008,
+   "root": 38.996,
    "vel": 0.35,
    "take": 0,
-   "level": -19.1,
-   "ready": 0.015,
+   "level": -17.7,
+   "ready": 0.02,
    "loop": [
-    0.78,
-    2.837688
+    0.374438,
+    2.044896
    ]
   },
   {
    "file": "trombone-sus-as2-35.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 45.997,
+   "root": 46.003,
    "vel": 0.35,
    "take": 0,
-   "level": -13.3,
+   "level": -12.4,
    "ready": 0.045,
    "loop": [
-    0.815,
-    2.582667
+    0.438708,
+    2.043417
    ]
   },
   {
    "file": "trombone-sus-f3-35.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 52.999,
+   "root": 52.997,
    "vel": 0.35,
    "take": 0,
-   "level": -9.1,
+   "level": -8.8,
    "ready": 0.055,
    "loop": [
-    0.74,
-    2.6815
+    0.369292,
+    1.978604
    ]
   },
   {
    "file": "trombone-sus-c4-35.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 59.997,
+   "root": 59.994,
    "vel": 0.35,
    "take": 0,
-   "level": -7.7,
+   "level": -8,
    "ready": 0.08,
    "loop": [
-    0.825,
-    2.590833
+    0.412979,
+    2.014333
    ]
   },
   {
    "file": "trombone-sus-f4-35.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 64.998,
+   "root": 65.004,
    "vel": 0.35,
    "take": 0,
-   "level": -9.8,
-   "ready": 0.065,
+   "level": -9,
+   "ready": 0.07,
    "loop": [
-    0.825,
-    2.692
-   ]
-  },
-  {
-   "file": "trombone-sus-as1-60.ogg",
-   "inst": "trombone",
-   "art": "sus",
-   "root": 33.999,
-   "vel": 0.6,
-   "take": 0,
-   "level": -17.3,
-   "ready": 0.02,
-   "loop": [
-    0.635,
-    2.437021
+    0.388042,
+    1.991354
    ]
   },
   {
    "file": "trombone-sus-ds2-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 38.993,
+   "root": 38.99,
    "vel": 0.85,
    "take": 0,
-   "level": -15.3,
+   "level": -14.9,
    "ready": 0.015,
    "loop": [
-    0.715,
-    2.360833
+    0.342458,
+    2.065458
    ]
   },
   {
    "file": "trombone-sus-f2-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 40.996,
+   "root": 40.997,
    "vel": 0.85,
    "take": 0,
-   "level": -12.9,
+   "level": -13,
    "ready": 0.045,
    "loop": [
-    0.815,
-    2.464479
+    0.378521,
+    1.982313
    ]
   },
   {
    "file": "trombone-sus-as2-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 45.998,
+   "root": 46,
    "vel": 0.85,
    "take": 0,
-   "level": -13.6,
+   "level": -13.7,
    "ready": 0.025,
    "loop": [
-    0.45,
-    2.131667
+    0.35475,
+    1.959229
    ]
   },
   {
    "file": "trombone-sus-d3-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 50,
+   "root": 50.001,
    "vel": 0.85,
    "take": 0,
-   "level": -10.3,
+   "level": -10.4,
    "ready": 0.055,
    "loop": [
-    0.53,
-    2.368833
+    0.380563,
+    2.015063
    ]
   },
   {
    "file": "trombone-sus-f3-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 52.995,
+   "root": 53.011,
    "vel": 0.85,
    "take": 0,
-   "level": -10.3,
-   "ready": 0.075,
+   "level": -10,
+   "ready": 0.06,
    "loop": [
-    0.85,
-    2.923167
+    0.402646,
+    2.006167
    ]
   },
   {
    "file": "trombone-sus-a3-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 56.999,
+   "root": 56.99,
    "vel": 0.85,
    "take": 0,
    "level": -13.3,
-   "ready": 0.07,
+   "ready": 0.08,
    "loop": [
-    0.8,
-    2.4455
+    0.482042,
+    2.104708
    ]
   },
   {
    "file": "trombone-sus-c4-85.ogg",
    "inst": "trombone",
    "art": "sus",
-   "root": 59.999,
+   "root": 59.991,
    "vel": 0.85,
    "take": 0,
-   "level": -10.9,
+   "level": -10.2,
    "ready": 0.06,
    "loop": [
-    0.845,
-    2.870833
+    0.395771,
+    1.997271
    ]
   },
   {
@@ -2831,277 +2775,263 @@
    "root": 65,
    "vel": 0.85,
    "take": 0,
-   "level": -8.8,
-   "ready": 0.055,
+   "level": -8.9,
+   "ready": 0.05,
    "loop": [
-    0.6,
-    2.278
+    0.385896,
+    1.986583
    ]
   },
   {
    "file": "trumpet-sus-f3-35.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 53.007,
+   "root": 53.005,
    "vel": 0.35,
    "take": 0,
-   "level": -14.3,
+   "level": -14.1,
    "ready": 0.045,
    "loop": [
-    0.78,
-    2.404854
+    0.372083,
+    1.984917
    ]
   },
   {
    "file": "trumpet-sus-c4-35.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 59.99,
+   "root": 59.986,
    "vel": 0.35,
    "take": 0,
-   "level": -13.4,
+   "level": -13.2,
    "ready": 0.04,
    "loop": [
-    0.635,
-    2.339021
+    0.568,
+    2.187688
    ]
   },
   {
    "file": "trumpet-sus-g4-35.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 67.064,
+   "root": 67.08,
    "vel": 0.35,
    "take": 0,
-   "level": -9.4,
+   "level": -9.6,
    "ready": 0.04,
    "loop": [
-    0.58,
-    2.457333
+    0.362188,
+    1.962521
    ]
   },
   {
    "file": "trumpet-sus-d5-35.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 73.978,
+   "root": 73.988,
    "vel": 0.35,
    "take": 0,
-   "level": -12.5,
+   "level": -12.1,
    "ready": 0.025,
    "loop": [
-    0.785,
-    2.675333
+    0.429458,
+    2.030313
    ]
   },
   {
    "file": "trumpet-sus-a5-35.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 80.989,
+   "root": 80.992,
    "vel": 0.35,
    "take": 0,
-   "level": -9.7,
+   "level": -9.9,
    "ready": 0.05,
    "loop": [
-    0.54,
-    2.418667
+    0.491021,
+    2.191021
    ]
   },
   {
    "file": "trumpet-sus-f3-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 53.002,
+   "root": 52.979,
    "vel": 0.85,
    "take": 0,
-   "level": -15.1,
-   "ready": 0.085,
+   "level": -14.9,
+   "ready": 0.06,
    "loop": [
-    0.8,
-    2.839354
+    0.534396,
+    2.14575
    ]
   },
   {
    "file": "trumpet-sus-a3-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 56.981,
+   "root": 56.977,
    "vel": 0.85,
    "take": 0,
-   "level": -15.2,
-   "ready": 0.02,
+   "level": -15.5,
+   "ready": 0.015,
    "loop": [
-    0.49,
-    2.2705
+    0.348729,
+    1.951417
    ]
   },
   {
    "file": "trumpet-sus-c4-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 59.974,
+   "root": 59.978,
    "vel": 0.85,
    "take": 0,
-   "level": -15.8,
+   "level": -16.2,
    "ready": 0.015,
    "loop": [
-    0.71,
-    2.558667
+    0.547521,
+    2.296521
    ]
   },
   {
    "file": "trumpet-sus-ds4-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 62.999,
+   "root": 62.983,
    "vel": 0.85,
    "take": 0,
-   "level": -13.3,
+   "level": -13.1,
    "ready": 0.015,
    "loop": [
-    0.715,
-    2.544167
+    0.357417,
+    2.022896
    ]
   },
   {
    "file": "trumpet-sus-g4-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 67.032,
+   "root": 67.035,
    "vel": 0.85,
    "take": 0,
-   "level": -11.7,
-   "ready": 0.02,
+   "level": -11.1,
+   "ready": 0.015,
    "loop": [
-    0.72,
-    2.687833
+    0.573,
+    2.1995
    ]
   },
   {
    "file": "trumpet-sus-as4-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 70.014,
+   "root": 70.009,
    "vel": 0.85,
    "take": 0,
    "level": -12.5,
    "ready": 0.01,
    "loop": [
-    0.775,
-    2.702146
+    0.510687,
+    2.118521
    ]
   },
   {
    "file": "trumpet-sus-d5-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 74.017,
+   "root": 74.022,
    "vel": 0.85,
    "take": 0,
    "level": -9.3,
-   "ready": 0.015,
+   "ready": 0.01,
    "loop": [
-    0.78,
-    2.543833
+    0.366521,
+    2.154354
    ]
   },
   {
    "file": "trumpet-sus-f5-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 76.979,
+   "root": 76.974,
    "vel": 0.85,
    "take": 0,
-   "level": -8.6,
-   "ready": 0.025,
+   "level": -8.9,
+   "ready": 0.02,
    "loop": [
-    0.57,
-    2.3915
+    0.349833,
+    1.991188
    ]
   },
   {
    "file": "trumpet-sus-a5-85.ogg",
    "inst": "trumpet",
    "art": "sus",
-   "root": 81.019,
+   "root": 81.01,
    "vel": 0.85,
    "take": 0,
    "level": -9.6,
    "ready": 0.04,
    "loop": [
-    0.585,
-    2.259167
-   ]
-  },
-  {
-   "file": "tuba-sus-f1-60.ogg",
-   "inst": "tuba",
-   "art": "sus",
-   "root": 29.298,
-   "vel": 0.6,
-   "take": 0,
-   "level": -16.7,
-   "ready": 0.035,
-   "loop": [
-    0.795,
-    2.501917
+    0.510625,
+    2.117958
    ]
   },
   {
    "file": "tuba-sus-as1-60.ogg",
    "inst": "tuba",
    "art": "sus",
-   "root": 33.984,
+   "root": 33.985,
    "vel": 0.6,
    "take": 0,
-   "level": -12.5,
-   "ready": 0.055,
+   "level": -12.8,
+   "ready": 0.05,
    "loop": [
-    0.76,
-    2.391938
+    0.363042,
+    1.977063
    ]
   },
   {
    "file": "tuba-sus-ds2-60.ogg",
    "inst": "tuba",
    "art": "sus",
-   "root": 39.014,
+   "root": 39.004,
    "vel": 0.6,
    "take": 0,
-   "level": -8.8,
-   "ready": 0.075,
+   "level": -10.1,
+   "ready": 0.045,
    "loop": [
-    0.81,
-    2.724688
+    0.445417,
+    2.051875
    ]
   },
   {
    "file": "tuba-sus-f2-60.ogg",
    "inst": "tuba",
    "art": "sus",
-   "root": 41.029,
+   "root": 41.024,
    "vel": 0.6,
    "take": 0,
-   "level": -10.9,
-   "ready": 0.055,
+   "level": -10.8,
+   "ready": 0.05,
    "loop": [
-    0.465,
-    2.284354
+    0.408,
+    2.010354
    ]
   },
   {
    "file": "tuba-sus-as2-60.ogg",
    "inst": "tuba",
    "art": "sus",
-   "root": 45.98,
+   "root": 45.978,
    "vel": 0.6,
    "take": 0,
-   "level": -10.2,
+   "level": -9.8,
    "ready": 0.055,
    "loop": [
-    0.54,
-    2.247646
+    0.416854,
+    2.115833
    ]
   },
   {
@@ -3111,49 +3041,49 @@
    "root": 49.943,
    "vel": 0.6,
    "take": 0,
-   "level": -9.3,
+   "level": -10.1,
    "ready": 0.045,
    "loop": [
-    0.625,
-    2.449021
+    0.358063,
+    1.964
    ]
   },
   {
    "file": "tuba-sus-f3-60.ogg",
    "inst": "tuba",
    "art": "sus",
-   "root": 52.959,
+   "root": 52.957,
    "vel": 0.6,
    "take": 0,
-   "level": -10.4,
-   "ready": 0.055,
+   "level": -10.9,
+   "ready": 0.05,
    "loop": [
-    0.47,
-    2.100792
+    0.385521,
+    1.987667
    ]
   },
   {
    "file": "tuba-sus-as3-60.ogg",
    "inst": "tuba",
    "art": "sus",
-   "root": 58.026,
+   "root": 58.051,
    "vel": 0.6,
    "take": 0,
-   "level": -6.6,
-   "ready": 0.04,
+   "level": -7.6,
+   "ready": 0.035,
    "loop": [
-    0.795,
-    2.686979
+    0.364354,
+    1.967667
    ]
   },
   {
    "file": "harp-pluck-e1-60.ogg",
    "inst": "harp",
    "art": "pluck",
-   "root": 27.743,
+   "root": 27.746,
    "vel": 0.6,
    "take": 0,
-   "level": -10.2,
+   "level": -10.3,
    "ready": 0.015
   },
   {
@@ -3173,7 +3103,7 @@
    "root": 40.925,
    "vel": 0.6,
    "take": 0,
-   "level": -11.6,
+   "level": -11.4,
    "ready": 0.015
   },
   {
@@ -3183,7 +3113,7 @@
    "root": 47.968,
    "vel": 0.6,
    "take": 0,
-   "level": -11.4,
+   "level": -11.5,
    "ready": 0.01
   },
   {
@@ -3193,7 +3123,7 @@
    "root": 54.907,
    "vel": 0.6,
    "take": 0,
-   "level": -11.9,
+   "level": -11.7,
    "ready": 0.015
   },
   {
@@ -3203,7 +3133,7 @@
    "root": 61.869,
    "vel": 0.6,
    "take": 0,
-   "level": -11.9,
+   "level": -11.7,
    "ready": 0.015
   },
   {
@@ -3223,7 +3153,7 @@
    "root": 75.892,
    "vel": 0.6,
    "take": 0,
-   "level": -10.7,
+   "level": -10.8,
    "ready": 0.01
   },
   {
@@ -3247,14 +3177,14 @@
    "ready": 0.025
   },
   {
-   "file": "harp-pluck-d7-60.ogg",
+   "file": "harp-pluck-b6-60.ogg",
    "inst": "harp",
    "art": "pluck",
-   "root": 97.904,
+   "root": 94.9,
    "vel": 0.6,
    "take": 0,
-   "level": -20.9,
-   "ready": 0.005
+   "level": -19.3,
+   "ready": 0.015
   },
   {
    "file": "timpani-hit-f2-35.ogg",
@@ -3263,47 +3193,47 @@
    "root": 41.449,
    "vel": 0.35,
    "take": 0,
-   "level": -11.6,
+   "level": -11.4,
    "ready": 0.015
   },
   {
    "file": "timpani-hit-b2-35.ogg",
    "inst": "timpani",
    "art": "hit",
-   "root": 46.756,
+   "root": 46.759,
    "vel": 0.35,
    "take": 0,
-   "level": -14.3,
-   "ready": 0.005
+   "level": -14.6,
+   "ready": 0.01
   },
   {
    "file": "timpani-hit-d3-35.ogg",
    "inst": "timpani",
    "art": "hit",
-   "root": 49.48,
+   "root": 49.478,
    "vel": 0.35,
    "take": 0,
-   "level": -13.6,
+   "level": -13.4,
    "ready": 0.01
   },
   {
    "file": "timpani-hit-e3-35.ogg",
    "inst": "timpani",
    "art": "hit",
-   "root": 52.425,
+   "root": 52.424,
    "vel": 0.35,
    "take": 0,
-   "level": -14.8,
+   "level": -13.8,
    "ready": 0.01
   },
   {
    "file": "timpani-hit-g3-35.ogg",
    "inst": "timpani",
    "art": "hit",
-   "root": 54.627,
+   "root": 54.626,
    "vel": 0.35,
    "take": 0,
-   "level": -15.6,
+   "level": -15,
    "ready": 0.005
   },
   {
@@ -3313,17 +3243,17 @@
    "root": 41.504,
    "vel": 0.85,
    "take": 0,
-   "level": -15.2,
+   "level": -15,
    "ready": 0
   },
   {
    "file": "timpani-hit-b2-85.ogg",
    "inst": "timpani",
    "art": "hit",
-   "root": 46.82,
+   "root": 46.824,
    "vel": 0.85,
    "take": 0,
-   "level": -17.8,
+   "level": -18.1,
    "ready": 0
   },
   {
@@ -3333,7 +3263,7 @@
    "root": 49.523,
    "vel": 0.85,
    "take": 0,
-   "level": -16.3,
+   "level": -15.4,
    "ready": 0.005
   },
   {
@@ -3343,73 +3273,73 @@
    "root": 52.5,
    "vel": 0.85,
    "take": 0,
-   "level": -18.9,
+   "level": -18.6,
    "ready": 0
   },
   {
    "file": "timpani-hit-g3-85.ogg",
    "inst": "timpani",
    "art": "hit",
-   "root": 54.58,
+   "root": 54.581,
    "vel": 0.85,
    "take": 0,
    "level": -18.6,
    "ready": 0
   },
   {
-   "file": "timpani-roll-f2-60.ogg",
+   "file": "timpani-roll-fs2-60.ogg",
    "inst": "timpani",
    "art": "roll",
-   "root": 42.102,
+   "root": 42.406,
    "vel": 0.6,
    "take": 0,
-   "level": -12.5,
-   "ready": 0,
+   "level": -12.7,
+   "ready": 0.005,
    "loop": [
-    0.875,
-    3.25775
+    0.670417,
+    2.391438
    ]
   },
   {
-   "file": "timpani-roll-b2-60.ogg",
+   "file": "timpani-roll-c3-60.ogg",
    "inst": "timpani",
    "art": "roll",
-   "root": 47.518,
+   "root": 47.557,
    "vel": 0.6,
    "take": 0,
-   "level": -13.8,
+   "level": -13.5,
    "ready": 0,
    "loop": [
-    0.775,
-    2.782646
+    0.55525,
+    2.211125
    ]
   },
   {
    "file": "timpani-roll-e3-60.ogg",
    "inst": "timpani",
    "art": "roll",
-   "root": 52.34,
+   "root": 52.286,
    "vel": 0.6,
    "take": 0,
-   "level": -15.2,
-   "ready": 0,
+   "level": -13.8,
+   "ready": 0.005,
    "loop": [
-    0.875,
-    3.184938
+    0.511604,
+    2.253688
    ]
   },
   {
    "file": "timpani-roll-g3-60.ogg",
    "inst": "timpani",
    "art": "roll",
-   "root": 55.024,
+   "root": 55.068,
    "vel": 0.6,
    "take": 0,
-   "level": -14.5,
+   "level": -14.4,
    "ready": 0,
    "loop": [
-    0.875,
-    3.126688
+    0.476479,
+    2.499292
    ]
   },
   {
@@ -3419,8 +3349,8 @@
    "root": 60,
    "vel": 0.6,
    "take": 0,
-   "level": -32.3,
-   "ready": 1.625,
+   "level": -32.4,
+   "ready": 1.63,
    "peak": 2.59
   },
   {
@@ -3430,7 +3360,7 @@
    "root": 60,
    "vel": 0.6,
    "take": 0,
-   "level": -14.7,
+   "level": -14.6,
    "ready": 0.02
   },
   {
@@ -3440,7 +3370,7 @@
    "root": 79.096,
    "vel": 0.6,
    "take": 0,
-   "level": -18.3,
+   "level": -18.4,
    "ready": 0.005
   },
   {

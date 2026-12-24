@@ -66,36 +66,36 @@ function between(inst: string, midi: number, vel: number, src: string, srcMidi: 
 }
 
 const S = "Strings/";
-add("violins", "sus", "G2 B2 D3 F#3 A3 C4 E4 G4 B4 D5", (n) => `${S}Violin Section/susVib/VlnEns_susVib_${n}_v2.wav`, 0.6, { stereo: true });
-add("violas", "sus", "C2 E2 G2 B2 D3 F3 A3 C4 E4", (n) => `${S}Viola Section/susvib/ViolaEns_susvib_${n}_v2_1.wav`, 0.6, { stereo: true });
+add("violins", "sus", "A2 D3 F#3 A3 C4 E4 G4 B4 D5", (n) => `${S}Violin Section/susVib/VlnEns_susVib_${n}_v2.wav`, 0.6, { stereo: true });
+add("violas", "sus", "D2 G2 B2 D3 F3 A3 C4 E4", (n) => `${S}Viola Section/susvib/ViolaEns_susvib_${n}_v2_1.wav`, 0.6, { stereo: true });
 add("celli", "sus", "C1 E1 G1 B1 D2 F2 A2 C3 E3 G3 B3", (n) => `${S}Cello Section/susvib/susvib_${n}_v3_1.wav`, 0.6, { stereo: true });
 add("basses", "sus", "F#0 A#0 D1 F#1 A1 C#2 E2", (n) => `${S}Solo Contrabass/SusVib/BKCtbss_SusVib_${n}_v3_rr1.wav`, 0.6);
 for (const take of [0, 1]) {
   const t = take + 1;
-  add("violins", "spic", "G2 B2 D3 F#3 A3 C4 E4 G4 B4 D5", (n) => `${S}Violin Section/Spic/VlnEns_Spic_${n}_v2_rr${t}.wav`, 0.6, { take, keep: 0.5 });
-  add("violas", "spic", "C2 E2 G2 B2 D3 F3 A3 C4 E4", (n) => `${S}Viola Section/spic/Violas_spic_${n}_v2_rr${t}.wav`, 0.6, { take, keep: 0.5 });
-  add("celli", "spic", "C1 E1 G1 B1 D2 F2 A2 C3 E3 G3 B3", (n) => `${S}Cello Section/spic/spic_${n}_v2_RR${t}.wav`, 0.6, { take, keep: 0.55 });
-  add("basses", "spic", "E0 G0 C1 E1", (n) => `${S}Solo Contrabass/Spic/BKCtbss_Spic_${n}_v3_rr${t}.wav`, 0.6, { take, keep: 0.6 });
-  add("basses", "spic", "G#1 C#2 E2", (n) => `${S}Solo Contrabass/Spic/BKCtbss_Spic_${n}_v1_rr${t}.wav`, 0.6, { take, keep: 0.6 });
+  add("violins", "spic", "G2 B2 D3 F#3 A3 C4 E4 G4 B4 D5", (n) => `${S}Violin Section/Spic/VlnEns_Spic_${n}_v2_rr${t}.wav`, 0.6, { take, keep: 0.42 });
+  add("violas", "spic", "C2 E2 G2 B2 D3 F3 A3 C4 E4", (n) => `${S}Viola Section/spic/Violas_spic_${n}_v2_rr${t}.wav`, 0.6, { take, keep: 0.42 });
+  add("celli", "spic", "C1 E1 G1 B1 D2 F2 A2 C3 E3 G3 B3", (n) => `${S}Cello Section/spic/spic_${n}_v2_RR${t}.wav`, 0.6, { take, keep: 0.45 });
+  add("basses", "spic", "E0 G0 C1 E1", (n) => `${S}Solo Contrabass/Spic/BKCtbss_Spic_${n}_v3_rr${t}.wav`, 0.6, { take, keep: 0.5 });
+  add("basses", "spic", "G#1 C#2 E2", (n) => `${S}Solo Contrabass/Spic/BKCtbss_Spic_${n}_v1_rr${t}.wav`, 0.6, { take, keep: 0.5 });
 }
-add("violins", "pizz", "G2 B2 D3 F#3 A3 C4 E4 G4 B4", (n) => `${S}Violin Section/Pizz/VlnEns_Pizz_${n}_v2_rr1.wav`, 0.6, { keep: 0.8 });
-add("violas", "pizz", "C2 E2 G2 B2 D3 F3 A3 C4 E4", (n) => `${S}Viola Section/pizz/ViolaEns_pizz_${n}_v2_rr1.wav`, 0.6, { keep: 0.8 });
-add("celli", "pizz", "C1 E1 G1 B1 D2 F2 A2 C3 E3 G3", (n) => `${S}Cello Section/pizzT/pizzT_${n}_v2_RR1.wav`, 0.6, { keep: 1 });
-add("basses", "pizz", "E0 G0 C1 E1", (n) => `${S}Solo Contrabass/Pizz/BKCtbss_Pizz_${n}_v${/0|C1|E1/.test(n) ? 3 : 1}_rr1.wav`, 0.6, { keep: 1.2 });
-add("basses", "pizz", "G#1 C#2 E2", (n) => `${S}Solo Contrabass/Pizz/BKCtbss_Pizz_${n}_v1_rr1.wav`, 0.6, { keep: 1.1 });
+add("violins", "pizz", "G2 B2 D3 F#3 A3 C4 E4 G4 B4", (n) => `${S}Violin Section/Pizz/VlnEns_Pizz_${n}_v2_rr1.wav`, 0.6, { keep: 0.7 });
+add("violas", "pizz", "C2 E2 G2 B2 D3 F3 A3 C4 E4", (n) => `${S}Viola Section/pizz/ViolaEns_pizz_${n}_v2_rr1.wav`, 0.6, { keep: 0.7 });
+add("celli", "pizz", "C1 E1 G1 B1 D2 F2 A2 C3 E3 G3", (n) => `${S}Cello Section/pizzT/pizzT_${n}_v2_RR1.wav`, 0.6, { keep: 0.85 });
+add("basses", "pizz", "E0 G0 C1 E1", (n) => `${S}Solo Contrabass/Pizz/BKCtbss_Pizz_${n}_v${/0|C1|E1/.test(n) ? 3 : 1}_rr1.wav`, 0.6, { keep: 1 });
+add("basses", "pizz", "G#1 C#2 E2", (n) => `${S}Solo Contrabass/Pizz/BKCtbss_Pizz_${n}_v1_rr1.wav`, 0.6, { keep: 1 });
 
 const W = "Woodwinds/";
 add("flute", "sus", "C3 E3 A3 C4 E4 A4 C5 E5 A5", (n) => `${W}Flute/susvib/LDFlute_susvib_${n}_v1_1.wav`, 0.6);
 add("oboe", "sus", "A#2 D3 F3 A#3 D4 F4 A#4 D5", (n) => `${W}Oboe/Vib/Oboe_Vib_${n}_v3_Main.wav`, 0.6);
-add("clarinet", "sus", "D2 F2 A#2 D3 F3 A#3 D4 F4 A#4 D5", (n) => `${W}Clarinet/susLong/DCClar_susLong_${n}_v2_rr1_sum.wav`, 0.6);
+add("clarinet", "sus", "F2 A#2 D3 F3 A#3 D4 F4 A#4 D5", (n) => `${W}Clarinet/susLong/DCClar_susLong_${n}_v2_rr1_sum.wav`, 0.6);
 const bn = (dir: string) => (n: string): string => `${W}Bassoon/${dir}/PSBassoon_${n}_v2_1.wav`;
 add("bassoon", "sus", "C#1 F1", bn("sus"), 0.6);
 add("bassoon", "sus", "A1 C2 G2 C3 E3 G3", bn("vib"), 0.6);
 between("bassoon", 52, 0.6, bn("vib")("C2"), 48, bn("vib")("G2"), 55);
-add("flute", "stac", "C4 E4 A4 C5 E5 A5", (n) => `${W}Flute/stac/LDFlute_stac_${n}_v2_rr1.wav`, 0.6, { keep: 0.4 });
-add("oboe", "stac", "A#2 D3 F3 A#3 D4 F4 A#4", (n) => `${W}Oboe/Stacc/Oboe_Stacc_${n}_v2_rr1_Main.wav`, 0.6, { keep: 0.4 });
-add("clarinet", "stac", "D2 A#2 D3 F3 A#3 D4 F4 A#4", (n) => `${W}Clarinet/stac/DCClar_stac_${n}_v2_rr1_sum.wav`, 0.6, { keep: 0.4 });
-add("bassoon", "stac", "A#0 F1 A1 C2 E2 A2 C3 E3 G3", (n) => `${W}Bassoon/stac/PSBassoon_${n}_v2_rr1.wav`, 0.6, { keep: 0.4 });
+add("flute", "stac", "C4 E4 A4 C5 E5 A5", (n) => `${W}Flute/stac/LDFlute_stac_${n}_v2_rr1.wav`, 0.6, { keep: 0.35 });
+add("oboe", "stac", "A#2 D3 F3 A#3 D4 F4 A#4", (n) => `${W}Oboe/Stacc/Oboe_Stacc_${n}_v2_rr1_Main.wav`, 0.6, { keep: 0.35 });
+add("clarinet", "stac", "D2 A#2 D3 F3 A#3 D4 F4 A#4", (n) => `${W}Clarinet/stac/DCClar_stac_${n}_v2_rr1_sum.wav`, 0.6, { keep: 0.35 });
+add("bassoon", "stac", "A#0 F1 A1 C2 E2 A2 C3 E3 G3", (n) => `${W}Bassoon/stac/PSBassoon_${n}_v2_rr1.wav`, 0.6, { keep: 0.35 });
 
 const B = "Brass/";
 const hn = (n: string, v: number): string => `${B}F Horn/sus/MOHorn_sus_${n}_v${v}_1.wav`;
@@ -107,28 +107,26 @@ between("horn", 65, 0.85, hn("C3", 4), 60, hn("D4", 1), 74);
 between("horn", 70, 0.6, hn("D4", 1), 74, hn("C3", 4), 60);
 add("horn", "sus", "D4 F4", (n) => hn(n, 1), 0.6);
 const tb = (n: string, v: number): string => `${B}Tenor Trombone/sus/tenortbn_sus_${n}_v${v}_1.wav`;
-add("trombone", "sus", "A#0", (n) => tb(n, 2), 0.6);
 add("trombone", "sus", "D#1 A#1 F2 C3 F3", (n) => tb(n, 1), 0.35, { hiss: true });
 add("trombone", "sus", "D#1 F1 A#1 D2 F2 C3 F3", (n) => tb(n, 3), 0.85);
 between("trombone", 57, 0.85, tb("C3", 3), 60, tb("F2", 3), 53);
 const tp = (v: number) => (n: string): string => `${B}Trumpet/sus/Sum_SHTrumpet_sus_${n}_v${v}_rr1.wav`;
 add("trumpet", "sus", "F2 C3 G3 D4 A4", tp(1), 0.35, { hiss: true });
 add("trumpet", "sus", "F2 A2 C3 D#3 G3 A#3 D4 F4 A4", tp(3), 0.85);
-add("tuba", "sus", "F0", (n) => `${B}Tuba/sus/Tuba3_sus_${n}_v1_rr1_Mid.wav`, 0.6);
 add("tuba", "sus", "A#0 D#1 F1 A#1 D2 F2 A#2", (n) => `${B}Tuba/sus/Tuba3_sus_${n}_v2_rr1_Mid.wav`, 0.6);
 
-add("harp", "pluck", "E1 B1 F2 C3 G3 D4 A4 E5 B5 F6 D7", (n) => `${S}Harp/KSHarp_${n}_${/E1|D7/.test(n) ? "f" : "mf"}.wav`, 0.6, { up: 0, keep: 3, partials: [1, 3] });
+add("harp", "pluck", "E1 B1 F2 C3 G3 D4 A4 E5 B5 F6 B6", (n) => `${S}Harp/KSHarp_${n}_${/E1/.test(n) ? "f" : "mf"}.wav`, 0.6, { up: 0, keep: 2.6, partials: [1, 3] });
 // The preferred (1,1) mode of each drum: its partners at 1.5 and 2 times it are there in all five.
 [41.4, 46.84, 49.52, 52.45, 54.57].forEach((midi, i) => {
   const P = `Percussion/Timpani/`;
   const more = { midi, take: 0, partials: [1, 1] as [number, number] };
-  jobs.push({ inst: "timpani", art: "hit", src: `${P}Timpani${i + 1}_Hit_v${i === 0 ? "1_rr2" : i === 4 ? "3_rr2" : "1_rr1"}_Sum.wav`, vel: 0.35, keep: 2.2, ...more });
+  jobs.push({ inst: "timpani", art: "hit", src: `${P}Timpani${i + 1}_Hit_v${i === 0 ? "1_rr2" : i === 4 ? "3_rr2" : "1_rr1"}_Sum.wav`, vel: 0.35, keep: 2, ...more });
   jobs.push({ inst: "timpani", art: "hit", src: `${P}Timpani${i + 1}_Hit_v${i === 0 ? "3_rr2" : "4_rr1"}_Sum.wav`, vel: 0.85, keep: 2.2, ...more });
-  if (i !== 2) jobs.push({ inst: "timpani", art: "roll", src: `${P}Rolls/Timpani${i + 1}_Roll_v${i === 4 ? 4 : 5}_rr1_Sum.wav`, vel: 0.6, ...more });
+  if (i !== 2) jobs.push({ inst: "timpani", art: "roll", src: `${P}Rolls/Timpani${i + 1}_Roll_v${i === 4 ? 4 : 5}_rr1_Sum.wav`, vel: 0.6, ...more, midi: [42.1, 47.5, 0, 52.35, 55][i]! });
 });
 jobs.push({ inst: "cymbal", art: "swell", src: "Percussion/susCymb1-cresc-Median_v1.wav", midi: 60, vel: 0.6, take: 0, keep: 5 });
 jobs.push({ inst: "cymbal", art: "hit", src: "Percussion/susCymb1-hit_f_rr1.wav", midi: 60, vel: 0.6, take: 0, keep: 4 });
-add("glock", "hit", "G4 C5 G5 C6 G6 C7", (n) => `Percussion/Glock/glock_medium_${n}.wav`, 0.6, { keep: 2, partials: [1, 1] });
+add("glock", "hit", "G4 C5 G5 C6 G6 C7", (n) => `Percussion/Glock/glock_medium_${n}.wav`, 0.6, { keep: 1.6, partials: [1, 1] });
 
 // ---------------------------------------------------------------- reading
 
@@ -306,11 +304,11 @@ function morph(ch: Ch, srcMidi: number, other: Ch, otherMidi: number, target: nu
     return y;
   });
   const partialsOf = (x: Float32Array, midi: number): [number, number][] => {
-    const f0 = 440 * 2 ** ((pitch([x], midi, RATE, RATE * 1.5, [1, 6], true) - 69) / 12);
+    const f0 = 440 * 2 ** ((pitch([x], midi, 0.6 * RATE, 1.5 * RATE, [1, 6], true) - 69) / 12);
     const out: [number, number][] = [];
     for (let k = 1; k * f0 < 10000; k++) {
       let p = 0;
-      for (let c = -30; c <= 30; c += 5) p = Math.max(p, at(x, RATE, RATE, k * f0 * 2 ** (c / 1200)));
+      for (let c = -30; c <= 30; c += 5) p = Math.max(p, at(x, 0.6 * RATE, 2.4 * RATE, k * f0 * 2 ** (c / 1200)));
       out.push([Math.log2(k * f0), db(p)]);
     }
     const top = Math.max(...out.map((o) => o[1]));
@@ -361,7 +359,7 @@ function hold(src: Ch, job: Job): Shaped {
   const mid = sorted.filter((d) => d > top - 15).sort((a, b) => a - b);
   const steady = mid[mid.length >> 1]!;
   const t6 = env.findIndex((p) => db(p) > steady - 6) * HOP;
-  const settle = t6 + Math.round((section ? 0.24 : roll ? 0.35 : 0.2) * RATE);
+  const settle = t6 + Math.round((section ? 0.14 : roll ? 0.2 : 0.12) * RATE);
 
   // Level out swells slower than about 3 Hz from there on. Vibrato is faster.
   const slow = envelope(src, roll ? 0.6 : 0.42);
@@ -380,8 +378,8 @@ function hold(src: Ch, job: Job): Shaped {
   });
 
   // Look for the two places that sound most alike, so the crossfade joins like to like.
-  const fade = Math.round((section || roll ? 0.3 : 0.22) * RATE);
-  const [lo, hi] = section ? [1.75, 2.35] : roll ? [1.9, 2.6] : [1.62, 2.1];
+  const fade = Math.round((section || roll ? 0.27 : 0.2) * RATE);
+  const [lo, hi] = section ? [1.65, 2.05] : roll ? [1.65, 2.1] : [1.6, 1.9];
   const D = 8;
   const small = ch.map((x) => {
     const n = Math.floor(x.length / D);
@@ -393,10 +391,11 @@ function hold(src: Ch, job: Job): Shaped {
     }
     return y;
   });
-  let best = { r: -2, s: 0, e: 0 };
+  let best = { r: -2, s: 0, e: 0, score: -9 };
   const m = Math.floor(fade / D);
-  const slack = section ? 0.5 : 0.35;
-  for (let s = Math.floor((settle + fade) / D); s <= (settle + fade + slack * RATE) / D; s += Math.round((0.025 * RATE) / D)) {
+  const slack = section ? 0.3 : 0.2;
+  const first = Math.floor((settle + fade) / D);
+  for (let s = first; s <= (settle + fade + slack * RATE) / D; s += Math.round((0.025 * RATE) / D)) {
     let aa = 0;
     for (const x of small) for (let i = s - m; i < s; i++) aa += x[i]! ** 2;
     const e0 = s + Math.floor((lo * RATE) / D), e1 = Math.min(s + Math.floor((hi * RATE) / D), small[0]!.length - 1);
@@ -406,7 +405,9 @@ function hold(src: Ch, job: Job): Shaped {
       let ab = 0;
       for (const x of small) for (let i = 1; i <= m; i += 2) ab += x[s - i]! * x[e - i]!;
       const r = (2 * ab) / Math.sqrt(aa * bb + 1e-20);
-      if (r > best.r) best = { r, s: s * D, e: e * D };
+      // Every extra second is kept in memory by whoever plays this, so it has to earn it.
+      const score = r - ((section ? 0.4 : 0.3) * (e - first) * D) / RATE;
+      if (score > best.score) best = { r, s: s * D, e: e * D, score };
       for (const x of small) bb += x[e]! ** 2 - x[e - m]! ** 2;
     }
   }
@@ -424,7 +425,7 @@ function hold(src: Ch, job: Job): Shaped {
     const v = ab / Math.sqrt(aa * bb + 1e-20);
     if (v > r) [r, e] = [v, c];
   }
-  const tail = Math.round(0.06 * RATE);
+  const tail = Math.round((0.06 + SLIDE) * RATE);
   const out = ch.map((x) => {
     const y = new Float32Array(e + tail);
     y.set(x.subarray(0, e));
@@ -457,6 +458,21 @@ function hold(src: Ch, job: Job): Shaped {
   return { ch: cut, loop: [s - start, e - start] };
 }
 const joins = new Map<Job, number>();
+/**
+ * Opus doesn't write the two ends of a loop quite alike, and a bare step there
+ * ticks on a soft horn. Any point this far past the first choice loops just as
+ * well, so take the one where the encoded ends agree best.
+ */
+const SLIDE = 0.02;
+function settleSeam(got: Ch, [s, e]: [number, number]): [number, number] {
+  let best = 0, least = Infinity;
+  for (let d = 1; d < SLIDE * RATE; d++) {
+    let m = 0;
+    for (const x of got) m += (x[s + d]! - x[e + d]!) ** 2 + (x[s + d - 1]! - x[e + d - 1]!) ** 2;
+    if (m < least) [least, best] = [m, d];
+  }
+  return [s + best, e + best];
+}
 
 /** A note that ends by itself. */
 function strike(src: Ch, job: Job): Shaped {
@@ -502,13 +518,14 @@ async function build(job: Job): Promise<OrchestraZone> {
   let src = await decode(join(BASE, job.src), job.hiss ? "volume=30dB,afftdn=nr=14:nf=-45:tn=1" : undefined);
   if (!job.stereo) src = one(src);
   const hz = 440 * 2 ** ((job.midi - 69) / 12);
-  highpass(src, Math.max(25, Math.min(100, hz * 0.55)));
+  highpass(src, Math.max(25, Math.min(110, hz * 0.7)));
   if (job.from) {
     const other = one(await decode(join(BASE, job.from.other)));
     highpass(other, 30);
     src = morph(src, job.from.midi, other, job.from.otherMidi, job.midi);
   }
-  const { ch, loop } = long ? hold(src, job) : strike(src, job);
+  const shaped = long ? hold(src, job) : strike(src, job);
+  const { ch } = shaped;
   let peak = 0;
   for (const x of ch) for (const v of x) peak = Math.max(peak, Math.abs(v));
   // Opus overshoots a little, so leave it room. `level` says how loud it came out.
@@ -525,6 +542,7 @@ async function build(job: Job): Promise<OrchestraZone> {
   // What actually shipped.
   const [l, r] = await decode(join(OUT, file), ch.length === 1 ? "pan=stereo|c0=c0|c1=c0" : undefined);
   const got = ch.length === 1 ? [l!] : [l!, r!];
+  const loop = shaped.loop && settleSeam(got, shaped.loop);
   const env = envelope(got, 0.02);
   const level = loop ? db(power(got, loop[0], loop[1])) : db(power(got, 0, Math.min(got[0]!.length, 0.4 * RATE)));
   const steady = loop ? level : db(Math.max(...env));
