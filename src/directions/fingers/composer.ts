@@ -215,6 +215,11 @@ export class Fingers implements Composer {
   }
   private gapNow = 0.2;
 
+  /** From the next room, or after hours of it, only the notes that landed. */
+  private spare(p: Part): boolean {
+    return p.scene.near < 0.5 || p.scene.tired > 0.6;
+  }
+
   // --- strings --------------------------------------------------------------
 
   private pluck(
@@ -741,8 +746,7 @@ export class Fingers implements Composer {
    * finger lands with the text; one or two inner ones follow it through.
    */
   private more(p: Part, m: Moment, figure: readonly string[], vel: number): void {
-    // From the next room you'd only hear the ones that landed.
-    if (p.scene.near < 0.5) return;
+    if (this.spare(p)) return;
     const extra = m.words >= 9 && this.gapNow > 0.24 ? 2 : m.words >= 4 ? 1 : 0;
     // Halfway, or in thirds, to where the next piece will most likely land.
     const beat = clamp((this.gapNow + p.pocket.pace * 0.5) / (extra + 1), 0.092, 0.21);
@@ -831,13 +835,13 @@ export class Fingers implements Composer {
       this.pluck(p, ts, tf, "lead", 0.6, m.at + 0.01, m.cause);
       p.bass = bs;
       p.lead = { string: ts, fret: tf, midi: p.neck.midi(ts, tf), at: m.at };
-      if (p.recent.length < 5 && p.scene.near >= 0.5) this.pluck(p, drones[0]!, 0, "inner", 0.33, m.at + 0.105, m.cause);
+      if (p.recent.length < 5 && !this.spare(p)) this.pluck(p, drones[0]!, 0, "inner", 0.33, m.at + 0.105, m.cause);
       return 0;
     }
     p.inItem += 1;
     const lead = p.lead!;
     const d = drones[p.inItem % drones.length]!;
-    if (p.scene.near >= 0.5 && m.stop === "sentence" && m.past <= 1 && m.at - lead.at > 0.2) {
+    if (!this.spare(p) && m.stop === "sentence" && m.past <= 1 && m.at - lead.at > 0.2) {
       // The item closes on its own top note, quietly, so the next one is a step.
       this.pluck(p, d, Math.max(0, p.neck.now[d]!), "inner", 0.3, m.at, m.cause);
       this.pluck(p, lead.string, lead.fret, "lead", 0.44, m.at + 0.012, m.cause);
