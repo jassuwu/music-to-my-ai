@@ -43,7 +43,7 @@ in the popup:
 - not on this site.
 - play the last one again, or save it as a file.
 
-if another tab makes a sound, it stops, and it stays out of a call in a tab. it can't hear a call in an app, so there's the shortcut.
+if another tab makes a sound, it stops, and it stays out of a call in a tab. it can't hear a call in an app, or one where everyone's on mute while you talk, so there's the shortcut.
 
 it knows claude and chatgpt best. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it reads by careful guess, so tell me if one goes quiet. tabs that were already open need a reload after you install it.
 
@@ -95,7 +95,7 @@ plays the sound. a service worker can't, and a chat page can only play after a c
 **why these sites**
 
 ```
-it has to see the reply arrive to play it, so it reads the text of the reply on nine ai chat sites, each named in full. it works out how long each piece is and what punctuation it ends on, there in the tab, and drops the text. it changes nothing on the page. every site can be switched off in the popup.
+it has to see the reply arrive to play it, so it reads the text of the reply on nine ai chat sites, each named in full. it works out how long each piece is and what punctuation it ends on, there in the tab, and forgets the text. only the first couple of hundred letters of each reply stay, in that tab's memory until you close it, so it knows an old one when it sees it. it changes nothing on the page. every site can be switched off in the popup.
 ```
 
 **remote code** no. Everything it runs is in the zip.
@@ -109,7 +109,7 @@ Then tick all three promises: not sold, not used for anything else, not for cred
 ```
 music to my ai reads the replies on nine ai chat sites, in your browser, while they're being written. it does that to know what to play. the sites are claude.ai, chatgpt.com, gemini.google.com, chat.deepseek.com, grok.com, www.perplexity.ai, chat.mistral.ai, t3.chat and chatjimmy.ai.
 
-the words stay in the tab. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on. it's also told whether you're looking at that tab, and whether it's a private window.
+the words stay in the tab. it remembers how each reply began, until you close that tab, so it doesn't play an old one twice. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on. it's also told whether you're looking at that tab, and whether it's a private window.
 
 it keeps your settings on your computer, until you remove it.
 
