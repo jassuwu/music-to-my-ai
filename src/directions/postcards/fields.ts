@@ -140,7 +140,7 @@ export function ground(key: Key, field: Field, last: number): number {
   let cost = Infinity;
   for (let o = -4; o <= 1; o++) {
     const p = key.midi(field.bass + o * 7, field);
-    if (p < 38 || p > 55 || (field.bass === 0 && p < 48)) continue;
+    if (field.bass === 0 ? p < 48 || p > 60 : p < 38 || p > 55) continue;
     const c = Math.abs(p - last) + Math.max(0, p - 48) * 0.7;
     if (c < cost) [cost, best] = [c, p];
   }
