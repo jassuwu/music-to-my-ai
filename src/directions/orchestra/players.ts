@@ -17,7 +17,7 @@ const LOUD: Record<string, number> = {
   "violins pizz": -18, "violas pizz": -17, "celli pizz": -16.5, "basses pizz": -17,
   "flute sus": -23, "oboe sus": -24.5, "clarinet sus": -23, "bassoon sus": -23,
   "flute stac": -19, "oboe stac": -20, "clarinet stac": -18, "bassoon stac": -18,
-  "horn sus": -21, "trumpet sus": -23, "trombone sus": -22.5, "tuba sus": -23,
+  "horn sus": -22, "trumpet sus": -24.5, "trombone sus": -24, "tuba sus": -24,
   "harp pluck": -19, "timpani hit": -17, "timpani roll": -21, "cymbal hit": -27, "cymbal swell": -27, "glock hit": -30,
 };
 /** dB between a whisper and everything they've got. */
