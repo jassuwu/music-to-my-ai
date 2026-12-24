@@ -225,7 +225,14 @@ function beat(rms: number): void {
   const now = wall();
   if (rms > 0.0004) house.sounded(1 / 16, now);
   if (++beats % 4 !== 0) return;
-  for (const [port, streams] of tabs) if (streams.size > 0) port.postMessage({ t: "nudge" } satisfies ToTab);
+  for (const [port, streams] of tabs) {
+    if (streams.size === 0) continue;
+    try {
+      port.postMessage({ t: "nudge" } satisfies ToTab);
+    } catch {
+      // Closing. Its goodbye is on the way.
+    }
+  }
   if (beats % 16 === 0 && stage) stage.volume = house.level(now);
 }
 

@@ -39,7 +39,8 @@ export class Host {
   readonly onCommand = new Signal();
   front = 0;
   badge = "";
-  sent = 0;
+  /** Every message that crosses between parts goes past here. */
+  spy: (m: unknown) => void = () => {};
   openPlayer: () => Promise<void> = async () => {};
   closePlayer: () => void = () => {};
 
@@ -50,7 +51,7 @@ export class Host {
     const ask = (to: Ctx[], m: unknown): Promise<unknown> =>
       new Promise((resolve, reject) => {
         const body = copy(m);
-        host.sent++;
+        host.spy(body);
         soon(() => {
           let answered = false;
           let will = false;
@@ -131,8 +132,8 @@ export class Host {
     };
     const post = (targets: any[]) => (m: unknown) => {
       if (!open) throw new Error("Attempting to use a disconnected port object");
-      this.sent++;
       const c = copy(m);
+      this.spy(c);
       soon(() => open && targets.forEach((t) => t.onMessage.tell(copy(c), t)));
     };
     a.postMessage = post(ends);

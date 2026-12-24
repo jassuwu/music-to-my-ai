@@ -91,6 +91,8 @@ export class House {
     if (!g) return;
     this.walk(g, now);
     g.front = front;
+    // It hasn't made a sound yet, so nobody saw it move.
+    if (!g.heard) g.near = front ? 1 : 0;
   }
 
   /**
