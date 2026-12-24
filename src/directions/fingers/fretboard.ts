@@ -109,9 +109,13 @@ export class Neck {
   /** The hand moves. Open strings the new chord can live with go on ringing. */
   move(shape: Frets, keep: (midi: number) => boolean): void {
     this.shape = [...shape];
+    for (let s = 0; s < STRINGS; s++) this.trial[s] = shape[s]!;
     for (let s = 0; s < STRINGS; s++) {
       const to = shape[s]!;
-      const open = this.now[s]! <= 0 && to <= 0;
+      // A finger lying across the neck lies across this string too.
+      this.trial[s] = 0;
+      const open = this.now[s]! <= 0 && to <= 0 && (to === 0 || playable(this.trial, this.capo));
+      this.trial[s] = to;
       if (!open && this.now[s] !== to) this.left |= 1 << s;
       else if (!keep(this.pitch[s]!)) this.left |= 1 << s;
       this.now[s] = to;

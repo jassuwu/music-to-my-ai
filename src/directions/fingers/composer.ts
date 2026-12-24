@@ -247,7 +247,7 @@ export class Fingers implements Composer {
       pan: clamp(chair + spread, -0.75, 0.75),
       near: scene.near,
       cause,
-      hint: { string, fret: fret + neck.capo, how, from, lift, ...more },
+      hint: { string, fret: fret + neck.capo, open: neck.midi(string, 0), how, from, lift, ...more },
     });
     p.last = string;
     this.mark(p, at);
@@ -357,7 +357,10 @@ export class Fingers implements Composer {
       // The key note over the key chord sounds finished. Save it.
       if (pc === 0) c += song.chord === "I" || song.chord === "I6" ? 2.5 : 0.4;
       if (d === from && !fresh) c += 0.7;
-      if (p.lead && midi === p.lead.midi) c += 1.4;
+      if (p.lead) {
+        const leap = Math.abs(midi - p.lead.midi);
+        c += leap === 0 ? 1.4 : leap > 5 ? (leap - 5) * 0.16 : 0;
+      }
       if (midi === p.before) c += 0.6;
       if (c < cost) [cost, best] = [c, d];
     }
@@ -413,8 +416,9 @@ export class Fingers implements Composer {
         if (last) {
           const leap = Math.abs(midi - last.midi);
           if (leap === 0) c += p.before === midi ? 5 : mode === "land" ? 2 : 2.3;
-          else if (midi === p.before) c += 1.3;
-          if (leap > 7) c += (leap - 7) * 0.5;
+          else if (midi === p.before) c += mode === "weak" ? 2.1 : 1.3;
+          else if (leap === 3 || leap === 4) c += 0.3;
+          if (leap > 4) c += (leap - 4) * 0.22;
           if (mode === "ask" && midi <= last.midi) c += 3;
         }
         // Nothing closes before the end: home is a place, and we aren't there yet.
@@ -664,17 +668,19 @@ export class Fingers implements Composer {
     if (!p.begun) {
       // The first chord is wherever the song starts.
     } else if (m.opens) {
-      if (was === "heading" || p.pos === -1) song.step();
-      else song.paragraph();
+      // Under a heading the first paragraph starts in the room the heading opened.
+      if (was !== "heading") song.paragraph();
       p.chords = 0;
       p.tune = song.verse % 3 === 2 ? 1 : 0;
     } else {
+      // A chord wants a handful of notes and a moment to be heard. More of a moment as things settle.
       const held = at - p.chordAt;
-      const enough = p.onChord >= 5 || (p.onChord >= 3 && held > 1.1);
-      if ((p.over === "sentence" && enough) || (p.over === "clause" && p.onChord >= 8) || p.onChord >= 13) song.step();
+      const least = 1.15 + 1.6 * (1 - Math.exp(-m.total / 6000));
+      const enough = p.onChord >= 4 && held > least;
+      if ((p.over === "sentence" && enough) || (p.over === "clause" && enough && held > least * 1.5) || p.onChord >= 16) song.step();
     }
     const land = Math.max(RANK[m.stop], m.opens ? 0 : RANK[m.ended]) >= RANK.sentence;
-    const moved = song.chord !== p.chord || m.opens ? this.hold(p) : false;
+    const moved = song.chord !== p.chord || (m.opens && was !== "heading") ? this.hold(p) : false;
 
     if (m.stop === "question") return this.raise(p, m);
     if (!p.begun) return this.strum(p, m, at, 0.56, 0.042, "strong");
@@ -735,6 +741,8 @@ export class Fingers implements Composer {
    * finger lands with the text; one or two inner ones follow it through.
    */
   private more(p: Part, m: Moment, figure: readonly string[], vel: number): void {
+    // From the next room you'd only hear the ones that landed.
+    if (p.scene.near < 0.5) return;
     const extra = m.words >= 9 && this.gapNow > 0.24 ? 2 : m.words >= 4 ? 1 : 0;
     // Halfway, or in thirds, to where the next piece will most likely land.
     const beat = clamp((this.gapNow + p.pocket.pace * 0.5) / (extra + 1), 0.092, 0.21);
@@ -823,13 +831,13 @@ export class Fingers implements Composer {
       this.pluck(p, ts, tf, "lead", 0.6, m.at + 0.01, m.cause);
       p.bass = bs;
       p.lead = { string: ts, fret: tf, midi: p.neck.midi(ts, tf), at: m.at };
-      if (p.recent.length < 5) this.pluck(p, drones[0]!, 0, "inner", 0.33, m.at + 0.105, m.cause);
+      if (p.recent.length < 5 && p.scene.near >= 0.5) this.pluck(p, drones[0]!, 0, "inner", 0.33, m.at + 0.105, m.cause);
       return 0;
     }
     p.inItem += 1;
     const lead = p.lead!;
     const d = drones[p.inItem % drones.length]!;
-    if (m.stop === "sentence" && m.past <= 1 && m.at - lead.at > 0.2) {
+    if (p.scene.near >= 0.5 && m.stop === "sentence" && m.past <= 1 && m.at - lead.at > 0.2) {
       // The item closes on its own top note, quietly, so the next one is a step.
       this.pluck(p, d, Math.max(0, p.neck.now[d]!), "inner", 0.3, m.at, m.cause);
       this.pluck(p, lead.string, lead.fret, "lead", 0.44, m.at + 0.012, m.cause);
