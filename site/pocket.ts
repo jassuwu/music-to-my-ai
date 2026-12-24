@@ -50,7 +50,10 @@ export function pocket(frame: HTMLIFrameElement, page: Show): void {
     const was = reading();
     settings = { ...settings, ...s };
     // What it remembers of a place it's told to stay out of goes too.
-    if (settings.skip.includes(HERE)) kept = keptWords = null;
+    if (settings.skip.includes(HERE)) {
+      kept = keptWords = null;
+      if (again) show.stop();
+    }
     level();
     if (reading() && !was) catchUp();
     report();

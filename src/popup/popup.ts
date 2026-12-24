@@ -30,6 +30,8 @@ let here: string | null | undefined;
 let port: chrome.runtime.Port | null = null;
 /** The last one that finished: what "again" and "save it" are about. */
 let last: Kept | null = null;
+/** It's being played again, and it was told to forget it half way. It's still not a made-up one. */
+let forgotten = false;
 let live: Extract<ToPopup, { t: "now" }> | null = null;
 /** Is there a hidden page to play from? Not every browser has one. */
 let able = true;
@@ -54,7 +56,11 @@ function show(): void {
   $("skip-row").hidden = !here;
   $("skip-word").textContent = `not on ${here}`;
   for (const r of document.querySelectorAll<HTMLInputElement>("#sounds input")) r.checked = r.value === sound;
-  if (last && now.skip.includes(last.from)) last = null;
+  if (last && now.skip.includes(last.from)) {
+    last = null;
+    forgotten = !!live?.again;
+  }
+  if (!live?.again) forgotten = false;
   const busy = (live?.playing.length ?? 0) > 0;
   againButton.disabled = !live?.again && (!now.on || !last || busy);
   againButton.textContent = live?.again ? "stop" : "play the last one again";
@@ -79,7 +85,7 @@ function state(): string {
   if (live?.trouble === "broken") return "something of mine broke. give it half a minute, then try again.";
   if (live?.quiet) return "another tab is making sound, so i'm not.";
   const nothing = now.volume < 0.005 ? " the volume's at nothing." : "";
-  if (live?.again) return (last ? "the last one, again." : "a made-up one, so you can hear it.") + nothing;
+  if (live?.again) return (last || forgotten ? "the last one, again." : "a made-up one, so you can hear it.") + nothing;
   const playing = live?.playing ?? [];
   if (playing.length > 0) {
     const what = playing.length > 1 ? `${playing.map((p) => p.from).join(", ")}, all at once.` : `${playing[0]!.from} is ${DOING[playing[0]!.place]}.`;

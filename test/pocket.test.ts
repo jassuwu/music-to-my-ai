@@ -135,6 +135,17 @@ describe("the popup on the site", () => {
     expect(far.kept).toBeNull();
   });
 
+  test("told to leave the page alone in the middle of playing it again, it stops", async () => {
+    const { show, far, now } = open();
+    show.say("hello");
+    far.ask({ to: "player", t: "again", sound: "felt" });
+    await settle();
+    expect(now().again).toBe(true);
+    far.change({ skip: ["this page"] });
+    expect(show.stopped).toBe(1);
+    expect(now().again).toBe(false);
+  });
+
   test("a click that asks for sound wakes the page inside the click, and turning it off doesn't", () => {
     const { show, inside } = open();
     const press = (sel: string): void => (inside.document.querySelector(sel) as unknown as HTMLElement).click();

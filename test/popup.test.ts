@@ -87,6 +87,24 @@ describe("the popup", () => {
     expect(at(popup, "save").disabled).toBe(true);
   });
 
+  test("told to leave a site alone while its last one plays again, it doesn't call it made up", async () => {
+    await write(w.start("content", "page-entry", 1), SECRET);
+    await wait(400);
+    const popup = w.start("popup", "popup");
+    await wait(200);
+    at(popup, "again").click();
+    await wait(200);
+    expect(state(popup)).toBe("the last one, again.");
+    at(popup, "skip").click();
+    await wait(200);
+    expect(w.kept()).toBeNull();
+    expect(state(popup)).toBe("the last one, again.");
+    at(popup, "again").click();
+    await wait(200);
+    expect(state(popup)).toBe("not playing claude. you said.");
+    expect(at(popup, "again").disabled).toBe(true);
+  });
+
   test("a reply too long to remember all of still has an end", async () => {
     await wait(100);
     const tab = w.host.make("content", 1);
