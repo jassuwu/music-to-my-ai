@@ -74,6 +74,8 @@ class Player {
   fresh = true;
   way = 1;
   asking = false;
+  /** Has sung a note of the question already, so the next one is higher. */
+  climbs = false;
   /** Just started to read like a question; the harmony hasn't answered yet. */
   leans = false;
   // The inner hand.
@@ -205,10 +207,12 @@ export class FeltComposer implements Composer {
     }
 
     const matters = this.matters(p, m);
+    // A question has somewhere to get to. It doesn't sit through the whole rest.
+    const breath = p.breath * (p.asking ? 0.5 : 1);
     const must = matters && (m.opens || m.stop === "question" || m.chars >= 110);
-    let need = must ? TIGHT : matters ? TIGHT * (1 + 1.6 * (1 - p.scene.near) + p.scene.tired) : Math.max(this.gap(p, s.total), p.breath);
+    let need = must ? TIGHT : matters ? TIGHT * (1 + 1.6 * (1 - p.scene.near) + p.scene.tired) : Math.max(this.gap(p, s.total), breath);
     // The breath after a phrase belongs to the phrase, however fast the site is.
-    if (matters) need = Math.max(need, p.breath * (m.opens || m.stop === "question" ? 0.45 : 0.85));
+    if (matters) need = Math.max(need, breath * (m.opens || m.stop === "question" ? 0.45 : 0.85));
     if (m.place === "heading" && m.opens) need = Math.max(need, 0.2);
     if (m.place === "thinking") need = 0.95 + 0.5 * p.scene.tired + 0.45 * ((s.grain * 7) % 1) + 0.5 * (1 - p.scene.near);
     if (m.place === "tool") need = 0.55 + 0.4 * (1 - p.scene.near);
@@ -453,7 +457,12 @@ export class FeltComposer implements Composer {
       if (rubs(this.key, this.chord, to)) to += to >= p.step ? 1 : -1;
       if (rubs(this.key, this.chord, to)) to = settle(this.chord, to, way);
     }
-    return this.clear(to, Math.sign(to - p.step) || 1);
+    to = this.clear(to, Math.sign(to - p.step) || 1);
+    if (up > 0 && p.climbs && to <= p.step) {
+      for (let s = p.step + 3; s > p.step; s--) if (this.key.midi(s) <= 81 && this.clear(s, 1) === s && (!strong || this.chord.want.includes(mod7(s)))) to = s;
+    }
+    p.climbs = up > 0;
+    return to;
   }
 
   /** Not a semitone from a finger that's down, or a ninth that grinds on one. */
@@ -535,7 +544,8 @@ export class FeltComposer implements Composer {
 
     const heavy = m.chars > p.usual * 1.45;
     const clause = m.stop === "clause";
-    const wait = lands || m.begins ? 0.42 : clause || heavy ? 0.5 : 0.72 + 0.35 * m.grain;
+    // A question climbs, so it gets more of the tune and less of the hand.
+    const wait = m.asking ? 0.2 : lands || m.begins ? 0.42 : clause || heavy ? 0.5 : 0.72 + 0.35 * m.grain;
     let sings = rested > wait + slow * 0.6;
 
     let lift: number | null = null;
@@ -567,7 +577,7 @@ export class FeltComposer implements Composer {
     for (let s = from - 4; s <= from + 4; s++) {
       const rank = chord.rest.indexOf(mod7(s));
       const midi = this.key.midi(s, chord);
-      if (rank < 0 || midi < 64 || midi > 84) continue;
+      if (rank < 0 || midi < 64 || midi > (asks ? 81 : 84)) continue;
       const by = (asks ? 1 : -1) * (s - from);
       const v = Math.abs(by - 1.3) + (by <= 0 ? 2.2 : 0) + rank * 0.4 + (rubs(this.key, chord, s) ? 4 : 0);
       if (v < cost) [cost, best] = [v, s];
@@ -979,7 +989,7 @@ export class FeltComposer implements Composer {
     const chord = CHORDS["V!"]![0]!;
     let to = p.step + 1;
     while (mod7(to) !== 1 && mod7(to) !== 4) to += 1;
-    while (this.key.midi(to) > 88) to -= 7;
+    while (this.key.midi(to) > 86) to -= 7;
     const lift = this.turnTo("V!", t, to, 0);
     const lead = this.hand.filter((n) => [6, 1].includes(mod7(this.key.step(n)))).slice(0, 2);
     let u = t;

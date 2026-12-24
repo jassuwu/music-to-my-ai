@@ -124,6 +124,16 @@ describe("what it says", () => {
       expect([0, 4]).toContain(pc(top.midi - bass.midi));
     }
   });
+  test("a question goes up and only up, from where it starts to where it stops", async () => {
+    for (const site of ["claude", "chatgpt"]) for (let seed = 1; seed <= 6; seed++) {
+      const ev = await heard("question", site);
+      const from = ev[ev.findLastIndex((e) => e.type === "stroke" && !e.asking) + 1]!.at;
+      // The note at the very start still belongs to the full stop before it.
+      const tune = play(ev, seed).n.filter((x) => x.role === "lead" && x.cause > from + 0.02).map((x) => x.midi);
+      expect(tune.length).toBeGreaterThan(1);
+      for (let i = 1; i < tune.length; i++) expect(tune[i]!).toBeGreaterThan(tune[i - 1]!);
+    }
+  });
   test("a reply that asks stops on the doorstep, higher than it was", () => {
     for (const { ev, n, trace } of takes.filter((t) => t.id === "question")) {
       const at = ev[ev.length - 1]!.at;
