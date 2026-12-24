@@ -158,7 +158,8 @@ export function perform(composer: Composer, d: Day, housed: boolean): { notes: N
   }
   for (const stop = now + 6; now < stop; now += 0.01) take(composer.tick(now));
   all.sort((a, b) => a.at - b.at);
-  return { notes: all.filter((g): g is Note => g.type === "note"), all, said, quieted: level };
+  // Leaning on a note, or letting go of one, isn't playing another.
+  return { notes: all.filter((g): g is Note => g.type === "note" && g.art !== "lean" && g.art !== "off"), all, said, quieted: level };
 }
 
 const pct = (a: number, b: number): number => (b === 0 ? 0 : (100 * a) / b);

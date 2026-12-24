@@ -5,6 +5,7 @@ import { CHOICES } from "../src/directions";
 /** Whole working days, so a bad note that turns up once in ten thousand turns up here. */
 const days = await Promise.all([1, 2, 3].map(day));
 
+/** An ending can be three chords long, and the last of them is a while after the reply was. */
 describe.each(CHOICES.map((d) => [d.id, d] as const))("three days of %s", (_, direction) => {
   const played = days.map((d, i) => perform(direction.compose(i + 1), d, true));
 
@@ -12,7 +13,7 @@ describe.each(CHOICES.map((d) => [d.id, d] as const))("three days of %s", (_, di
     for (const { notes } of played) {
       expect(notes.length).toBeGreaterThan(1000);
       const bad = notes.filter(
-        (n) => !(n.midi > 20 && n.midi < 110 && n.vel > 0 && n.vel <= 1 && Math.abs(n.pan) <= 1 && n.hold > 0 && n.at >= n.cause - 1e-6 && n.at - n.cause < 1.6),
+        (n) => !(n.midi > 20 && n.midi < 110 && n.vel > 0 && n.vel <= 1 && Math.abs(n.pan) <= 1 && n.hold > 0 && n.at >= n.cause - 1e-6 && n.at - n.cause < 2.8),
       );
       expect(bad.slice(0, 3)).toEqual([]);
     }

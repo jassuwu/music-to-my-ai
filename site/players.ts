@@ -17,6 +17,8 @@ interface Sounding {
   readonly stream: string;
   readonly from: number;
   to: number;
+  /** A desk plays one held note at a time. */
+  readonly line: number | undefined;
 }
 
 /** Who's playing, from the notes the engine wrote and nothing else. */
@@ -35,8 +37,11 @@ export class Players {
         for (const n of this.notes) if (n.stream === g.stream && n.from <= g.at) n.to = Math.min(n.to, g.at + g.over);
         continue;
       }
-      const word = g.who && this.words.get(SECTION[g.who] ?? "");
-      if (word) this.notes.push({ word, stream: g.stream, from: g.at, to: g.at + Math.max(LEAST, g.hold) });
+      if (g.art === "lean") continue;
+      const line = g.hint?.["line"];
+      if (line !== undefined) for (const n of this.notes) if (n.line === line) n.to = Math.min(n.to, g.at);
+      const word = g.who && g.art !== "off" && this.words.get(SECTION[g.who] ?? "");
+      if (word) this.notes.push({ word, stream: g.stream, from: g.at, to: g.at + Math.max(LEAST, g.hold), line });
     }
     if (this.notes.length > 0 && !this.frame) this.frame = requestAnimationFrame(this.draw);
   }

@@ -18,8 +18,8 @@ import { Paper } from "./paper";
 import { Players } from "./players";
 import REPLY from "./reply.md" with { type: "text" };
 
-/** The volume the extension comes with. */
-const VOLUME = 0.6;
+/** What the extension's slider comes to where it starts. */
+const VOLUME = 1;
 /** Longer than this between the press and the first note and the button says so. */
 const PATIENCE = 300;
 
