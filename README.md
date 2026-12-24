@@ -13,7 +13,7 @@ a chrome extension. when a reply streams in, every bit of text that lands plays 
 | thinking | low and slow, like someone humming next door |
 | talking | a tune. commas breathe, full stops don't quite close |
 | code | dry and even, a line at a time |
-| a list | one small figure, a step along each time |
+| a list | a short riff, one step over each time |
 | stuck | the last chord just hangs there |
 | done | it comes home |
 | your turn | it stops on the doorstep |
