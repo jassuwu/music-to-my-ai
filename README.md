@@ -2,7 +2,7 @@
 
 your ai talks, this plays it. an orchestra, one stroke per chunk of the reply, nothing to configure.
 
-a chrome extension that turns a streaming llm answer into music while it arrives. every piece of text that lands is played the moment it lands. no loops, no backing track, nothing playing alongside the stream. the stream is the instrument.
+a chrome extension that turns a streaming llm answer into music while it arrives. every piece of text is played as it lands. no loops, no backing track, nothing playing alongside the stream. the stream is the instrument.
 
 [hear it before you install it](https://music-to-my-ai.jass.gg). the demo on that page runs this repo's engine, not a recording.
 
