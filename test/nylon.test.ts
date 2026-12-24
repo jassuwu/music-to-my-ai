@@ -134,6 +134,38 @@ describe("the hands", () => {
   });
 });
 
+test("the thumb never leaves two low strings a step apart ringing", async () => {
+  let near = 0;
+  for (const [r, s, seed] of every) {
+    const ringing = new Map<number, number>();
+    for (const n of (await take(r, s, seed)).notes) {
+      if (n.hint!.how === HOW.hush || n.hint!.how === HOW.touch) continue;
+      const string = n.hint!.string!;
+      if (n.role === "bass" && n.midi < 57) {
+        for (const [other, midi] of ringing) {
+          if (other === string || midi === n.midi || Math.abs(midi - n.midi) > 2) continue;
+          near++;
+          expect((n.hint!.lift! >> other) & 1).toBe(1);
+        }
+      }
+      for (let i = 0; i < 6; i++) if ((n.hint!.lift! >> i) & 1) ringing.delete(i);
+      ringing.set(string, n.midi);
+    }
+  }
+  expect(near).toBeGreaterThan(3);
+});
+test("a list's drone isn't a half step from its bass", async () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    const t = await take("list", "claude", seed);
+    const items = t.heard.filter((e) => e.type === "stroke" && e.place === "list").map((e) => e.at);
+    let bass = 0;
+    for (const n of t.notes.filter((x) => items.includes(x.cause))) {
+      if (n.role === "bass") bass = n.midi;
+      else if (n.role === "inner") expect([1, 11]).not.toContain((n.midi - bass + 24) % 12);
+    }
+  }
+});
+
 const degree = (song: Song, midi: number): number => song.pc(midi);
 
 describe("what it means", () => {
@@ -245,6 +277,33 @@ test("two replies are one duet: one tune, two chairs, one harmony", async () => 
   expect(theirs.some((n) => n.role === "lead")).toBe(false);
   expect(Math.max(...mine.map((n) => n.pan))).toBeLessThan(Math.min(...theirs.map((n) => n.pan)));
   expect(new Set(notes(gs).map((n) => n.hint!.open! % 12)).size).toBeLessThanOrEqual(5);
+});
+
+test("when one guitar changes the chord, the other lets go of what would grind on it", async () => {
+  const a = events(await recording("why", { site: "claude" }), 0.5, "a");
+  const b = events(await recording("table", { site: "claude" }), 2.7, "b");
+  const all: ReplyEvent[] = [...a, ...b].sort((x, y) => x.at - y.at);
+  const gs = notes(compose(new Fingers(2), all, (e) => ({ ...AT_HAND, voices: 2, seat: e.stream === "a" ? 0 : 1 })));
+  // One has just said its last chord, and the other goes somewhere else under it.
+  const first = Math.min(a[a.length - 1]!.at, b[b.length - 1]!.at);
+  expect(gs.filter((n) => n.hint!.chord && n.at > first).length).toBeGreaterThan(0);
+  // Alone there's nobody to tell.
+  expect(notes(compose(new Fingers(2), a, () => AT_HAND)).some((n) => n.hint!.chord)).toBe(false);
+
+  const packs = await loadPacks(["nylon"]);
+  const after = (chord: number): number => {
+    const guitar = direction.build(48000, packs, 1);
+    const pluck = (stream: string, at: number, string: number, midi: number, more: Record<string, number>, vel = 0.6): Note => ({
+      type: "note", stream, at, midi, vel, hold: Infinity, role: "inner", pan: 0, near: vel > 0.1 ? 1 : 0, cause: at,
+      hint: { string, fret: 2, open: midi - 2, how: HOW.pluck, from: 0, lift: 0, ...more },
+    });
+    const { l } = render(guitar, [pluck("a", 0, 3, 57, {}), pluck("b", 0.3, 5, 76, { chord }, 0)], { rate: 48000, from: 0, seconds: 1.4 });
+    let sum = 0;
+    for (let i = 48000 * 0.8; i < 48000 * 1.2; i++) sum += l[i]! ** 2;
+    return 10 * Math.log10(sum + 1e-20);
+  };
+  // A3 against a chord with B flat in it and no A, and against one with an A.
+  expect(after(1 << 10)).toBeLessThan(after((1 << 9) | (1 << 10)) - 10);
 });
 
 test("four replies at once are no busier than one, and all of them are heard", async () => {

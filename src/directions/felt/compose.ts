@@ -82,6 +82,8 @@ class Player {
   pattern: readonly number[] = PATTERNS[0];
   turn = 0;
   sparkle = -9;
+  /** The key the tune is on. */
+  sung = 0;
   // Lists, code, tables, thinking.
   item = 0;
   stairs: "down" | "up" = "down";
@@ -975,7 +977,8 @@ export class FeltComposer implements Composer {
     const hand = way < 0.3 ? [root, this.hand[this.hand.length - 1]!, ...this.hand.slice(0, -1)] : way < 0.45 ? [root, ...this.hand.slice(0, 2)] : [root, ...this.hand];
     const slow = 0.04 + 0.022 * p.r();
     this.roll(p, t, at, hand, this.key.midi(sigh ? to + 1 : to), 0.5 + carry, slow, lift, 1.1);
-    if (sigh) this.note(p, p.lead + 0.26 + 0.1 * p.r(), at, this.key.midi(to), 0.46 + carry, "lead");
+    // One leans on the other, so one has to go when the other comes.
+    if (sigh) this.note(p, p.lead + 0.26 + 0.1 * p.r(), at, this.key.midi(to), 0.46 + carry, "lead", { off: this.key.midi(to + 1) });
     // Sometimes the tune looks back once before it lets go: its first two notes, high and small.
     if (way > 0.55) {
       const up = this.key.midi(to) > 74 ? 0 : 7;
@@ -1039,6 +1042,11 @@ export class FeltComposer implements Composer {
       this.stroked = (this.stroked + 1) % 7;
     }
     const v = vel * this.swell(p, at) * (0.86 + 0.14 * near) * (1 - 0.14 * tired) + 0.026 * wobble(p.r);
+    if (role === "lead") {
+      // The pedal would hold both ends of a half step. The finger doesn't.
+      if (Math.abs(midi - p.sung) === 1 && hint?.off === undefined) hint = { ...hint, off: p.sung };
+      p.sung = midi;
+    }
     const full = hint && Object.keys(hint).length > 0;
     const note: Note = {
       type: "note", stream: p.id, at, midi, vel: Math.max(0.05, Math.min(0.95, v)), hold, role, pan, near, cause,

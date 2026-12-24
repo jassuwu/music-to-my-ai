@@ -702,7 +702,7 @@ export class RagaComposer implements Composer {
     v.indent = s.indent;
     const p = this.rung(Math.min(4, v.indent));
     const beat = v.strokesInCode++;
-    const vel = (line ? 0.44 : 0.3) + (beat % 4 === 0 ? 0.05 : 0) + wobble(r) * 0.05;
+    const vel = (line ? 0.56 : 0.42) + (beat % 4 === 0 ? 0.05 : 0) + wobble(r) * 0.05;
     const many = s.lines >= 4;
     out.push(this.note(v, at, cause, p, vel, "lead", BAJ, { mute: line ? 0.8 : 0.93 }));
     if (many) out.push(this.note(v, at + 0.055, cause, p, vel - 0.1, "inner", JOR, { mute: 0.85 }));

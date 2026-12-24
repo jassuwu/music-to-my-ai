@@ -948,7 +948,7 @@ export class BreathComposer implements Composer {
     const sol = doh - 5 >= 54 ? doh - 5 : doh + 7;
     const ladder = Math.abs(doh - 57) <= Math.abs(sol - 57) ? [0, 1, 2, 4, 5, 7] : [0, 1, 3, 4, 5, 7];
     const base = this.key.step(Math.abs(doh - 57) <= Math.abs(sol - 57) ? doh : sol);
-    const hint: Record<string, number> = { short: 1, air: 0.7, last: 1.6 };
+    const hint: Record<string, number> = { short: 1, air: 0.7, last: 1.6, keep: 0.4 };
     if (from !== "code") {
       p.line = 0;
       hint.leave = 15;
@@ -964,11 +964,11 @@ export class BreathComposer implements Composer {
     const step = base + ladder[Math.min(ladder.length - 1, m.indent)]!;
     const whole = m.lines > 0 || m.begins;
     this.extra = true;
-    this.puff(p, at, cause, X, step, whole ? 0.68 : 0.42, whole ? "lead" : "inner", hint);
+    this.puff(p, at, cause, X, step, whole ? 0.86 : 0.6, whole ? "lead" : "inner", hint);
     if (this.turned === at) {
       let s = base - 1;
       while (mod7(s) !== this.chord.bass) s--;
-      this.puff(p, at + 0.02, cause, T, s, 0.46, "bass", { short: 0.5, air: 0.3, last: 1.6 }, 0.5);
+      this.puff(p, at + 0.02, cause, T, s, 0.6, "bass", { short: 0.5, air: 0.3, last: 1.6 }, 0.5);
     }
     p.step = step;
     p.fresh = true;

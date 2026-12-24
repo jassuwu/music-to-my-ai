@@ -166,7 +166,26 @@ export class Piano implements Instrument {
     }
     const lift = g.hint?.lift;
     if (lift !== undefined) this.lift(null, at, lift, g.hint?.keep ?? 0, 0.11);
+    const off = g.hint?.off;
+    if (off !== undefined) this.release(g.stream, at, off);
     this.strike(g, at);
+  }
+
+  /** One key comes up and the rest stay down: a note that leans on the next one gives way to it. */
+  private release(stream: string, at: number, midi: number): void {
+    for (const v of this.voices) {
+      if (!v.on || v.midi !== midi || v.start >= at || v.stream !== stream) continue;
+      v.drop = fall(0.4, this.rate);
+      v.floor = 0;
+      v.until = Math.min(v.until, at);
+    }
+    for (const s of this.strings) {
+      // And the one an octave up that it woke.
+      if (!s.on || (s.midi !== midi && s.midi !== midi + 12) || s.stream !== stream) continue;
+      s.easeAt = at;
+      s.easeBy = fall(0.4, this.rate);
+      s.easeTo = 0;
+    }
   }
 
   /**

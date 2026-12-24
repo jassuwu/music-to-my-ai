@@ -180,6 +180,28 @@ describe("what it says", () => {
       expect([0, 4]).toContain(pc(top.midi - bass.midi));
     }
   });
+  test("home is clean: nothing the tune came in on is still ringing a half step from the chord", () => {
+    for (const { ev, n } of takes.filter((t) => t.id !== "question" && t.id !== "plan")) {
+      const last = n.filter((x) => x.cause === ev[ev.length - 1]!.at);
+      const bass = last.filter((x) => x.role === "bass").pop()!;
+      const chord = last.filter((x) => x.at >= bass.at);
+      for (const x of last.filter((y) => y.role === "lead" && y.at < bass.at)) {
+        if (chord.some((y) => pc(y.midi - x.midi) === 1 || pc(x.midi - y.midi) === 1)) expect(x.at + x.hold).toBeLessThan(bass.at + 0.01);
+      }
+    }
+  });
+  test("two tines a half step apart don't buzz: one thumb comes down as the other goes", () => {
+    let half = 0;
+    for (const { n } of takes.filter((t) => t.site !== "instant")) {
+      const tune = n.filter((x) => x.hint?.who === KALIMBA && x.role === "lead");
+      tune.forEach((x, i) => {
+        if (!i || Math.abs(x.midi - tune[i - 1]!.midi) !== 1) return;
+        half++;
+        expect(x.hint?.off).toBe(tune[i - 1]!.midi);
+      });
+    }
+    expect(half).toBeGreaterThan(10);
+  });
   test("a question goes up and only up, from where it starts to where it stops", async () => {
     for (const site of ["claude", "chatgpt"]) for (let seed = 1; seed <= 6; seed++) {
       const ev = await heard("question", site);
@@ -372,6 +394,30 @@ describe("the instrument", () => {
       return power(run(p, 1.2), 0.8, 1.1);
     };
     expect(after(1)).toBeGreaterThan(after(0) + 8);
+  });
+  test("a thumb can stop one tine and leave the rest", () => {
+    const after = (hint: Record<string, number>): number => {
+      const p = trio();
+      p.play(note(0, 66, KALIMBA));
+      run(p, 0.2);
+      p.play(note(0.2, 90, KALIMBA, { vel: 0, near: 0, hold: 0.01, hint }));
+      return power(run(p, 0.6), 0.2, 0.4);
+    };
+    // What is left is the room.
+    expect(after({ off: 66 })).toBeLessThan(after({}) - 15);
+    expect(after({ off: 67 })).toBeCloseTo(after({}), 1);
+  });
+  test("a low marimba bar a half step from the new chord gets a hand on it", () => {
+    const after = (keep: number): number => {
+      const p = trio();
+      p.play(note(0, 53, MARIMBA));
+      run(p, 0.2);
+      p.play(note(0.2, 90, KALIMBA, { vel: 0, near: 0, hint: { lift: 0.5, keep } }));
+      return power(run(p, 0.8), 0.3, 0.7);
+    };
+    const [f, fSharp, g] = [1 << 5, 1 << 6, 1 << 7];
+    expect(after(f | fSharp)).toBeCloseTo(after(g), 1);
+    expect(after(fSharp)).toBeLessThan(after(g) - 15);
   });
   test("live, on the audio thread's clock, it's the same music, and it sounds", async () => {
     const ev = await heard("question", "claude");

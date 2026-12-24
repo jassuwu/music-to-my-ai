@@ -3,6 +3,7 @@ import { events, recording } from "../lab/streams";
 import { AT_HAND, type Damp, type Gesture, type Note, type Pack, type ReplyEvent, type Scene, type Stroke, type Zone } from "../src/core/types";
 import { FeltComposer } from "../src/directions/felt/compose";
 import { Piano } from "../src/directions/felt/piano";
+import { CHORDS, ground, Key, voice } from "../src/directions/felt/theory";
 import { compose } from "../src/stage/perform";
 
 const REPLIES = ["essay", "question", "list", "code", "thinking"];
@@ -126,6 +127,20 @@ describe("what it says", () => {
       expect([0, 4]).toContain(pc(top.midi - bass.midi));
     }
   });
+  test("the tune never leaves both ends of a half step ringing, least of all at the end", () => {
+    let half = 0;
+    // All at once, two rolls can cross; every other pace keeps the tune in order.
+    for (const { n } of takes.filter((t) => t.site !== "instant")) {
+      const tune = n.filter((x) => x.role === "lead");
+      tune.forEach((x, i) => {
+        const before = tune[i - 1];
+        if (!before || Math.abs(x.midi - before.midi) !== 1) return;
+        half++;
+        expect(x.hint?.off).toBe(before.midi);
+      });
+    }
+    expect(half).toBeGreaterThan(10);
+  });
   test("a question goes up and only up, from where it starts to where it stops", async () => {
     for (const site of ["claude", "chatgpt"]) for (let seed = 1; seed <= 6; seed++) {
       const ev = await heard("question", site);
@@ -185,6 +200,18 @@ describe("what it says", () => {
         const step = (tune[i]! - tune[i - 1]!) * way;
         expect(step).toBeGreaterThan(0);
         expect(step).toBeLessThan(3);
+      }
+    }
+  });
+  test("no growl: the left hand never holds a half step down among the bass strings", () => {
+    for (const chords of Object.values(CHORDS)) for (const chord of chords) for (let tonic = 0; tonic < 12; tonic++) {
+      const key = new Key(tonic);
+      for (let step = key.step(64); step <= key.step(82); step++) {
+        const high = Math.min(67, key.midi(step, chord) - 3);
+        const bass = ground(key, chord, 41);
+        const hand = voice(key, chord, [], { bass, tune: key.midi(step, chord), low: Math.max(48, Math.min(52, high - 14)), high, count: 4 });
+        expect(hand.length).toBeGreaterThan(2);
+        expect(hand.filter((n, i) => i > 0 && n < 58 && n - hand[i - 1]! === 1)).toEqual([]);
       }
     }
   });
@@ -281,6 +308,17 @@ describe("the instrument", () => {
       return power(run(p, 1.2), 0.8, 1.1);
     };
     expect(after(1)).toBeGreaterThan(after(0) + 8);
+  });
+  test("one key can come up under a held pedal", () => {
+    const after = (hint?: Record<string, number>): number => {
+      const p = new Piano(48000, pack);
+      p.play(note(0, 72));
+      run(p, 0.4);
+      p.play(note(0.4, 86, { vel: 0, near: 0, ...(hint ? { hint } : {}) }));
+      return power(run(p, 1.2), 0.5, 1);
+    };
+    expect(after({ off: 72 })).toBeLessThan(after() - 25);
+    expect(after({ off: 71 })).toBeCloseTo(after(), 1);
   });
   test("a string rings on after its recording has ended", () => {
     const p = new Piano(48000, pack);
