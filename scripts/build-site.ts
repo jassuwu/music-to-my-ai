@@ -17,7 +17,7 @@ import { zip } from "./zip";
 
 const OUT = "dist-site";
 /** Long ones, like the ones you really get, to choose a sound by. */
-const LONG = ["question", "essay", "code", "list", "thinking", "which"];
+const LONG = ["egg", "essay", "code", "list", "thinking", "which"];
 
 if (!process.argv.includes("--only-serve")) await build();
 

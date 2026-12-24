@@ -109,7 +109,7 @@ Then tick all three promises: not sold, not used for anything else, not for cred
 ```
 music to my ai reads the replies on nine ai chat sites, in your browser, while they're being written. it does that to know what to play. the sites are claude.ai, chatgpt.com, gemini.google.com, chat.deepseek.com, grok.com, www.perplexity.ai, chat.mistral.ai, t3.chat and chatjimmy.ai.
 
-the words stay in the tab. it remembers how each reply began, until you close that tab, so it doesn't play an old one twice. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, and whether it was a list, a table, code and so on. it's also told whether you're looking at that tab, and whether it's a private window.
+the words stay in the tab. it remembers how each reply began, until you close that tab, so it doesn't play an old one twice. what the rest of the extension gets is how many letters, words and lines each piece had, when it came, what punctuation it ended on, whether it was a list, a table, code and so on, and a guess at whether it's asking you something. it's also told whether you're looking at that tab, and whether it's a private window.
 
 it keeps your settings on your computer, until you remove it.
 

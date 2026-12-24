@@ -5,7 +5,7 @@ import { FRONT, recording } from "../lab/streams";
 import type { Surface } from "../src/look/surface";
 import { link, opened, pasted } from "../site/link";
 import { Writing } from "../site/writing";
-import { CHOICES } from "../src/directions";
+import { CHOICES, DIRECTIONS, direction } from "../src/directions";
 import { score } from "../src/stage/perform";
 
 /** A surface that remembers what was written on it. Letters are half as wide as they're tall. */
@@ -183,4 +183,37 @@ test("stopped is stopped: the rest of it doesn't go on turning up", async () => 
   expect(there.length).toBeGreaterThan(1);
   expect(g.words.map((r) => `${r.text}@${r.x},${r.y}`)).toEqual(there);
   expect(w.done).toBe(true);
+});
+
+test("the words further down are drawn where the page put them, a colour for each note", () => {
+  const g = page(1440, 900);
+  const w = new Writing(g, [138, 144, 190]);
+  w.set([]);
+  const red = [1, 0.1, 0.1] as const, green = [0.1, 1, 0.1] as const;
+  const sign = { x: 100, wide: 100, size: 58 };
+  let letters: (typeof red | typeof green | null)[] = [red, red, green, null];
+  w.signs = [
+    { ...sign, id: "", text: "heading", y: 700, colours: null },
+    { ...sign, id: "code", text: "code", y: 800, colours: () => letters },
+    { ...sign, id: "far", text: "far", y: 4000, colours: null },
+  ];
+  w.draw();
+  // Two letters on one note are one piece. What's off the bottom isn't drawn.
+  expect(g.words.map((r) => r.text)).toEqual(["heading", "co", "d", "e"]);
+  expect(g.words.map((r) => r.x)).toEqual([100, 100, 158, 187]);
+  expect(new Set(g.words.map((r) => r.colour)).size).toBe(4);
+  // Played again, it forgets and starts over, and it isn't mistaken for a heading.
+  letters = [null, null, null, null];
+  w.draw();
+  expect(g.words.map((r) => r.text)).toEqual(["heading", "code"]);
+  expect(g.words[1]!.colour).not.toBe(g.words[0]!.colour);
+});
+
+test("for choosing, the same reply is the same notes however often it's played", async () => {
+  const rec = await recording("egg");
+  for (const d of DIRECTIONS) {
+    const [one, two] = ["show-1", "show-9"].map((id) => score(direction(d.id), unfold(rec, 0, id, 5).events, 5, () => ({ near: 1, tired: 0, voices: 1, seat: 0, hour: 10 })).filter((n): n is Note => n.type === "note").map((n) => [n.at, n.midi, n.role]));
+    expect(one!.length).toBeGreaterThan(5);
+    expect(two).toEqual(one!);
+  }
 });

@@ -8,7 +8,7 @@ import { surface } from "../src/look/surface";
 
 /** For choosing by ear in two minutes. Same replies, every direction, switch at any moment. */
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-const REPLIES: [string, string][] = [["question", "a short answer"], ["essay", "talking"], ["code", "code"], ["list", "a list"], ["thinking", "thinks, gets stuck, finishes"], ["which", "asks you something"]];
+const REPLIES: [string, string][] = [["egg", "a short answer"], ["essay", "talking"], ["code", "code"], ["list", "a list"], ["thinking", "thinks, gets stuck, finishes"], ["which", "asks you something"]];
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"];
 
 async function main(): Promise<void> {
@@ -21,6 +21,7 @@ async function main(): Promise<void> {
   const [last, bit] = location.hash.slice(1).split(",");
   const show = new Show(glass, () => room($("stage"), $("asked")), (DIRECTIONS.find((d) => d.id === last) ?? DIRECTIONS[0]!).id);
   stir(show);
+  show.fair = true;
   asked($("asked"), show);
   show.writing.tall = () => $("stage").clientHeight;
   show.onNote = (n) => {
@@ -39,7 +40,14 @@ async function main(): Promise<void> {
     mark();
     // Until you've picked: the same one again, so all you have to do is change the sound.
     clearTimeout(round);
-    if (m === "over" && show.loud) round = window.setTimeout(() => document.visibilityState === "visible" && show.mood === "over" && void play(), 600);
+    // Not before it has finished ringing, though. The endings are half of it.
+    const since = performance.now();
+    const again = (): void => {
+      if (show.mood !== "over") return;
+      if (!show.quiet && performance.now() - since < 9000) round = window.setTimeout(again, 150);
+      else round = window.setTimeout(() => document.visibilityState === "visible" && show.mood === "over" && void play(), 700);
+    };
+    if (m === "over" && show.loud) again();
   };
   // Until someone presses something it's a silent film, and nothing says it's playing.
   const open = async (): Promise<void> => {
@@ -48,8 +56,14 @@ async function main(): Promise<void> {
       $("loud").textContent = "this browser won't let me make sound";
       throw e;
     });
+    if (!$("loud").hidden) woke = performance.now();
     $("loud").hidden = true;
   };
+  let woke = -Infinity;
+  /** The second half of a double click lands on whatever has just turned up there. */
+  $("stage").addEventListener("click", (e) => performance.now() - woke < 400 && e.detail > 1 && (e.stopPropagation(), e.preventDefault()), true);
+  // A button that's been clicked keeps the keyboard, and space would press it again. Tab gets it back.
+  document.addEventListener("click", (e) => e.detail > 0 && (e.target as Element).closest<HTMLElement>("button")?.blur());
   const play = async (id = reply): Promise<void> => {
     reply = id;
     await open();

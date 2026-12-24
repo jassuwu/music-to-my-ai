@@ -26,6 +26,18 @@ interface Style {
   readonly scale: number;
   readonly lead: number;
 }
+/** A word that belongs to the page and not to a reply. */
+export interface Sign {
+  readonly id: string;
+  readonly text: string;
+  /** From the top of the page. `y` is what it stands on. */
+  readonly x: number;
+  readonly y: number;
+  readonly wide: number;
+  readonly size: number;
+  /** One for each letter, null until it's been played. None at all: it's a heading. */
+  readonly colours: (() => readonly (Rgb | null)[]) | null;
+}
 const HEAVY: Style = { font: (px) => `800 ${px}px rounded, ui-rounded, system-ui`, scale: 1, lead: 1.2 };
 const TITLE: Style = { ...HEAVY, scale: 1.18 };
 const QUIET: Style = { font: (px) => `500 ${px}px rounded, ui-rounded, system-ui`, scale: 0.78, lead: 1.25 };
@@ -36,6 +48,14 @@ export const LARGEST = 104;
 const PLAIN: Rgb = [0.6, 0.57, 0.74];
 /** As dark as a letter may be once its light has gone, 0-1. Blue would be lost on the water. */
 const DARKEST = 0.27;
+/** Stained, not painted: the colour at full strength, with a little of the room in it. */
+const stain = (c: Rgb | null | undefined, dim = false): string => {
+  const most = c ? Math.max(...c) : 1;
+  const it = PLAIN.map((p, i) => Math.min(1, c ? (c[i]! / most) * (dim ? 0.74 : 0.86) + p * (dim ? 0.24 : 0.16) : p * 0.8)) as unknown as Rgb;
+  return `rgb(${lighter(it, c ? (dim ? 0.36 : DARKEST) : 0).map((x) => Math.round(255 * x)).join(" ")})`;
+};
+/** A heading was never going to be played, so it's clear glass with the light behind it. */
+const CLEAR = "rgb(226 220 248)";
 const lighter = (c: Rgb, least: number): Rgb => {
   const [r, g, b] = c.map((x) => x * x) as [number, number, number];
   const now = 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -52,6 +72,10 @@ export class Writing {
   private many = 0;
   private largest = 0;
   size = 48;
+  /** The size of the average letter in the reply. */
+  private body = 48;
+  /** Further down the page. */
+  signs: readonly Sign[] = [];
   /** 1: the words. 0: all the player ever gets, which is how long they were. */
   private words = 1;
 
@@ -113,7 +137,7 @@ export class Writing {
       ink += r.size * r.text.length;
       letters += r.text.length;
     }
-    this.glass.size = letters ? ink / letters : lo;
+    this.glass.size = this.body = letters ? ink / letters : lo;
     this.draw();
   }
 
@@ -329,12 +353,7 @@ export class Writing {
     pen.lineJoin = "round";
     for (const r of this.runs) {
       if (r.piece >= this.shown || r.y < this.drawn - r.size || r.y > this.drawn + this.glass.tall + r.size) continue;
-      const c = this.colours[r.piece];
-      const most = c ? Math.max(...c) : 1;
-      // Stained, not painted: the colour at full strength, with a little of the room in it.
-      const stain = PLAIN.map((p, i) => Math.min(1, c ? (c[i]! / most) * (r.dim ? 0.74 : 0.86) + p * (r.dim ? 0.24 : 0.16) : p * 0.8)) as unknown as Rgb;
-      const tint = lighter(stain, c ? (r.dim ? 0.36 : DARKEST) : 0).map((x) => Math.round(255 * x));
-      pen.fillStyle = pen.strokeStyle = `rgb(${tint.join(" ")})`;
+      pen.fillStyle = pen.strokeStyle = stain(this.colours[r.piece], r.dim);
       pen.lineWidth = r.size * (r.dim ? 0.06 : 0.045);
       if (this.words > 0.01) {
         pen.globalAlpha = this.words;
@@ -364,6 +383,34 @@ export class Writing {
       pen.fillRect(0, -this.glass.tall, this.glass.wide, this.glass.tall + top + 20);
       pen.globalCompositeOperation = "source-over";
     }
+    if (this.signs.length > 0) this.sign();
     this.glass.written();
+  }
+
+  private sign(): void {
+    const { pen, dpr, tall } = this.glass;
+    pen.setTransform(dpr, 0, 0, dpr, 0, -this.page * dpr);
+    pen.direction = "ltr";
+    // The glass is as thick as whatever's on the screen, and that changes as you go.
+    let letters = 20 * Math.max(0, 1 - this.page / this.tall());
+    let ink = letters * this.body;
+    for (const s of this.signs) {
+      if (s.y < this.page - s.size * 0.4 || s.y > this.page + tall + s.size) continue;
+      ink += s.size * s.text.length;
+      letters += s.text.length;
+      pen.font = HEAVY.font(s.size);
+      pen.lineWidth = s.size * 0.045;
+      const colours = s.colours?.();
+      for (let i = 0; i < s.text.length; ) {
+        let j = i + 1;
+        while (j < s.text.length && colours?.[j] === colours?.[i]) j++;
+        pen.fillStyle = pen.strokeStyle = colours ? stain(colours[i]) : CLEAR;
+        const x = s.x + pen.measureText(s.text.slice(0, j)).width - pen.measureText(s.text.slice(i, j)).width;
+        pen.fillText(s.text.slice(i, j), x, s.y);
+        pen.strokeText(s.text.slice(i, j), x, s.y);
+        i = j;
+      }
+    }
+    if (letters > 0) this.glass.size = ink / letters;
   }
 }

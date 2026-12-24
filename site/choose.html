@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="style.css" />
     <style>
       .desk { gap: 14px; }
+      .top p { font-size: 17px; color: var(--soft); }
       .pick { margin: 0; user-select: text; -webkit-user-select: text; }
       .pick code { font-size: 0.95em; }
       .pick .chip { margin: 0 4px; padding: 4px 13px; }
@@ -48,7 +49,7 @@
           <button class="chip" id="top" type="button">from the start</button>
           <button class="chip" id="stop" type="button">stop</button>
         </div>
-        <p class="pick" id="pick" hidden>this one? <code></code><button class="chip" type="button">copy</button> in the folder this came from, and it's what everyone hears first.</p>
+        <p class="pick" id="pick" hidden>this one? run this in the project folder, and everyone hears it first: <code></code><button class="chip" type="button">copy</button></p>
       </div>
     </section>
     <script src="choose.js"></script>

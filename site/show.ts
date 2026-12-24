@@ -16,6 +16,7 @@ import { Writing } from "./writing";
  */
 const URLS = { worklet: "worklet.js", url: (path: string) => path };
 
+const FAIR = 5;
 export type Mood = "idle" | "playing" | "over";
 
 export class Show {
@@ -35,13 +36,16 @@ export class Show {
   private block = 0;
 
   /** Somewhere else for the light to go, if the words are out of sight. `k` is how far through it is, 0-1. */
-  spot: ((k: number) => readonly [number, number]) | null = null;
+  spot: ((k: number) => readonly [number, number] | null) | null = null;
   /** How far down the page is. */
   page: () => number = () => 0;
   private starts = 0;
   private lastFrame = 0;
   /** Null: as sharp as it goes, however long that takes. */
   sharp: Sharp | null = new Sharp();
+
+  /** The same reply is the same notes, every time. For telling sounds apart; anywhere else it would wear thin. */
+  fair = false;
 
   mood: Mood = "idle";
   onMood: (m: Mood) => void = () => {};
@@ -84,9 +88,14 @@ export class Show {
     return performance.now() / 1000;
   }
 
+  /** Nothing ringing any more. */
+  get quiet(): boolean {
+    return (this.stage?.level ?? 0) < 0.0012;
+  }
+
   /** Must start inside a click or a key. */
   open(): Promise<Stage> {
-    this.opening ??= Stage.open({ ...URLS, volume: 1.35, seed: Math.floor(Math.random() * 1e9) }).then(async (s) => {
+    this.opening ??= Stage.open({ ...URLS, volume: 1.35, seed: this.fair ? FAIR : Math.floor(Math.random() * 1e9) }).then(async (s) => {
       await s.use(this.sound);
       s.onGestures((list) => this.take(list));
       this.stage = s;
@@ -113,10 +122,12 @@ export class Show {
     const id = `show-${++this.runs}`;
     this.last = rec;
     const s = this.stage;
-    const seed = this.runs * 7919 + Math.floor(Math.random() * 1000);
+    const seed = this.fair ? FAIR : this.runs * 7919 + Math.floor(Math.random() * 1000);
+    // Whoever's playing remembers what they've played, so: someone new, who doesn't.
+    if (this.fair) void s?.use(this.sound);
     const sc = { ...this.scene, ...scene, hour: new Date().getHours() };
     // Working the notes out takes a moment, so in silence that comes first.
-    const early = s ? [] : score(direction(this.sound), unfold(rec, 0, id, seed).events, this.runs, () => sc);
+    const early = s ? [] : score(direction(this.sound), unfold(rec, 0, id, seed).events, this.fair ? FAIR : this.runs, () => sc);
     const from = (s ? s.now() : performance.now() / 1000) + 0.25;
     const { arrivals, events } = unfold(rec, from, id, seed);
     this.onAsked(rec.title);
@@ -191,6 +202,11 @@ export class Show {
     this.writing.set(this.typed);
   }
 
+  /** How far through the reply a note is, 0-1. */
+  through(n: Note): number {
+    return Math.min(1, Math.max(0, (n.at - this.starts) / Math.max(1, this.ends - this.starts)));
+  }
+
   get typing(): boolean {
     return this.reader !== null;
   }
@@ -223,7 +239,7 @@ export class Show {
       while (this.due.length > 0 && this.due[0]!.at <= now) {
         const n = this.due.shift()!;
         // The tab was away. Nobody needs a hundred lights at once.
-        if (now - n.at < 0.4) this.writing.sound(n, this.spot?.(Math.min(1, (n.at - this.starts) / Math.max(1, this.ends - this.starts))));
+        if (now - n.at < 0.4) this.writing.sound(n, this.spot?.(this.through(n)));
         this.writing.colour(n);
         this.lastLight = now;
         this.onNote(n);

@@ -5,6 +5,7 @@ import { asked, room } from "./asked";
 import { link, opened, pasted, trim } from "./link";
 import { pocket } from "./pocket";
 import { Show } from "./show";
+import { Signs } from "./signs";
 import { stir } from "./stir";
 import { surface } from "../src/look/surface";
 
@@ -31,12 +32,14 @@ async function main(): Promise<void> {
   show.writing.tall = () => $("stage").clientHeight;
   show.page = () => {
     glass.down = scrollY;
-    glass.lit = 1 - 0.62 * Math.min(1, scrollY / (innerHeight * 0.8));
+    glass.lit = 1 - 0.36 * Math.min(1, scrollY / (innerHeight * 0.8));
     return scrollY;
   };
 
   asked($("asked"), show);
+  const signs = new Signs(show, replies);
   show.onNote = (n) => {
+    signs.note(current, n, show.through(n));
     if (n.role === "bass") return;
     document.documentElement.style.setProperty("--lit", `rgb(${noteLight(n.midi).map((c) => shown(c * 1.3)).join(" ")})`);
   };
@@ -54,6 +57,7 @@ async function main(): Promise<void> {
     current = rec.id;
     before = words.value = "";
     if (sounding) await sounding;
+    signs.clear(rec.id);
     show.play(rec);
     $("read").textContent = rec.pieces.map((p) => p.text).join("");
     mark();
@@ -155,7 +159,7 @@ async function main(): Promise<void> {
     show.spot = row
       ? (k) => {
           const r = row.getBoundingClientRect();
-          return [r.left + r.width * (0.02 + 0.96 * k), r.top + r.height / 2];
+          return signs.spot(row.dataset.say ?? "", k) ?? [r.left + r.width * (0.02 + 0.96 * k), r.top + r.height / 2];
         }
       : null;
   };
