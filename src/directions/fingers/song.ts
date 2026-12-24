@@ -45,7 +45,8 @@ export class Song {
 
   constructor(seed: number, conversation: number, turn: number, hour: number) {
     // The conversation picks the guitar; the hour and the turn move the capo.
-    const own = rng(mix(seed, conversation));
+    // Not the seed: that's new every time the player is opened, and a conversation goes on.
+    const own = rng(mix(29, conversation));
     own();
     const book = Math.floor(own() * BOOKS.length);
     this.book = BOOKS[book]!;

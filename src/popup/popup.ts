@@ -15,6 +15,7 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const on = $<HTMLInputElement>("on");
 const volume = $<HTMLInputElement>("volume");
 const away = $<HTMLInputElement>("away");
+const over = $<HTMLInputElement>("over");
 const skip = $<HTMLInputElement>("skip");
 const againButton = $<HTMLButtonElement>("again");
 const keepButton = $<HTMLButtonElement>("keep");
@@ -45,6 +46,9 @@ function show(): void {
   // Not under someone's finger. What we hear back is always a moment old.
   if (document.activeElement !== volume) volume.value = String(Math.round(now.volume * 100));
   away.checked = now.away;
+  over.checked = now.over;
+  // Only worth the room when it's what's keeping us quiet, or was.
+  $("over-row").hidden = !now.over && !live?.quiet;
   skip.checked = here !== undefined && now.skip.includes(here);
   $("skip-row").hidden = here === undefined;
   $("skip-word").textContent = `not on ${here}`;
@@ -200,6 +204,7 @@ async function main(): Promise<void> {
   on.addEventListener("change", () => set({ on: on.checked }));
   volume.addEventListener("input", () => set({ volume: Number(volume.value) / 100 }));
   away.addEventListener("change", () => set({ away: away.checked }));
+  over.addEventListener("change", () => set({ over: over.checked }));
   skip.addEventListener("change", () => {
     if (here) set({ skip: skip.checked ? [...now.skip, here] : now.skip.filter((s) => s !== here) });
   });

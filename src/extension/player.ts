@@ -212,12 +212,13 @@ function apply(s: Settings): void {
   const switched = settings !== null && settings.sound !== s.sound;
   const silenced = settings?.on !== false && !s.on;
   settings = s;
-  house.wish({ volume: s.volume, muted: !s.on, away: s.away, skip: s.skip });
+  house.wish({ volume: s.volume, muted: !s.on, away: s.away, over: s.over, skip: s.skip });
   if (kept && s.skip.includes(kept.from)) kept = null;
   if (!stage) return;
   stage.volume = house.level(wall());
   if (silenced) stage.hush(0.3);
   if (switched) void use(stage, soundOf(s));
+  report();
 }
 
 chrome.runtime.onMessage.addListener((m: unknown) => {

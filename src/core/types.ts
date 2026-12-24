@@ -82,7 +82,11 @@ export interface Stroke {
   /** Characters so far in this sentence, and in the reply, before this stroke. */
   readonly sofar: number;
   readonly total: number;
-  /** 0-1, hashed from the text. The only trace of the words themselves. */
+  /**
+   * 0-1, for a composer to lean on where nothing else differs. In the lab it's
+   * hashed from the text, so runs repeat. In the extension it's a dice throw:
+   * a hash can be looked up, and then it's a word.
+   */
   readonly grain: number;
 }
 

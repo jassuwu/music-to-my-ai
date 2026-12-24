@@ -113,3 +113,12 @@ test("a tired house is quieter but never gone", () => {
   const worn = h.level(7200);
   expect(20 * Math.log10(worn / fresh)).toBeCloseTo(-5, 0);
 });
+
+test("someone who plays music in a tab all day can say so", () => {
+  const h = new House();
+  h.outside(true, 1);
+  expect(h.quiet(100)).toBe(true);
+  h.wish({ over: true });
+  expect(h.quiet(100)).toBe(false);
+  expect(h.outside(true, 101)).toBe(false);
+});

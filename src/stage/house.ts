@@ -11,11 +11,13 @@ export interface Wishes {
   readonly muted: boolean;
   /** Only play what you aren't watching. */
   readonly away: boolean;
+  /** Play even when another tab is making sound. */
+  readonly over: boolean;
   /** Sites it stays out of. */
   readonly skip: readonly string[];
 }
 
-export const WISHES: Wishes = { volume: 0.6, muted: false, away: false, skip: [] };
+export const WISHES: Wishes = { volume: 0.6, muted: false, away: false, over: false, skip: [] };
 
 /** Three replies are an ensemble. Four are a pub. */
 const CHAIRS = 3;
@@ -110,7 +112,7 @@ export class House {
 
   /** True while something other than the reply has the floor. */
   quiet(now: number): boolean {
-    return this.noisy || now - this.noisySince < MANNERS;
+    return !this.wishes.over && (this.noisy || now - this.noisySince < MANNERS);
   }
 
   /** The stage reports how long it has just been sounding. */

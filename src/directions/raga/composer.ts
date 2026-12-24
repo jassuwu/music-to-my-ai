@@ -143,7 +143,8 @@ export class RagaComposer implements Composer {
       if (alone) {
         this.voices.clear();
         this.raga = ragaAt(scene.hour);
-        this.sa = 50 + (mix % 4);
+        // Its Sa too, even if we've been put away and taken out again since.
+        this.sa = 50 + (hash(17, e.seed) % 4);
       }
       this.later = this.later.filter((g) => g.stream !== e.stream);
       const n = this.replies++;

@@ -20,11 +20,13 @@ export interface Settings {
   readonly sound: string;
   /** Only play tabs that aren't in front. */
   readonly away: boolean;
+  /** Play even when another tab is making sound. */
+  readonly over: boolean;
   /** Site ids it stays out of. */
   readonly skip: readonly string[];
 }
 
-export const SETTINGS: Settings = { on: true, volume: 0.6, sound: "", away: false, skip: [] };
+export const SETTINGS: Settings = { on: true, volume: 0.6, sound: "", away: false, over: false, skip: [] };
 
 /** A finished reply, as the player remembers it: when, how much, what kind. */
 export interface Kept {

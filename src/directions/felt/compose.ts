@@ -293,7 +293,7 @@ export class FeltComposer implements Composer {
       if (seed !== this.conversation) {
         // Sharp keys in the morning, flat ones at night: brighter, then warmer.
         const bright = Math.cos(((scene.hour - 10) / 24) * 2 * Math.PI);
-        const fifths = Math.round(bright * 2.2 - 1 + (((Math.imul(seed | 0, 48271) ^ Math.imul(this.seed, 7919)) >>> 3) % 4) - 1.5);
+        const fifths = Math.round(bright * 2.2 - 1 + ((Math.imul(seed | 0, 48271) >>> 3) % 4) - 1.5);
         this.home = (((fifths * 7) % 12) + 12) % 12;
         this.conversation = seed;
       }

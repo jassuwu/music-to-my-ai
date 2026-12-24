@@ -21,6 +21,7 @@ export function tidy(raw: Record<string, unknown>): Settings {
     volume,
     sound: typeof raw.sound === "string" ? raw.sound : SETTINGS.sound,
     away: raw.away === true,
+    over: raw.over === true,
     skip: Array.isArray(raw.skip) ? raw.skip.filter((x): x is string => typeof x === "string") : [],
   };
 }

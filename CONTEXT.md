@@ -4,7 +4,7 @@ Glossary for Music to My AI, a browser extension that turns streaming LLM replie
 
 - **Reply**: one assistant answer while it's still growing on the page.
 - **Arrival**: text that landed and where (prose, code, list…). Has words in it, so it never leaves the tab.
-- **Stroke**: what the player is told about an arrival: how long, how it ended, what kind of place it was in, whether it reads like a question, and a `grain` (0-1) drawn from the text so the same words sound the same. No words.
+- **Stroke**: what the player is told about an arrival: how long, how it ended, what kind of place it was in, whether it reads like a question, and a `grain` (0-1) to tell equal ones apart. No words, and nothing you could look a word up with: in the extension `grain` is a dice throw.
 - **Gesture**: a **Note** or a **Damp** (a hand on the strings). Every note names its `cause`: the time of the text, or the end, that made it. Nothing starts because time passed. This is the one rule kept from version one.
 - **Direction**: one answer to "what should this sound like". A **composer** (strokes in, gestures out) and an **instrument** (gestures in, samples out). What the popup calls a sound.
 - **Pack**: the recordings an instrument needs, with where each came from and its licence.
