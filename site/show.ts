@@ -31,6 +31,8 @@ export class Show {
   // Being typed.
   private reader: Reader | null = null;
   private typed: Arrival[] = [];
+  /** The last thing that was typed, once it was finished. */
+  wrote: readonly Arrival[] = [];
   private block = 0;
 
   /** Somewhere else for the light to go, if the words are out of sight. `k` is how far through it is, 0-1. */
@@ -115,6 +117,12 @@ export class Show {
     this.set("playing");
   }
 
+  /** Sit it further off, or closer, while it plays. 1: in front of you. 0: the next room. */
+  move(near: number): void {
+    this.scene = { ...this.scene, near };
+    this.stage?.move(near);
+  }
+
   /** Change instruments in the middle of a word. */
   async use(sound: string): Promise<void> {
     this.sound = sound;
@@ -170,6 +178,7 @@ export class Show {
 
   sent(): void {
     if (!this.reader || !this.stage) return;
+    this.wrote = this.typed;
     this.stage.hear(this.reader.end(this.stage.now() + 0.004, "done"), this.scene);
     this.reader = null;
     this.typed = [];
@@ -198,6 +207,7 @@ export class Show {
       }
     }
     while (this.booked.length > 0 && this.booked[0]!.at <= now) this.onBooked(this.booked.shift()!);
+    if (now > this.ends + 0.6 || (this.reader && now > (this.typed.at(-1)?.at ?? now) + 0.6)) this.writing.settle();
     if (this.mood === "playing" && now > this.ends + 0.1 && now - this.lastLight > 2.2 && this.due.length === 0) this.set("over");
     // After the end the light hangs on a little longer, as the notes do.
     this.glass.frame(t, now > this.ends ? 0.5 : 0.36);

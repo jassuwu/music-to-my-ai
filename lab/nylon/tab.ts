@@ -1,5 +1,5 @@
 /**
- * bun lab/fingers/tab.ts <reply> [--seed n] [--site pace] [--near 0..1]
+ * bun lab/nylon/tab.ts <reply> [--seed n] [--site pace] [--near 0..1]
  *
  * What the composer wrote, as tablature that runs down the page: one line per
  * stroke of the hand, low string on the left. For reading, not for shipping.
@@ -10,8 +10,8 @@ import { parseArgs } from "node:util";
 import { AT_HAND, type Composer, type Gesture, type Note, type ReplyEvent, type Scene } from "../../src/core/types";
 import { compose } from "../../src/stage/perform";
 import { events, recording } from "../streams";
-import { Fingers, HOW } from "../../src/directions/fingers/composer";
-import type { Song } from "../../src/directions/fingers/song";
+import { Fingers, HOW } from "../../src/directions/nylon/composer";
+import type { Song } from "../../src/directions/nylon/song";
 
 const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 export const name = (midi: number): string => `${NAMES[((Math.round(midi) % 12) + 12) % 12]}${Math.floor(Math.round(midi) / 12) - 1}`;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Note } from "../src/core/types";
 import { unfold } from "../lab/replay";
-import { recording } from "../lab/streams";
+import { FRONT, recording } from "../lab/streams";
 import type { Surface } from "../src/look/surface";
 import { Writing } from "../site/writing";
 import { CHOICES } from "../src/directions";
@@ -30,8 +30,9 @@ function page(wide: number, tall: number): Surface & { words: { text: string; x:
 }
 
 describe.each([["a laptop", 1440, 900, [138, 144, 190]], ["a phone", 390, 780, [132, 20, 210]]] as const)("the words on %s", (_, wide, tall, margin) => {
-  test.each(["hello", "code", "essay", "list", "table", "poem", "agent"])("%s", async (id) => {
-    const rec = await recording(id);
+  test.each(["front:hello", "front:think", "front:code", "front:ask", "front:poem", "code", "essay", "list", "table", "agent"])("%s", async (which) => {
+    const id = which.replace("front:", "");
+    const rec = await recording(id, {}, id === which ? undefined : FRONT);
     const { arrivals, events } = unfold(rec, 0, "a", 5);
     const g = page(wide, tall);
     const w = new Writing(g, margin);
@@ -60,8 +61,8 @@ describe.each([["a laptop", 1440, 900, [138, 144, 190]], ["a phone", 390, 780, [
 });
 
 test("a reply too long for the page goes up, and one that fits doesn't", async () => {
-  for (const [id, goes] of [["hello", false], ["long", true]] as const) {
-    const { arrivals } = unfold(await recording(id), 0, "a", 1);
+  for (const [rec, goes] of [[await recording("hello", {}, FRONT), false], [await recording("long"), true]] as const) {
+    const { arrivals } = unfold(rec, 0, "a", 1);
     const g = page(1440, 900);
     const w = new Writing(g, [138, 144, 190]);
     w.set(arrivals);
@@ -79,8 +80,26 @@ test("the next reply doesn't drag the last one's light back down", async () => {
   w.reveal(1e9);
   for (let i = 0; i < 300; i++) w.follow(1 / 60, 0, false);
   const slid = g.slid;
-  w.set(unfold(await recording("hello"), 0, "b", 1).arrivals);
+  w.set(unfold(await recording("hello", {}, FRONT), 0, "b", 1).arrivals);
   w.reveal(1e9);
   for (let i = 0; i < 60; i++) w.follow(1 / 60, 0, false);
   expect(g.slid).toBeCloseTo(slid);
+});
+
+test("no letter ends up too dark to read, or left out", async () => {
+  const lum = (c: string): number => [...c.matchAll(/\d+/g)].map((m) => (Number(m[0]) / 255) ** 2).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+  for (const id of ["think", "hello", "code"]) {
+    const { arrivals } = unfold(await recording(id, {}, FRONT), 0, "a", 1);
+    const g = page(1440, 900);
+    const w = new Writing(g, [138, 144, 190]);
+    w.set(arrivals);
+    w.reveal(1e9);
+    // Every pitch there is, and then nothing for the last few words.
+    for (let midi = 24; midi < 100; midi++) {
+      w.colour({ type: "note", at: 0, cause: arrivals[(midi * 7) % (arrivals.length - 3)]!.at, midi, vel: 0.5, hold: 1, pan: 0, role: "lead", near: 1, stream: "a" } as unknown as Note);
+      w.settle();
+      for (const r of g.words) expect(lum(r.colour)).toBeGreaterThan(0.25);
+    }
+    expect(g.words.filter((r) => r.colour === "rgb(122 116 151)")).toEqual([]);
+  }
 });

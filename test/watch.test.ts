@@ -636,3 +636,113 @@ describe("whatever happens", () => {
     expect(o.log).toEqual([]);
   });
 });
+
+/** Found by someone deciding whether to run this on their own chats. */
+describe("what a second reader found", () => {
+  for (const box of ['<form><textarea></textarea></form>', '<form><div contenteditable="true" class="tiptap ProseMirror"><p></p></div></form>'])
+    test(`the box you type in isn't the answer: ${box.slice(6, 60)}`, async () => {
+      const main = el("<main></main>");
+      el(box);
+      const o = watch("grok");
+      const p = el('<div class="message-bubble"><div class="response-content-markdown"><p></p></div></div>', main).querySelector("p")!;
+      await say(p, "Here is an answer, with quite enough words in it to be believed by now.", 60);
+      await wait(8000);
+      expect(o.begins()).toBe(1);
+      expect(o.how()).toBe("done");
+      expect(o.text()).toBe("Here is an answer, with quite enough words in it to be believed by now.");
+    });
+
+  test("an old chat that fills itself in over a second stays silent", async () => {
+    const o = watch("grok");
+    const m = el('<div class="response-content-markdown"></div>', el("<main></main>"));
+    for (const html of ["<p>Yesterday's answer, first bit.</p>", "<p>Then the second bit of it.</p>", "<pre><code>const x = 1;</code></pre>", "<p>And the last of it.</p>"]) {
+      m.insertAdjacentHTML("beforeend", html);
+      await wait(250);
+    }
+    await wait(8000);
+    expect(o.log).toEqual([]);
+  });
+
+  test("but one written a paragraph at a time is heard, if there's a way to stop it", async () => {
+    const o = watch("grok");
+    el('<button aria-label="Stop generating">x</button>');
+    const m = el('<div class="response-content-markdown"></div>', el("<main></main>"));
+    for (const word of ["one", "two", "three", "four"]) {
+      m.insertAdjacentHTML("beforeend", `<p>paragraph number ${word}, whole.</p>`);
+      await wait(400);
+    }
+    expect(o.begins()).toBe(1);
+  });
+
+  const TURN = (n: number, inside: string, extra = ""): string => `<article data-testid="conversation-turn-${n}"><div data-message-author-role="assistant">${inside}</div>${extra}</article>`;
+  test("scrolling up during a reply, where the page only keeps what's on screen, and back down", async () => {
+    const o = watch("chatgpt");
+    el('<button data-testid="stop-button" aria-label="Stop streaming">x</button>');
+    const main = el("<main></main>");
+    const turn = el(TURN(9, "<p></p>"), main);
+    await say(turn.querySelector("p")!, "The new answer goes on for a while and ", 60);
+    const before = o.got.length;
+    turn.remove();
+    el(TURN(3, "<p>An old answer from this morning, all of it.</p>", '<button data-testid="copy-turn-action-button">Copy</button>'), main);
+    await wait(1000);
+    main.innerHTML = "";
+    const back = el(TURN(9, "<p>The new answer goes on for a while and never once stops for breath </p>"), main);
+    await wait(300);
+    await say(back.querySelector("p")!, "until it does.", 60);
+    const after = o.got.slice(before).map((a) => a.text).join("");
+    expect(after).not.toContain("The new answer");
+    expect(after).toContain("until it does.");
+  });
+
+  test("a new answer that opens the way the last one did is still heard from the start", async () => {
+    const o = watch("claude");
+    for (const rest of ["the first time.", "another time altogether."]) {
+      const m = el('<div data-is-streaming="true"><p></p></div>');
+      await say(m.querySelector("p")!, `Good question, and there are two answers, ${rest}`);
+      m.setAttribute("data-is-streaming", "false");
+      await wait(500);
+    }
+    expect(o.hows).toEqual(["done", "done"]);
+    expect(o.text().match(/Good question/g)?.length).toBe(2);
+  });
+
+  test("esc stops it: that's stopped, not done. Esc for something else isn't", async () => {
+    const o = watch("claude");
+    const esc = (): unknown => doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }) as never);
+    const m = el('<div data-is-streaming="true"><p></p></div>');
+    await say(m.querySelector("p")!, "Half of a ");
+    esc();
+    m.setAttribute("data-is-streaming", "false");
+    await wait(500);
+    expect(o.how()).toBe("stopped");
+    const n = el('<div data-is-streaming="true"><p></p></div>');
+    await say(n.querySelector("p")!, "A whole ");
+    esc();
+    await wait(1200);
+    await say(n.querySelector("p")!, "answer, with a menu closed half way.");
+    n.setAttribute("data-is-streaming", "false");
+    await wait(500);
+    expect(o.how()).toBe("done");
+  });
+
+  test("a very long reply is looked at less often, and nothing's missed", async () => {
+    // A clock that says counting took as long as it does on a real page.
+    let extra = 0;
+    let looks = 0;
+    const o = watch("claude", () => Date.now() / 1000 + extra);
+    const w = o.w as unknown as { look(): void };
+    const look = w.look.bind(o.w);
+    w.look = () => (looks++, look());
+    const m = el('<div data-is-streaming="true"><p>So. </p></div>');
+    await wait(60);
+    const p = m.querySelector("p")!;
+    Object.defineProperty(m, "textContent", { get() { extra += 0.005; return p.textContent; } });
+    looks = 0;
+    await say(p, "word ".repeat(100), 30);
+    expect(looks).toBeLessThan(40);
+    m.setAttribute("data-is-streaming", "false");
+    await wait(600);
+    expect(o.text()).toBe(`So. ${"word ".repeat(100)}`);
+    expect(o.how()).toBe("done");
+  });
+});

@@ -62,3 +62,23 @@ test("changing direction mid-reply fades rather than cuts", async () => {
   expect(jump).toBeLessThan(0.02);
   expect(loud(after)).toBeGreaterThan(0);
 });
+
+test("a reply that's been booked can still be moved to the next room", async () => {
+  const d = direction("nylon");
+  const packs = await loadPacks(d.packs);
+  const near = async (moves: boolean): Promise<number[]> => {
+    const band = new Band(RATE);
+    const seen: number[] = [];
+    band.onGesture = (g) => g.type === "note" && g.at > 3 && seen.push(g.near);
+    band.use(d, packs, 1);
+    for (const e of events(await recording("essay"), 0.5)) band.hear(e, AT_HAND);
+    run(band, 2);
+    if (moves) band.move(0);
+    run(band, 4);
+    return seen;
+  };
+  expect((await near(false)).every((n) => n === 1)).toBe(true);
+  const after = await near(true);
+  expect(after.length).toBeGreaterThan(3);
+  expect(after.every((n) => n < 0.5)).toBe(true);
+});

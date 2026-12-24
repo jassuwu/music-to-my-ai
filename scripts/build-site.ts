@@ -8,13 +8,15 @@
  */
 import { cp, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { recording } from "../lab/streams";
+import { Glob } from "bun";
+import { FRONT, recording } from "../lab/streams";
 import { DIRECTIONS } from "../src/directions";
 import { bundle } from "./build";
 import { copyPacks } from "./packs";
 
 const OUT = "dist-site";
-const SAY = ["hello", "question", "code", "list", "essay", "thinking", "which", "table", "poem", "error", "done", "agent", "long", "clip", "promo"];
+/** Long ones, like the ones you really get, to choose a sound by. */
+const LONG = ["question", "essay", "code", "list", "thinking", "which"];
 
 if (!process.argv.includes("--only-serve")) await build();
 
@@ -34,7 +36,8 @@ async function build(): Promise<void> {
     cp("assets/icons", `${OUT}/icons`, { recursive: true }),
     cp("assets/promo.png", `${OUT}/promo.png`),
     copyPacks(DIRECTIONS, OUT),
-    Bun.write(`${OUT}/replies.json`, JSON.stringify(await Promise.all(SAY.map((id) => recording(id))))),
+    Bun.write(`${OUT}/replies.json`, JSON.stringify(await Promise.all([...new Glob("*.md").scanSync(FRONT)].sort().map((f) => recording(f.slice(0, -3), {}, FRONT))))),
+    Bun.write(`${OUT}/long.json`, JSON.stringify(await Promise.all(LONG.map((id) => recording(id))))),
   ]);
   console.log(`built ${OUT}/`);
 }

@@ -13,7 +13,7 @@ import type { Happening } from "./transcripts";
  *
  * I put landings through all three directions three ways and read the scores:
  *
- *   one stroke       felt and fingers play a rolled chord, raga a single note.
+ *   one stroke       felt and nylon play a rolled chord, raga a single note.
  *                    a question sounds like a statement, a list like a paragraph
  *   six even slices  fine for a sentence or two. for a page of text every slice
  *                    is a lump of its own: felt rolls six deep chords in a second

@@ -45,6 +45,7 @@ bun test          # includes three simulated working days
 bun run check     # permissions, privacy, licences, versions
 bun run package   # the zip
 bun run site      # dist-site/. add --serve to look at it, /choose to compare sounds
+bun run pick      # which sound goes first
 bun run bench     # fake chat pages that stream like the real ones
 ```
 

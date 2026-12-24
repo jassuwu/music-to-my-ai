@@ -12,7 +12,8 @@
     "site": "bun run scripts/build-site.ts",
     "package": "bun run scripts/package.ts",
     "bench": "bun run bench/serve.ts",
-    "listen": "bun run src/listen/serve.ts"
+    "listen": "bun run src/listen/serve.ts",
+    "pick": "bun run scripts/pick.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.14",

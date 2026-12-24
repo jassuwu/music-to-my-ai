@@ -37,8 +37,9 @@ test("other sound stops it, and it comes back on a new sentence", () => {
   h.outside(false, 10);
   // A call has pauses.
   expect(h.admit(stroke("a", 12, true), 12, 10)).toEqual([]);
-  expect(h.admit(stroke("a", 15, false), 15, 10)).toEqual([]);
-  expect(types(h.admit(stroke("a", 16, true), 16, 10))).toEqual(["begin", "stroke"]);
+  expect(h.admit(stroke("a", 95, true), 95, 10)).toEqual([]);
+  expect(h.admit(stroke("a", 101, false), 101, 10)).toEqual([]);
+  expect(types(h.admit(stroke("a", 102, true), 102, 10))).toEqual(["begin", "stroke"]);
 });
 
 test("changing tabs is a walk to the next room", () => {

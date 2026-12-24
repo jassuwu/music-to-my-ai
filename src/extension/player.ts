@@ -2,6 +2,7 @@ import type { Place, ReplyEvent, Scene } from "../core/types";
 import { join } from "../music/gather";
 import { House } from "../stage/house";
 import { Stage } from "../stage/live";
+import { sample } from "./sample";
 import { soundOf } from "./sound";
 import { isFor, isOurs, send, type Briefing, type FromTab, type Kept, type Settings, type ToPopup, type ToTab, type Trouble } from "./wire";
 
@@ -27,6 +28,9 @@ let stage: Stage | null = null;
 let settings: Settings | null = null;
 /** Landed before the player was up. */
 let early: Heard[] = [];
+/** May what's sounding be counted? Not if it's from a private window. */
+let counting = true;
+let unsaved = false;
 let replaying = false;
 let replays = 0;
 let trouble: Trouble = "";
@@ -110,6 +114,7 @@ function hear({ event, front, keep }: Heard): void {
   if (e.type === "begin") tellPopups({ t: "begin" });
   const admitted = house.admit(e, now, hour());
   if (e.type === "begin") house.look(e.stream, front || popups.size > 0, now);
+  if (admitted.length > 0) counting = keep;
   for (const { event: ev, scene } of admitted) play(stage, ev, scene);
 }
 
@@ -153,6 +158,7 @@ function remember(e: ReplyEvent): void {
 }
 
 function save(): void {
+  unsaved = false;
   void send({ to: "background", t: "remember", tally: house.tally, kept });
 }
 
@@ -170,13 +176,13 @@ function tellPopups(m: ToPopup): void {
   }
 }
 
-/** Play the last reply again, because someone asked to. Booked ahead, so no timer can trip it. */
+/** Play the last reply again, because someone asked to, or a made-up one if there isn't a last. Booked ahead, so no timer can trip it. */
 async function again(sound: string): Promise<void> {
   const s = await ready;
   if (talking.size > 0) return;
   stopReplay();
   await use(s, sound);
-  if (!kept) return;
+  counting = true;
   replaying = true;
   report();
   tellPopups({ t: "begin" });
@@ -184,7 +190,7 @@ async function again(sound: string): Promise<void> {
   const scene = { near: 1, tired: 0, voices: 1, seat: 0, hour: hour() };
   let at = s.now() + 0.15;
   let before = 0;
-  for (const e of kept.events) {
+  for (const e of kept?.events ?? sample()) {
     // Long waits were the model's. Nobody needs those twice.
     at += Math.min(1.2, Math.max(0, e.at - before));
     before = e.at;
@@ -245,7 +251,7 @@ async function open(): Promise<Stage> {
     apply(brief.settings);
     if (brief.tally) house.restore(brief.tally);
     kept = brief.kept;
-    house.outside(brief.audible, wall() - (brief.audible ? 0 : 60));
+    house.others = brief.others;
   }
   s.volume = house.level(wall());
   s.onTrouble = (what) => {
@@ -262,7 +268,7 @@ async function open(): Promise<Stage> {
       replaying = false;
       report();
     }
-    save();
+    if (unsaved) save();
   };
   s.onLevel = beat;
   stage = s;
@@ -290,7 +296,10 @@ function beat(rms: number): void {
     trouble = "";
     report();
   }
-  if (rms > 0.0004) house.sounded(1 / 16, now);
+  if (rms > 0.0004 && counting) {
+    house.sounded(1 / 16, now);
+    unsaved = true;
+  }
   if (++beats % 4 !== 0) return;
   for (const [port, streams] of tabs) {
     if (streams.size === 0) continue;

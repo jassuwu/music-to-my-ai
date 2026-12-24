@@ -25,9 +25,11 @@ Tabs talk to the player down their own port, so a reply never waits for the back
 
 The text goes into `Reader` in the tab and strokes come out. A stroke has lengths, punctuation class, position and time. It used to carry a hash of the text, and a dictionary turned all 32 pieces of a test reply back into words. Now that number is random. The conversation's address becomes one of 256 numbers, so it can't be looked up either.
 
-The strokes of the last reply stay in `storage.session`, which is memory, until the browser quits. Nothing is kept from a private window or from a site you told it to leave alone. Off means it doesn't look at the page.
+The strokes of the last reply stay in `storage.session`, which is memory, until the browser quits. Nothing is kept from a private window, not even how long it played, or from a site you told it to leave alone. Off means it doesn't look at the page.
 
-Someone who already had your unlocked computer could learn how long the last reply was, when it came, and where its commas were.
+In the same memory: how many minutes it has played today, so it can tire, and how long some other tab has been making sound, so it can tell a call from a ping.
+
+Someone who already had your unlocked computer could learn how long the last reply was, when it came, and how long each piece of it was. Lengths say more than you'd think: people have guessed at text from the lengths of its pieces. So it's one reply, and it's gone when the browser closes.
 
 ## what each page is trusted for
 
@@ -45,8 +47,15 @@ In headless Chrome 159 against the pretend pages in `bench/`, on a busy Mac:
 
 - Text to the first note: 55 ms, of which 24 is the sound hardware. From cold it's 58 if the stop button showed 0.7 s ahead, about 600 if nothing did.
 - On a page with 200 messages and 44,000 elements: 0.10 to 0.15 ms per bit of text, under half a percent of a core.
+- A long reply has to be counted again each time it grows: 0.1 ms at 2,000 characters, 2 at 48,000, 5 at 141,000. So the longer it takes to count, the less often it looks, down to four times a second.
 
 Again with `bun bench/latency.ts` and `bun bench/cost.ts`. `bun bench/stills.ts` looks at the popup in light, dark, high contrast and by keyboard. All three need `CHROME=` or a headless Chrome in `~/.t3/tools`.
+
+## when it gets out of the way
+
+Another tab makes sound and it stops. A ping, and it's back four seconds later. More than five seconds of sound lately and it waits a minute and a half, because a call's tab is silent while you're the one talking. If it comes back too early it waits twice as long next time, up to ten minutes. `src/stage/manners.ts`.
+
+It can't hear a call in a desktop app. That's what the shortcut's for.
 
 ## what Chrome does, from its docs and source
 

@@ -1,5 +1,6 @@
 import type { Gesture, Place, ReplyEvent, Stroke } from "../core/types";
 import type { Tally } from "../stage/house";
+import type { Noise } from "../stage/manners";
 
 /**
  * Who says what to whom.
@@ -55,7 +56,8 @@ export interface Briefing {
   readonly settings: Settings;
   readonly tally: Tally | null;
   readonly kept: Kept | null;
-  readonly audible: boolean;
+  /** What other tabs have been up to, wall-clock seconds. */
+  readonly others: Noise;
 }
 
 /** content → player, down the port named "reply". */

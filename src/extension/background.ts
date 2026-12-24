@@ -1,5 +1,6 @@
 import { change, onSettings, settings } from "./settings";
 import type { Tally } from "../stage/house";
+import { noise, QUIET, type Noise } from "../stage/manners";
 import { isFor, isOurs, send, type Briefing, type Kept, type Message } from "./wire";
 
 /**
@@ -39,6 +40,22 @@ async function audible(): Promise<boolean> {
   return tabs.some((t) => !t.mutedInfo?.muted);
 }
 
+/**
+ * Asked every time a tab starts or stops, player or no player: a call that's
+ * been going for ten minutes is a call, even if nobody was here to notice.
+ */
+let listening: Promise<Noise> = Promise.resolve(QUIET);
+function others(): Promise<Noise> {
+  const next = async (): Promise<Noise> => {
+    const { others: was = QUIET } = (await chrome.storage.session.get("others")) as { others?: Noise };
+    const is = noise(was, await audible(), Date.now() / 1000);
+    if (is !== was) await chrome.storage.session.set({ others: is });
+    return is;
+  };
+  // One at a time, or two tabs at once would each write over the other.
+  return (listening = listening.then(next, next));
+}
+
 async function answer(m: Extract<Message, { to: "background" }>): Promise<unknown> {
   if (m.t === "wake") return (await settings()).on ? wake() : false;
   if (m.t === "remember") {
@@ -48,7 +65,7 @@ async function answer(m: Extract<Message, { to: "background" }>): Promise<unknow
   }
   const { tally = null, kept = null } = (await chrome.storage.session.get(["tally", "kept"])) as { tally?: Tally; kept?: Kept };
   if (m.t === "last") return kept;
-  return { settings: await settings(), tally, kept, audible: await audible() } satisfies Briefing;
+  return { settings: await settings(), tally, kept, others: await others() } satisfies Briefing;
 }
 
 chrome.runtime.onMessage.addListener((m: unknown, from, reply) => {
@@ -59,17 +76,14 @@ chrome.runtime.onMessage.addListener((m: unknown, from, reply) => {
   return true;
 });
 
+async function told(): Promise<void> {
+  const { on } = await others();
+  if (await up()) await send({ to: "player", t: "outside", audible: on });
+}
 chrome.tabs.onUpdated.addListener((_, what) => {
-  if (what.audible === undefined && what.mutedInfo === undefined) return;
-  void up().then(async (yes) => {
-    if (yes) await send({ to: "player", t: "outside", audible: await audible() });
-  });
+  if (what.audible !== undefined || what.mutedInfo !== undefined) void told();
 });
-chrome.tabs.onRemoved.addListener(() => {
-  void up().then(async (yes) => {
-    if (yes) await send({ to: "player", t: "outside", audible: await audible() });
-  });
-});
+chrome.tabs.onRemoved.addListener(() => void told());
 
 onSettings((s) => {
   void badge(s.on);

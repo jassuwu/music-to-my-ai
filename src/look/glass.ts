@@ -343,8 +343,10 @@ export class Glass {
   light(x: number, y: number, colour: Rgb, reach: number, push: readonly [number, number] = [0, 0]): void {
     const at = [x / this.wide, 1 - y / this.tall];
     const ratio = this.wide / this.tall;
-    const r = reach / this.tall;
-    this.run("splat", this.ink[1], { x: this.ink[0].t, at, what: [...colour], r, ratio });
+    // Someone who asked for less movement didn't ask for flashes instead.
+    const r = (reach * (this.still ? 1.35 : 1)) / this.tall;
+    const k = this.still ? 0.4 : 1;
+    this.run("splat", this.ink[1], { x: this.ink[0].t, at, what: colour.map((c) => c * k), r, ratio });
     this.ink.reverse();
     if (!this.still && (push[0] || push[1])) {
       this.run("splat", this.flow[1], { x: this.flow[0].t, at, what: [push[0] / this.tall, -push[1] / this.tall, 0], r: r * 1.6, ratio });

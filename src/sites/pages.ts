@@ -1,5 +1,6 @@
 import type { Page, State } from "./watch";
 import type { Site } from "./index";
+import { CONTROL } from "./place";
 
 const all = (sel: string): Element[] => [...document.querySelectorAll(sel)];
 
@@ -50,7 +51,10 @@ const guessed: Page = {
   busy,
   replies() {
     const shapes = document.querySelectorAll(MESSAGE);
-    let m = shapes[shapes.length - 1];
+    let i = shapes.length - 1;
+    // The box you type in comes last, and on grok and mistral it's a "ProseMirror".
+    while (i >= 0 && shapes[i]!.closest(CONTROL)) i--;
+    let m = shapes[i];
     if (!m) return [];
     // Out to the whole reply, so a new paragraph isn't a new message.
     for (let up = m.parentElement?.closest(MESSAGE); up; up = up.parentElement?.closest(MESSAGE)) {

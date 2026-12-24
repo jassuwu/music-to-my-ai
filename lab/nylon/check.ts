@@ -1,5 +1,5 @@
 /**
- * bun lab/fingers/check.ts [seeds]
+ * bun lab/nylon/check.ts [seeds]
  *
  * Every rule in docs/sound.md that lives in the notes, as numbers, over every
  * recording at every pace. No sound is made. Then the tune, held up against how
@@ -8,9 +8,9 @@
 import { AT_HAND, type Gesture, type Note, type ReplyEvent, type Scene } from "../../src/core/types";
 import { compose } from "../../src/stage/perform";
 import { events, recording } from "../streams";
-import { Fingers, HOW } from "../../src/directions/fingers/composer";
-import { playable } from "../../src/directions/fingers/fretboard";
-import type { Song } from "../../src/directions/fingers/song";
+import { Fingers, HOW } from "../../src/directions/nylon/composer";
+import { playable } from "../../src/directions/nylon/fretboard";
+import type { Song } from "../../src/directions/nylon/song";
 import { lines } from "./tab";
 
 export interface Take {

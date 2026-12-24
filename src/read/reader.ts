@@ -4,8 +4,8 @@ import type { Arrival, Begin, End, Stop, Stroke } from "../core/types";
  * Reads a reply the way someone sight-reading would: not for what it says, for
  * how it moves. Takes Arrivals (text), gives Strokes (no text).
  *
- * Runs in the tab. The sentence being written is the only text it keeps, and
- * only until the sentence ends.
+ * Runs in the tab. The two ends of the sentence being written are the only text
+ * it keeps, and only until the sentence ends.
  */
 
 const RANK: Record<Stop, number> = {
@@ -33,10 +33,14 @@ const ASKED = /[?？؟]$/;
 const BITS = /\s+|[^\s。！？｡।॥、，；：]+[。！？｡।॥、，；：」』）】]*|[。！？｡।॥、，；：」』）】]+/g;
 const WIDE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/g;
 
+/** How it opens is in the first few words, how it closes in the last. A log with no full stop in it can run to megabytes. */
+const HEAD = 120;
+const TAIL = 64;
+
 /** Two wide characters are about a word. */
 function countWords(text: string): number {
   const wide = text.match(WIDE)?.length ?? 0;
-  const rest = text.replace(WIDE, " ").match(/[^\s]*[\p{L}\p{N}][^\s]*/gu)?.length ?? 0;
+  const rest = text.replace(WIDE, " ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   return rest + Math.ceil(wide / 2);
 }
 
@@ -59,7 +63,10 @@ export class Reader {
   private block = -1;
   private blocks = 0;
   private sentences = 0;
-  private sentence = "";
+  /** The sentence under way: how it began, how it's going, and how long it is. */
+  private head = "";
+  private tail = "";
+  private size = 0;
   private total = 0;
   private line = "";
   private fresh = true;
@@ -89,19 +96,19 @@ export class Reader {
       this.block = a.block;
       this.blocks += 1;
       this.sentences = 0;
-      this.sentence = "";
+      this.forget();
       this.line = "";
       this.fresh = true;
     }
 
     // Leading whitespace alone is layout, not a sound. Keep it for the indent.
-    if (!code && this.sentence === "" && a.text.trim() === "" && !opens) {
+    if (!code && this.size === 0 && a.text.trim() === "" && !opens) {
       return null;
     }
 
     const begins = this.fresh;
-    const sofar = code ? this.line.length : this.sentence.length;
-    const asking = !code && ASKS.test((this.sentence + a.text).trimStart());
+    const sofar = code ? this.line.length : this.size;
+    const asking = !code && ASKS.test((this.size < HEAD ? this.head + a.text.slice(0, HEAD) : this.head).trimStart());
 
     let stop = "none" as Stop;
     let past = 0;
@@ -138,12 +145,12 @@ export class Reader {
         const tail = text.length - i;
         if (/^\s/.test(bit)) {
           strongest("word", tail);
-          this.sentence += " ";
+          this.say(" ");
           continue;
         }
         if (this.lastAsked && /[\p{L}\p{N}]/u.test(bit)) this.lastAsked = false;
-        this.sentence += bit;
-        const bare = this.sentence.trimStart().replace(CLOSERS, "");
+        this.say(bit);
+        const bare = this.tail.trimStart().replace(CLOSERS, "");
         // A dot at the very end of a piece may be "3." of "3.14"; the next
         // piece would tell, but a note can't wait for it.
         if (ASKED.test(bare)) {
@@ -156,7 +163,7 @@ export class Reader {
           strongest("clause", tail);
         }
       }
-      if (this.sentence.trim() === "") this.fresh = stop === "sentence" || stop === "question";
+      if (this.tail.trim() === "") this.fresh = stop === "sentence" || stop === "question";
     }
 
     const stroke: Stroke = {
@@ -188,6 +195,17 @@ export class Reader {
 
   private finish(asked: boolean): void {
     this.lastAsked = asked;
-    this.sentence = "";
+    this.forget();
+  }
+
+  private say(bit: string): void {
+    if (this.head.length < HEAD) this.head = (this.head + bit).slice(0, HEAD);
+    this.tail = (this.tail + bit.slice(-TAIL)).slice(-TAIL);
+    this.size += bit.length;
+  }
+
+  private forget(): void {
+    this.head = this.tail = "";
+    this.size = 0;
   }
 }

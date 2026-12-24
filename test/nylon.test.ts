@@ -1,11 +1,11 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { AT_HAND, type End, type Gesture, type Note, type ReplyEvent, type Scene } from "../src/core/types";
-import { BOOKS, HARMONY, ROADS, type Degree } from "../src/directions/fingers/book";
-import { impossible, lags, quantile, rush, take as play, type Take } from "../lab/fingers/check";
-import { fingers as direction } from "../src/directions/fingers";
-import { Fingers, HOW } from "../src/directions/fingers/composer";
-import { fingers, playable } from "../src/directions/fingers/fretboard";
-import type { Song } from "../src/directions/fingers/song";
+import { BOOKS, HARMONY, ROADS, type Degree } from "../src/directions/nylon/book";
+import { impossible, lags, quantile, rush, take as play, type Take } from "../lab/nylon/check";
+import { nylon as direction } from "../src/directions/nylon";
+import { Fingers, HOW } from "../src/directions/nylon/composer";
+import { fingers, playable } from "../src/directions/nylon/fretboard";
+import type { Song } from "../src/directions/nylon/song";
 import { compose, render } from "../src/stage/perform";
 import { loadPacks } from "../lab/packs";
 import { events, recording } from "../lab/streams";

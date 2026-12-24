@@ -15,6 +15,7 @@ export type ToWorklet =
   | { t: "use"; id: string; seed: number }
   | { t: "hear"; event: ReplyEvent; scene: Scene }
   | { t: "hush"; over: number }
+  | { t: "move"; near: number }
   | { t: "volume"; to: number };
 
 export type FromWorklet =
@@ -48,6 +49,7 @@ class Player extends AudioWorkletProcessor {
     if (m.t === "pack") this.packs.set(m.pack.id, m.pack);
     else if (m.t === "hear") band.hear(m.event, m.scene);
     else if (m.t === "hush") band.hush(m.over);
+    else if (m.t === "move") band.move(m.near);
     else if (m.t === "volume") band.volume = m.to;
     else {
       band.use(direction(m.id), this.packs, m.seed);

@@ -42,6 +42,9 @@ export interface Handlers {
 
 /** Don't look at the page more often than this. The first look is immediate. */
 const GLANCE = 0.025;
+/** A look means counting the reply, and a long one takes longer to count. This much of the time may go on it, within reason. */
+const COUNTING = 0.025;
+const LONGEST = 0.25;
 /** The page says it's done. Late pieces do turn up. */
 const SURE = 0.12;
 /** It had a way to stop it, and now it hasn't. chatgpt's blinks, so wait out a blink. */
@@ -66,6 +69,8 @@ const FRESH_SURE = 4000;
 const MOVING = 1;
 /** Enough of the beginning to know a reply again when it's been put back. */
 const OPENING = 24;
+/** A reply cut off half way and back within this long carries on. It doesn't start again. */
+const ABSENT = 600;
 
 const TEXT = 3;
 const BEFORE = 2; // Node.DOCUMENT_POSITION_PRECEDING
@@ -90,6 +95,9 @@ export class Watcher {
   private lastLook = -1;
   private lastScan = -1;
   private scanCost = 0;
+  private lookCost = 0;
+  /** Replies that went away unfinished, and how much of each had been played. */
+  private unfinished: { opening: string; length: number; at: number }[] = [];
   private goneAt = 0;
   private stopped = 0;
   private wrote = false;
@@ -128,13 +136,19 @@ export class Watcher {
         const b = e.target instanceof Element ? e.target.closest("button, [role=button]") : null;
         if (b && /\bstop\b/i.test(`${b.getAttribute("aria-label")} ${b.getAttribute("data-testid")}`)) this.stopped = this.now();
       });
+    // On claude, esc stops it too. If it was for something else, the next word says so.
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") this.stopped = this.now();
+    };
     const leave = (): void => this.finish("lost");
     document.addEventListener("click", click, true);
+    document.addEventListener("keydown", key, true);
     window.addEventListener("pagehide", leave);
     return () => {
       this.observer?.disconnect();
       clearTimeout(this.look_);
       document.removeEventListener("click", click, true);
+      document.removeEventListener("keydown", key, true);
       window.removeEventListener("pagehide", leave);
       this.finish("lost");
       this.forget();
@@ -159,6 +173,17 @@ export class Watcher {
   }
 
   private changed(records: readonly MutationRecord[]): void {
+    if (!this.note(records)) return;
+    const now = this.now();
+    // On a long page finding the newest reply is the dear part. Ration it.
+    const rest = this.elsewhere && !(this.live && this.reply?.isConnected) ? this.scanCost / SHARE - (now - this.lastScan) : 0;
+    const wait = Math.max(rest, Math.min(LONGEST, Math.max(GLANCE, this.lookCost / COUNTING)) - (now - this.lastLook));
+    if (wait <= 0) this.look();
+    else this.look_ ??= setTimeout(() => this.safely(() => this.look()), wait * 1000);
+  }
+
+  /** What changed, and whether any of it could matter. */
+  private note(records: readonly MutationRecord[]): boolean {
     const { reply } = this;
     let worth = false;
     for (const r of records) {
@@ -175,13 +200,7 @@ export class Watcher {
       else if (r.type === "characterData") this.changedNodes.add(r.target);
       else for (const n of r.addedNodes) this.changedNodes.add(n);
     }
-    if (!worth) return;
-    const now = this.now();
-    // On a long page finding the newest reply is the dear part. Ration it.
-    const rest = this.elsewhere && !(this.live && reply?.isConnected) ? this.scanCost / SHARE - (now - this.lastScan) : 0;
-    const wait = Math.max(rest, GLANCE - (now - this.lastLook));
-    if (wait <= 0) this.look();
-    else this.look_ ??= setTimeout(() => this.safely(() => this.look()), wait * 1000);
+    return worth;
   }
 
   private look(): void {
@@ -189,11 +208,15 @@ export class Watcher {
     this.look_ = undefined;
     const at = this.now();
     this.lastLook = at;
+    // Text we can see but haven't been told about would be counted and never played.
+    this.note(this.observer?.takeRecords() ?? []);
     this.find(at);
     const { reply } = this;
     if (!reply) return;
 
     const length = lengthOf(reply);
+    // One slow look is a hiccup. Slow every time is a long reply.
+    this.lookCost += (Math.min(0.02, this.now() - at) - this.lookCost) * 0.3;
     if (length < this.length) {
       this.proof = [];
       this.held = [];
@@ -252,15 +275,25 @@ export class Watcher {
 
   private meet(reply: Element, arriving: boolean): void {
     // Something newer has begun, so this one is over, whatever its page says.
+    if (this.live && !this.reply?.isConnected && this.opening.length >= OPENING) this.unfinished = [...this.unfinished.slice(-3), { opening: this.opening, length: this.length, at: this.now() }];
     this.finish(this.reply?.isConnected ? "done" : "lost");
     this.forget();
     this.reply = reply;
     const length = lengthOf(reply);
     const state = arriving ? this.page.state(reply) : "done";
     const first = !this.met.has(reply) && length < (state === "writing" && this.page.sure ? FRESH_SURE : FRESH);
-    this.length = arriving && first && state !== "done" ? 0 : length;
+    this.length = arriving && first && state !== "done" ? this.played(reply, length) : length;
     this.changedNodes = new Set([reply]);
     if (state !== "done") this.on.soon?.();
+  }
+
+  /** How much of this one has been heard already: some, if a page that only keeps what's on screen has brought it back. */
+  private played(reply: Element, length: number): number {
+    const text = reply.textContent ?? "";
+    const was = this.unfinished.find((a) => this.now() - a.at < ABSENT && text.startsWith(a.opening));
+    if (!was) return 0;
+    this.unfinished = this.unfinished.filter((a) => a !== was);
+    return Math.min(length, was.length);
   }
 
   private forget(): void {
@@ -305,8 +338,12 @@ export class Watcher {
 
   private grew(reply: Element, pieces: readonly { text: string; el: Element }[], at: number): void {
     const arrivals: Arrival[] = [];
+    /** Did a paragraph get longer? Whole ones turning up is a page being filled in. */
+    let longer = false;
     for (const { text, el } of pieces) {
       const w = whereIs(el, reply);
+      // The same one, or a longer copy put in its place.
+      if (w.block === this.blockEl || (this.blockEl && !this.blockEl.isConnected && (w.block.textContent?.length ?? 0) > text.length)) longer ||= /[\p{L}\p{N}]/u.test(text);
       if (w.block !== this.blockEl) {
         const old = this.blockEl;
         if (old?.isConnected && this.live && at - this.blockAt < MOVING) {
@@ -334,7 +371,7 @@ export class Watcher {
       if (!(this.page.sure && this.wrote)) {
         const recent = (x: number): boolean => at - x < PROOF_WINDOW;
         // Dots are what loaders are made of.
-        if (arrivals.some((a) => /[\p{L}\p{N}]/u.test(a.text))) this.proof.push(at);
+        if (longer || (this.wrote && arrivals.some((a) => /[\p{L}\p{N}]/u.test(a.text)))) this.proof.push(at);
         this.proof = this.proof.filter(recent);
         this.held = [...this.held.filter((a) => recent(a.at)), ...arrivals];
         if (this.proof.length < PROOF) return;
@@ -375,7 +412,9 @@ export class Watcher {
         how = "lost";
       } else if (state === "unknown") need = this.wrote ? GONE : PATIENCE;
     }
-    if (quiet >= need) this.finish(how);
+    // Something landed that hasn't been looked at yet. Nobody gets cut off on their last word.
+    if (quiet >= need && this.look_) this.look();
+    else if (quiet >= need) this.finish(how);
     else this.check = setTimeout(() => this.safely(() => this.settle()), Math.min(400, (need - quiet) * 1000 + 5));
   }
 

@@ -2,6 +2,7 @@ import type { Recording } from "../lab/replay";
 import { CHOICES } from "../src/directions";
 import { noteLight, shown } from "../src/look/colour";
 import { asked, room } from "./asked";
+import { link, opened, pasted, trim } from "./link";
 import { Show } from "./show";
 import { stir } from "./stir";
 import { surface } from "../src/look/surface";
@@ -9,7 +10,11 @@ import { surface } from "../src/look/surface";
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const CHIPS: [string, string][] = [["hello", "what is this?"], ["thinking", "think"], ["code", "write code"], ["list", "make a list"], ["which", "ask me something"], ["poem", "a poem"]];
+const CHIPS: [string, string][] = [["hello", "what is this?"], ["think", "think"], ["code", "write code"], ["list", "make a list"], ["ask", "ask me something"], ["poem", "a poem"]];
+
+/** Someone sent you this. Read once and taken off the address, so nothing else on the page sees it. */
+const sent = opened(location.hash);
+if (sent) history.replaceState(null, "", location.pathname);
 
 async function main(): Promise<void> {
   const replies = new Map(((await (await fetch("replies.json")).json()) as Recording[]).map((r) => [r.id, r]));
@@ -40,17 +45,42 @@ async function main(): Promise<void> {
   };
   show.onMood = mark;
 
-  const say = async (id: string): Promise<void> => {
-    const rec = replies.get(id);
-    if (!rec) return;
-    current = id;
-    words.value = "";
+  const play = async (rec: Recording): Promise<void> => {
+    current = rec.id;
+    before = words.value = "";
     if (sounding) await sounding;
     show.play(rec);
     $("read").textContent = rec.pieces.map((p) => p.text).join("");
     mark();
   };
+  const say = async (id: string): Promise<void> => {
+    const rec = replies.get(id);
+    if (!rec) return;
+    offer(null);
+    await play(rec);
+  };
 
+  /** Something of yours to send to someone. */
+  const share = $<HTMLButtonElement>("share");
+  let mine: Parameters<typeof link>[0] | null = null;
+  const offer = (pieces: typeof mine): void => {
+    mine = pieces && pieces.map((p) => p.text).join("").trim().length > 2 ? pieces : null;
+    share.hidden = !mine;
+    share.textContent = "copy a link that plays it";
+  };
+  share.addEventListener("click", () => {
+    if (!mine) return;
+    const url = `${location.origin}${location.pathname}${link(mine)}`;
+    navigator.clipboard.writeText(url).then(
+      () => (share.textContent = "copied. send it to someone"),
+      () => {
+        history.replaceState(null, "", url);
+        share.textContent = "it's in the address bar now";
+      },
+    );
+  });
+
+  let before = "";
   let sounding: Promise<unknown> | null = null;
   /** Inside a click or a key. */
   const wake = (): Promise<unknown> => {
@@ -77,7 +107,7 @@ async function main(): Promise<void> {
     b.dataset.say = id;
     $("chips").append(b);
   }
-  $("loud").addEventListener("click", () => void wake().then(() => say("hello")));
+  $("loud").addEventListener("click", () => void wake().then(() => (sent ? play(sent) : say("hello"))));
   document.addEventListener("click", (e) => {
     const id = (e.target as Element).closest<HTMLElement>("[data-say]")?.dataset.say;
     if (!id) return;
@@ -94,7 +124,6 @@ async function main(): Promise<void> {
     else void say(id);
   });
 
-  let before = "";
   words.addEventListener("keydown", () => void wake());
   words.addEventListener("input", () => {
     show.spot = null;
@@ -110,31 +139,56 @@ async function main(): Promise<void> {
       if (come) show.type(come);
     });
   });
-  words.addEventListener("blur", () => show.sent());
+  const finish = (): void => {
+    if (!show.typing) return;
+    show.sent();
+    offer(show.wrote);
+  };
+  words.addEventListener("blur", finish);
   $("say").addEventListener("submit", (e) => {
     e.preventDefault();
-    show.sent();
+    finish();
     before = words.value = "";
   });
-
-  const blind = $("blind");
-  blind.addEventListener("click", () => {
-    const to = blind.getAttribute("aria-pressed") === "true" ? 0 : 1;
-    blind.setAttribute("aria-pressed", String(to === 1));
-    blind.textContent = to ? "give me the words back" : "show me what it's told";
-    scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
-    const t0 = performance.now() + (scrollY > 200 ? 500 : 0);
-    const step = (): void => {
-      const k = Math.min(1, Math.max(0, (performance.now() - t0) / (calm ? 1 : 900)));
-      const eased = k * k * (3 - 2 * k);
-      show.writing.blind(to ? eased : 1 - eased);
-      if (k < 1) requestAnimationFrame(step);
-    };
-    step();
+  // A block of text isn't typing. It arrives the way a reply would.
+  words.addEventListener("paste", (e) => {
+    const text = trim(e.clipboardData?.getData("text/plain") ?? "");
+    if (text.length < 24) return;
+    e.preventDefault();
+    show.spot = null;
+    const rec = pasted(text);
+    void wake().then(() => play(rec)).then(() => offer(rec.pieces));
   });
 
+  // Two buttons, one by the words and one where it's explained.
+  const blinds = document.querySelectorAll<HTMLElement>("[data-blind]");
+  let shut = false;
+  for (const b of blinds)
+    b.addEventListener("click", () => {
+      shut = !shut;
+      for (const x of blinds) {
+        x.setAttribute("aria-pressed", String(shut));
+        x.textContent = shut ? "give me the words back" : "show me what it's told";
+      }
+      const away = scrollY > 200;
+      if (away) scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+      const t0 = performance.now() + (away ? 500 : 0);
+      const from = show.writing.shut;
+      const step = (): void => {
+        const k = Math.min(1, Math.max(0, (performance.now() - t0) / (calm ? 1 : 900)));
+        show.writing.blind(from + ((shut ? 1 : 0) - from) * k * k * (3 - 2 * k));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      step();
+    });
+
   // In silence first: a page can't make a sound until it's touched. It can show one.
-  show.play(replies.get("hello")!);
+  if (sent) {
+    $("asked").hidden = false;
+    $("asked").textContent = "somebody typed this for you.";
+    show.writing.onLaid(($("stage").clientHeight - $("desk").offsetHeight) * 0.6, room($("stage"), $("asked"))[1]);
+    $("loud").textContent = "hear it";
+  } else show.play(replies.get("hello")!);
   Object.assign(window, { show });
 }
 

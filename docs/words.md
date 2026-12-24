@@ -5,44 +5,52 @@ All of it is a draft. Change it where it lives, then change it here.
 ## the front page, `site/index.html` and `site/main.ts`
 
 - music to my ai
-- your ai talks, this plays it.
+- your ai talks, this plays it. a chrome extension for claude and chatgpt. · get it
 - buttons: turn the sound on · one moment · this browser won't let me make sound · what is this? · think · write code · make a list · ask me something · a poem
-- the box: or be the ai. type something
-- **you can hear what it's doing.** nothing to learn. a tune that hasn't landed makes you wait, and one that has lets you go. that's most of it.
+- show me what it's told · give me the words back
+- the box: or be the ai. type something, or paste it
+- after you've typed: copy a link that plays it · copied. send it to someone · it's in the address bar now
+- when you open one: somebody typed this for you. · hear it
+- **you can hear what it's doing.** nothing to learn. if it sounds unfinished, it is. press one.
 - thinking: low and slow, like someone humming next door.
 - talking: a tune. commas breathe. full stops don't quite close.
 - code: dry and even, a line at a time. the indents are the melody.
-- a list: one small figure, said again a step along. you'll know by the third.
+- a list: a short riff, one step over each time.
 - stuck: the last chord just hangs there.
 - done: it comes home. go and look.
 - your turn: it stops on the doorstep. it asked you something.
 - **all day, though.** most of the day you're not looking at the tab. then it plays from the next room: softer, darker, fewer notes. the endings still carry.
 - a long reply thins out as it goes. a call or a song in another tab, and it stops. two replies at once play one piece, not two.
 - and nothing plays unless something is being written. no loop, no drone, no backing track.
-- **it can't read.** your words stay in the tab they're in. the part that plays gets told how long each bit was, how it ended, and if it was code. that's all it ever knows, and none of it goes anywhere.
+- **it doesn't pass on a word.** your words stay in the tab they're in. the part that plays gets told how long each bit was, when it came, how it ended, and what kind of thing it was. none of that leaves your computer either.
 - chrome will warn you that it can read nine chat sites. it has to. that's where the replies are.
-- show me what it's told · give me the words back
-- **get it.** download the zip and unzip it. open chrome://extensions and turn on developer mode. press "load unpacked" and pick the folder.
-- it knows claude.ai and chatgpt.com best. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy it works out as it goes.
+- **get it.** it's a chrome extension, so it needs chrome, on a computer. download the zip and unzip it. open chrome://extensions and turn on developer mode. press "load unpacked" and pick the folder.
+- it's made for claude.ai and chatgpt.com. gemini, deepseek, grok, perplexity, mistral, t3.chat and chatjimmy should work too. if one doesn't, tell me.
 - yours lives in a terminal? it can hear claude code and codex too. that's this bit.
 - a toy by jass. source, and where every sound came from, is on github. what it knows.
 
-What the glass says when you arrive, `lab/replies/hello.md`. Asked: what am i listening to?
+What the glass says, `site/replies/`. Each has the question it answers.
 
-- me, talking. every bit that lands plays a note.
-- nobody wrote the tune. and when i'm done, you can tell.
-- like that.
+- what am i listening to? / me, talking. every word or so plays a note. / nobody wrote the tune. and when i'm done, you can tell.
+- what's 17 times 23? / seventeen twenties is 340. seventeen threes is 51. so 391. let me go round once more before i say it out loud. / 391. i checked.
+- deal the cards fairly / a shuffle, nine lines
+- what should i pack? / for a weekend: one coat, the good headphones, a book you won't open, less than that
+- book me a table / sure. is this the kind of dinner where you want to talk, or the kind where you want to eat?
+- a poem about buses / you wait an hour for the fifty-two, / then two of them, then rain. / the driver nods. he's waited too. / he'll wait for you again.
+- why do bridges hum? / the wind has to go round them, and it lets go a little on one side, then a little on the other. every time it lets go, the bridge gets a nudge. if the nudges come as fast as the bridge likes to swing, it sings.
+- why won't it save? / something still has the file open. i'm looking for whoever has it, and … it was me.
+- rename it everywhere / nine files, forty places. nothing's broken, and the tests agree. it's done.
 
-The other replies are in `lab/replies/`, made up, each with the question it answers.
+The long ones on /choose are in `lab/replies/`, made up too.
 
-## the clip and the picture, `lab/replies/clip.md` and `promo.md`
+## the clip and the picture, `site/replies/clip.md` and `promo.md`
 
-- what am i listening to? / me, talking. every bit that lands plays a note. / `while (typing) { keep(it, dry); }` / and when i'm done, you can tell.
+- what am i listening to? / me, talking. every word or so plays a note. / `while (typing) { keep(it, dry); }` / and when i'm done, you can tell.
 - what's that sound? / your ai, talking.
 
 ## the sounds, `src/directions/*/index.ts`
 
-- felt piano: a soft upright, late. the safe one.
+- felt piano: a soft upright, late at night.
 - nylon: a nylon guitar on a porch. plucked, dry, a bit sunny.
 - postcards: vibraphone, marimba, kalimba. the upbeat one.
 - breath: four soft clarinets. the words are the air.
@@ -50,10 +58,11 @@ The other replies are in `lab/replies/`, made up, each with the question it answ
 
 ## choosing, `site/choose.html` and `site/choose.ts`
 
-- pick a sound. same replies, six ways. switch in the middle of a word if you like.
+- pick a sound. same replies, six ways. switch in the middle of a word if you like. the numbers are keys. · turn the sound on
 - a short answer · talking · code · a list · thinks, gets stuck, finishes · asks you something
 - the old one: what it does today
 - from the next room · stop
+- only on your own computer: this one? bun run pick raga and it's what everyone hears first.
 
 ## what it knows, `site/privacy.html`
 
