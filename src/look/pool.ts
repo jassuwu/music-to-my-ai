@@ -187,11 +187,13 @@ export class Pool {
     this.poured = this.time;
     if (this.plain) return;
     const { wide, tall } = this.glass;
+    // Glass turns lights down for whoever asked for less movement. This one isn't a flash, so it needn't be.
+    const all = k * (this.calm ? 2.2 : 1);
     for (let i = 0; i < 4; i++) {
       const a = this.time * (0.05 + i * 0.013) + i * 1.9;
       const x = wide * (0.5 + 0.46 * Math.sin(a + i));
       const y = tall * (0.5 + 0.5 * Math.cos(a * 1.3 + i * 2));
-      this.glass.light(x, y, times(light(0.62, 0.16, 236 + i * 34 + 14 * Math.sin(a * 0.7)), (i % 2 ? 0.05 : 0.075) * k), i % 2 ? 120 : 70);
+      this.glass.light(x, y, times(light(0.62, 0.16, 236 + i * 34 + 14 * Math.sin(a * 0.7)), (i % 2 ? 0.05 : 0.075) * all), i % 2 ? 120 : 70);
     }
   }
 

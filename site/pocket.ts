@@ -64,12 +64,23 @@ export function pocket(frame: HTMLIFrameElement, page: Show): void {
     if (kept) tell({ t: "kept", kept });
   }
 
+  /** From down here the words are out of sight, so the light goes once round the popup instead. */
+  const round = (k: number): readonly [number, number] => {
+    const r = frame.getBoundingClientRect();
+    let far = (k * 2 + 0.1) * (r.width + r.height);
+    if (far < r.width) return [r.left + far, r.top];
+    if ((far -= r.width) < r.height) return [r.right, r.top + far];
+    if ((far -= r.height) < r.width) return [r.right - far, r.bottom];
+    return [r.left, r.bottom - (far - r.width)];
+  };
+
   async function replay(sound: string): Promise<void> {
     await show.wake();
     await show.use(sound);
     // Nothing finished yet: then it's whatever it was in the middle of.
     const words = keptWords ?? show.last;
     if (!words || !reading()) return;
+    show.spot = round;
     show.play(words);
     again = words === keptWords;
     report();
@@ -85,7 +96,9 @@ export function pocket(frame: HTMLIFrameElement, page: Show): void {
       change(s);
       if (s.sound !== undefined) void show.use(s.sound);
       // It was only showing until now. They've asked to hear it.
-      if (turned && !heard && talking) void show.wake().then(() => show.last && show.play(show.last));
+      if (!turned || heard || !talking) return;
+      show.spot = round;
+      void show.wake().then(() => show.last && show.play(show.last));
     },
     ask(m: Message) {
       if (m.t === "wake") return reading();
