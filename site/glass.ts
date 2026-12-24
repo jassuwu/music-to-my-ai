@@ -51,50 +51,72 @@ void main(){
 }`;
 
 const SHOW = `${HEAD}
-uniform sampler2D ink, text, high; uniform vec2 px; uniform float now, size;
-vec3 under(vec2 u){ return texture(ink, clamp(u, .001, .999)).rgb; }
+uniform sampler2D ink, text, high; uniform vec2 px; uniform float now, size, ratio;
 vec3 around(vec2 u, float l){ return textureLod(ink, clamp(u, .001, .999), l).rgb; }
 float h(vec2 u){ return texture(high, u).a; }
 float grain(vec2 q){ return fract(sin(dot(q, vec2(12.9898,78.233)))*43758.5453); }
+
+// Light through moving water: bright where the ripples fold over themselves.
+float fold(vec2 u){
+  vec2 q = u*vec2(ratio,1.)*9.; float t = now*.35;
+  for (int n=1;n<4;n++){ float f = float(n);
+    q += vec2(.42/f*sin(f*1.7*q.y+t+f), .42/f*cos(f*1.5*q.x-t*.8+f*2.)); }
+  float r = sin(q.x+q.y)*sin(q.x*1.3-q.y*.7);
+  return pow(1.-abs(r), 7.);
+}
+// What you'd see looking down into it.
+vec3 water(vec2 u){
+  vec3 l = around(u, 0.);
+  vec3 wide = around(u, 3.2);
+  return l*(.62+1.5*fold(u)) + wide*(.22+.5*fold(u+.013));
+}
+// A room to reflect: a long window up and to the left, a thin lamp low on the right.
+float room(vec3 n){
+  vec2 q = n.xy;
+  float window = smoothstep(.34,.42,q.y)*(1.-smoothstep(.66,.74,q.y))*smoothstep(-.62,-.5,q.x)*(1.-smoothstep(.12,.3,q.x));
+  float bar = smoothstep(.05,.0,abs(q.x-.02));
+  float lamp = smoothstep(.5,.58,q.x)*(1.-smoothstep(.7,.8,q.x))*smoothstep(-.6,-.3,q.y)*(1.-smoothstep(.1,.35,q.y));
+  return window*(1.-.55*bar) + lamp*.45;
+}
 void main(){
   vec4 word = texture(text, uv);
   float a = word.a;
-  vec2 e = px*1.5;
+  vec2 e = px*1.25;
   vec2 g = vec2(h(uv+vec2(e.x,0.))-h(uv-vec2(e.x,0.)), h(uv+vec2(0.,e.y))-h(uv-vec2(0.,e.y)));
   float up = h(uv);
-  vec3 n = normalize(vec3(-g*size*.1, 1.));
+  vec3 n = normalize(vec3(-g*size*.15, 1.));
 
-  // The water: what light there is, seen from above, never quite black.
-  vec3 pool = under(uv);
-  vec3 glow = around(uv, 4.);
-  vec3 c = pool*.5 + glow*.42;
-  c += mix(vec3(.0026,.0021,.0062), vec3(.0058,.0042,.0125), uv.y);
-  // Words keep a little light off the water, and focus some of it at their feet.
-  float shade = h(uv + vec2(-.6,1.6)*px*size*.09);
-  c *= 1. - .62*shade*(1.-a);
-  float lens = max(0., h(uv+vec2(0.,1.)*px*size*.16)-up);
-  c += around(uv+vec2(0.,1.)*px*size*.2, 1.5)*lens*1.7*(1.-a);
+  vec3 c = water(uv)*.62 + around(uv, 5.)*.5;
+  c += mix(vec3(.0022,.0018,.0058), vec3(.0050,.0036,.0125), uv.y);
+  // The words keep light off the water, and throw what they caught at their feet.
+  float shade = h(uv + vec2(-.5,1.5)*px*size*.1);
+  c *= 1. - .78*shade*(1.-a);
+  float lens = max(0., h(uv+vec2(0.,1.)*px*size*.2)-up*1.2);
+  c += (around(uv+vec2(0.,1.)*px*size*.26, 1.)*1.5 + texture(text, uv+vec2(0.,1.)*px*size*.15).rgb*.05)*lens*(1.-a);
 
   if (a > .002) {
-    // Glass. Red bends least, blue most.
-    vec2 bend = n.xy*px*size*.62;
-    vec3 in_ = vec3(under(uv-bend*.86).r, under(uv-bend).g, under(uv-bend*1.16).b);
-    vec3 near = around(uv-bend*1.6, 2.6);
-    float rim = pow(1.-n.z, 1.35);
     vec3 tint = word.rgb/max(a,.001);
-    vec3 body = in_*1.75 + near*.95 + tint*(.17+.10*up);
-    // The edge gathers whatever is glowing nearby.
-    body += around(uv+n.xy*.035, 3.4)*rim*3.2;
-    body += tint*rim*.22;
-    float shine = pow(max(dot(n, normalize(vec3(-.35,.75,.62))),0.), 26.);
-    body += vec3(.95,.97,1.)*shine*.42;
-    float low = pow(max(dot(n, normalize(vec3(.3,-.8,.5))),0.), 9.);
-    body += (near*1.2+tint*.05)*low;
+    float edge = 1.-n.z;
+    // Looking through it: everything underneath, bent, blue more than red.
+    vec2 bend = n.xy*px*size*1.15;
+    vec3 through = vec3(water(uv-bend*.8).r, water(uv-bend).g, water(uv-bend*1.24).b);
+    // Coloured glass passes its own colour best, and none of it is quite clear.
+    vec3 body = through*(.55+1.5*tint) + around(uv, 3.)*(.35+tint);
+    // Light gets in at the edges and runs round the inside.
+    float ring = smoothstep(.12,.42,edge);
+    float core = smoothstep(.55,.98,up);
+    body += tint*(.075 + .10*core + .62*ring);
+    body += around(uv+n.xy*.05, 3.8)*ring*3.4;
+    // A bright line on the far side, where it comes back out.
+    float out_ = smoothstep(.1,.55,dot(normalize(n.xy+1e-5), normalize(vec2(.35,-1.))))*smoothstep(.06,.3,edge);
+    body += (tint*.55+around(uv-n.xy*.03, 2.)*1.4)*out_;
+    float shine = room(n);
+    body = body*(1.-.35*shine) + vec3(.92,.95,1.)*shine*.62;
     c = mix(c, body, a);
   }
-  c = 1.-exp(-c*1.55);
+  c = 1.-exp(-c*1.5);
   c = pow(c, vec3(1./2.2));
-  c += (grain(gl_FragCoord.xy+now)-.5)/200.;
+  c += (grain(gl_FragCoord.xy+fract(now))-.5)/160.;
   o = vec4(c,1.);
 }`;
 
@@ -294,6 +316,6 @@ export class Glass {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, ink[0].t);
     gl.generateMipmap(gl.TEXTURE_2D);
-    this.run("show", null, { ink: ink[0].t, text: this.textTex, high: high[1].t, px: [1 / this.wide, 1 / this.tall], now: now % 7, size: this.size });
+    this.run("show", null, { ink: ink[0].t, text: this.textTex, high: high[1].t, px: [1 / this.wide, 1 / this.tall], now: this.still ? 3 : now % 1000, size: this.size, ratio });
   }
 }

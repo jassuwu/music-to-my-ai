@@ -1,41 +1,52 @@
 /**
- * Builds the landing page into dist-site/, which Vercel deploys.
+ * The site, into dist-site/. It imports the extension's own code straight out of
+ * src/, so what a visitor hears is what they'd install.
  *
- * Same recipe as the extension build, because it is the same problem: one
- * self-contained IIFE, unhashed filenames, static assets copied beside it. No
- * second toolchain, no workspace, no monorepo — the page imports the extension's
- * own modules straight out of src/, so a change to the engine changes the demo
- * with it and there is nothing to keep in sync.
- *
- *   bun run site
+ *   bun run site            build
+ *   bun run site --serve    build, then http://localhost:4500
+ *   bun run site --only-serve
  */
-import { rm, mkdir, cp } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { recording } from "../lab/streams";
+import { DIRECTIONS } from "../src/directions";
+import { bundle } from "./build";
+import { copyPacks } from "./packs";
 
 const OUT = "dist-site";
+const SAY = ["hello", "question", "code", "list", "essay", "thinking", "which", "table", "poem", "error", "done", "agent", "long"];
 
-await rm(OUT, { recursive: true, force: true });
-await mkdir(OUT, { recursive: true });
+if (!process.argv.includes("--only-serve")) await build();
 
-const result = await Bun.build({
-  entrypoints: ["site/demo.ts"],
-  outdir: OUT,
-  target: "browser",
-  format: "iife",
-  naming: "[name].js",
-  minify: true,
-});
-
-if (!result.success) {
-  for (const log of result.logs) console.error(log);
-  process.exit(1);
+async function build(): Promise<void> {
+  await rm(OUT, { recursive: true, force: true });
+  await mkdir(OUT, { recursive: true });
+  await bundle(["site/main.ts", "site/choose.ts", "src/stage/worklet.ts"], OUT, true);
+  await Promise.all([
+    cp("site/index.html", `${OUT}/index.html`),
+    cp("site/choose.html", `${OUT}/choose.html`),
+    cp("site/style.css", `${OUT}/style.css`),
+    cp("site/fonts", `${OUT}/fonts`, { recursive: true }),
+    cp("assets/icons", `${OUT}/icons`, { recursive: true }),
+    cp("assets/promo.png", `${OUT}/promo.png`),
+    copyPacks(DIRECTIONS, OUT),
+    Bun.write(`${OUT}/replies.json`, JSON.stringify(await Promise.all(SAY.map((id) => recording(id))))),
+  ]);
+  console.log(`built ${OUT}/`);
 }
 
-await cp("site/index.html", `${OUT}/index.html`);
-await cp("assets/icons", `${OUT}/icons`, { recursive: true });
-// Every voice, because the picker offers every voice. They are fetched only
-// when one is chosen, so the page still starts on ~40 KB of kalimba.
-await cp("assets/samples", `${OUT}/samples`, { recursive: true });
-// The link preview image: the mark on ink, generated from the icon.
-await cp("assets/promo.png", `${OUT}/promo.png`);
-
-console.log(`built -> ${OUT}/  (serve it: bunx serve ${OUT})`);
+if (process.argv.some((a) => a === "--serve" || a === "--only-serve")) {
+  const server = Bun.serve({
+    port: Number(process.env.PORT ?? 4500),
+    async fetch(req) {
+      const path = decodeURIComponent(new URL(req.url).pathname);
+      if (path.includes("..")) return new Response("no", { status: 400 });
+      for (const p of [path, `${path}.html`, `${path}index.html`]) {
+        const f = Bun.file(join(OUT, p));
+        if (await f.exists()) return new Response(f, { headers: { "cache-control": "no-cache" } });
+      }
+      return new Response("nothing here", { status: 404 });
+    },
+  });
+  console.log(`on http://localhost:${server.port}  (and /choose, to pick a sound)`);
+}

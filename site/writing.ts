@@ -28,12 +28,14 @@ const QUIET: Style = { font: (px) => `500 ${px}px rounded, ui-rounded, system-ui
 const CODE: Style = { font: (px) => `700 ${px}px ui-monospace, SFMono-Regular, Menlo, monospace`, scale: 0.6, lead: 1.42 };
 const styleOf = (a: Arrival): Style => (a.place === "code" ? CODE : a.place === "heading" ? TITLE : a.place === "thinking" || a.place === "tool" ? QUIET : HEAVY);
 
-const PLAIN: Rgb = [0.5, 0.48, 0.6];
+const PLAIN: Rgb = [0.6, 0.57, 0.74];
 
 export class Writing {
   private arrivals: Arrival[] = [];
   private runs: Run[] = [];
   private colours: (Rgb | null)[] = [];
+  /** What was asked. Above the reply, small, and silent. */
+  private ask = "";
   private shown = 0;
   private largest = 0;
   size = 48;
@@ -47,7 +49,8 @@ export class Writing {
   ) {}
 
   /** The whole of a reply that hasn't happened yet, or as much as has been typed. */
-  set(arrivals: readonly Arrival[], largest = 74): void {
+  set(arrivals: readonly Arrival[], largest = 74, ask = ""): void {
+    this.ask = ask;
     if (arrivals.length < this.arrivals.length || arrivals[0] !== this.arrivals[0]) {
       this.shown = 0;
       this.colours = [];
@@ -84,6 +87,24 @@ export class Writing {
     const runs: Run[] = [];
     let y = 0;
     let i = 0;
+    if (this.ask) {
+      const px = Math.max(15, Math.min(24, size * 0.42));
+      pen.font = QUIET.font(px);
+      const words = this.ask.split(" ");
+      let line = "";
+      const lines: string[] = [];
+      for (const w of words) {
+        if (line && pen.measureText(`${line} ${w}`).width > right - side) {
+          lines.push(line);
+          line = w;
+        } else line = line ? `${line} ${w}` : w;
+      }
+      for (const text of [...lines, line]) {
+        runs.push({ piece: -1, text, x: side, y: y + px, w: 0, font: QUIET.font(px), size: px, dim: false });
+        y += px * 1.3;
+      }
+      y += size * 0.35;
+    }
     while (i < this.arrivals.length) {
       const first = this.arrivals[i]!;
       let j = i;
@@ -176,15 +197,21 @@ export class Writing {
       lean * this.size * 1.5,
       -rise * this.size * 3.2 * (0.4 + n.vel),
     ]);
-    if (!low || !this.colours[piece]) {
-      this.colours[piece] = c;
-      this.draw();
-    }
+  }
+
+  /** Words keep the colour of the note that stood for them. One note can stand for several. */
+  colour(n: Note): void {
+    let piece = Math.max(0, this.shown - 1);
+    while (piece > 0 && this.arrivals[piece]!.at > n.cause + 0.02) piece--;
+    if (n.role === "bass" && this.colours[piece]) return;
+    this.colours[piece] = noteLight(n.midi);
+    for (let p = piece - 1; p >= 0 && !this.colours[p]; p--) this.colours[p] = this.colours[piece]!;
+    this.draw();
   }
 
   /** Light one word again, by hand. Returns which piece it was. */
   at(x: number, y: number): number | null {
-    const r = this.runs.find((q) => q.piece < this.shown && x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - q.size && y <= q.y + q.size * 0.35);
+    const r = this.runs.find((q) => q.piece >= 0 && q.piece < this.shown && x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - q.size && y <= q.y + q.size * 0.35);
     return r ? r.piece : null;
   }
 
@@ -203,9 +230,10 @@ export class Writing {
     for (const r of this.runs) {
       if (r.piece >= this.shown) continue;
       const c = this.colours[r.piece];
-      const k = c ? 0.62 : 0;
-      const on = r.dim ? 0.55 : 1;
-      const tint = PLAIN.map((p, i) => Math.round(255 * Math.min(1, (p * (1 - k) + (c?.[i] ?? 0) * 1.25 * k) * on)));
+      const on = r.dim ? 0.5 : 1;
+      const most = c ? Math.max(...c) : 1;
+      // Stained, not painted: the colour at full strength, with a little of the room in it.
+      const tint = PLAIN.map((p, i) => Math.round(255 * Math.min(1, (c ? (c[i]! / most) * 0.86 + p * 0.16 : p * 0.8) * on)));
       pen.fillStyle = `rgb(${tint.join(" ")})`;
       if (this.words > 0.01) {
         pen.globalAlpha = this.words;

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>pick a sound</title>
+    <meta name="theme-color" content="#0b0a12" />
+    <link rel="icon" href="icons/icon-128.png" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .desk { gap: 14px; }
+      .sounds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: min(1080px, 100%); }
+      .sound { border: 0; border-radius: 18px; padding: 13px 16px; text-align: left; background: rgb(196 180 255 / 0.12); backdrop-filter: blur(10px); display: grid; gap: 1px; align-content: start; }
+      .sound b { font-weight: 800; font-size: 18px; }
+      .sound span { color: var(--soft); font-size: 14px; line-height: 1.35; }
+      .sound kbd { float: right; font: 12px ui-monospace, Menlo, monospace; color: var(--soft); }
+      .sound:hover { background: rgb(196 180 255 / 0.2); }
+      .sound[aria-checked="true"] { background: var(--lit); color: var(--water); }
+      .sound[aria-checked="true"] :is(span, kbd) { color: inherit; opacity: 0.75; }
+      @media (max-width: 760px) {
+        .sounds { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+        .sound { padding: 9px 13px; }
+        .sound span { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" id="stage">
+      <canvas id="glass" aria-hidden="true"></canvas>
+      <header class="top">
+        <h1>pick a sound</h1>
+        <p id="hint">same replies, <span id="count"></span> ways. switch in the middle of a word if you like.</p>
+      </header>
+      <div class="desk">
+        <div class="chips" id="replies" role="group" aria-label="replies"></div>
+        <div class="sounds" id="sounds" role="radiogroup" aria-label="sounds"></div>
+        <div class="chips">
+          <button class="chip" id="far" type="button" aria-pressed="false">from the next room</button>
+          <button class="chip" id="stop" type="button">stop</button>
+        </div>
+      </div>
+    </section>
+    <script src="choose.js"></script>
+  </body>
+</html>
