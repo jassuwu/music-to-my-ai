@@ -148,6 +148,13 @@ for (const size of [0, 1, 2, 3, 7, 40]) {
   });
 }
 
+for (const size of [0, 1, 2, 3, 7]) {
+  test(`two spaces and a new line is a line of verse, in pieces of ${size || "everything"}`, () => {
+    const said = md("you wait an hour  \nfor one,\nor two.  \nthen rain.\n\nThe end.", size).map((a) => (a.block === 1 ? a.text : "")).join("");
+    expect(said.trim().split("\n").map((l) => l.trim())).toEqual(["you wait an hour", "for one, or two.", "then rain."]);
+  });
+}
+
 test("thinking is thinking, whatever it looks like", () => {
   const m = new Markdown();
   expect(m.write(0, "- a list?\n", "thinking")[0]!.place).toBe("thinking");

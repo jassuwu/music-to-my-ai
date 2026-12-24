@@ -20,6 +20,8 @@ export class Markdown {
   private pending = "";
   private skipLine = false;
   private broken = true;
+  /** The spaces the last piece ended in. Two and then a new line is a line of verse. */
+  private trail = "";
 
   /** `channel` overrides what the text looks like: thinking is never a list. */
   write(at: number, text: string, channel?: "thinking" | "tool"): Arrival[] {
@@ -89,7 +91,9 @@ export class Markdown {
       const nl = rest.indexOf("\n");
       const run = nl === -1 ? rest : rest.slice(0, nl + 1);
       rest = rest.slice(run.length);
-      put(this.place === "code" ? run : clean(run, this.place));
+      const verse = nl !== -1 && / {2}\n$/.test(this.trail + run);
+      this.trail = nl === -1 ? / *$/.exec(this.trail + run)![0].slice(-2) : "";
+      put(this.place === "code" ? run : clean(run, this.place, verse));
       if (nl !== -1) this.atLineStart = true;
     }
     return out;
@@ -160,8 +164,8 @@ export class Markdown {
 }
 
 /** Markers a renderer would have eaten. */
-function clean(text: string, place: Place): string {
+function clean(text: string, place: Place, verse = false): string {
   let t = text.replace(/\*\*|__|`/g, "").replace(/\]\([^)]*\)/g, "").replace(/\[(?=\w)/g, "");
   if (place === "table") t = t.replace(/\s*\|\s*/g, " ");
-  return t.replace(/\n$/, " ");
+  return t.replace(/ *\n$/, verse ? "\n" : " ");
 }
