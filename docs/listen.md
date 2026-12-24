@@ -30,7 +30,7 @@ Everybody is counted, always. When there are a lot of them the lines get smaller
 
 The words are real text as well, in a list, for a screen reader or a browser with its own colours. Somebody waiting is announced, politely, and it's in the tab's title. If you've asked for less movement nothing slides, melts or drifts, and a new message still changes the letters it lights and leaves its pills.
 
-It's drawn as little as it can be. Sixty frames a second while words move, thirty while it's only water, and about eight seconds after the last thing happened the water comes to rest and nothing is drawn at all until the next one, or your pointer.
+It's drawn as little as it can be. Sixty frames a second while a line is on the move, thirty while it's only water and lights, and about eight seconds after the last thing happened the water comes to rest and nothing is drawn at all until the next one, or your pointer.
 
 ## what you hear
 

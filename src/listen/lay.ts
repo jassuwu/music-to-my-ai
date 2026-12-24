@@ -96,16 +96,18 @@ export function lay(lines: readonly Line[], space: Space, em: Em, picked: string
 
   let best: Laid | null = null;
   let worth = -Infinity;
-  for (const rows of big > 0 ? [1, 2, 3] : close ? [1, 2] : [1]) {
+  // A narrow window with one agent in it is tall as well. It can use three.
+  const tower = alone && across <= 640;
+  for (const rows of big > 0 || tower ? [1, 2, 3] : close ? [1, 2] : [1]) {
     if (rows > 1 && big > 1 && across > 700) break;
-    if (rows > 2 && !waiting && across > 420) break;
-    const cut = lines.map((l) => (grand(l) ? rowsOf(l.words, small(l.kind) ? Math.min(rows, 2) : rows, em) : [l.words]));
+    if (rows > 2 && !waiting && !tower && across > 420) break;
+    const cut = lines.map((l) => (grand(l) ? rowsOf(l.words, small(l.kind) && !tower ? Math.min(rows, 2) : rows, em) : [l.words]));
     /** What each could come to, so nothing has to move when it does. */
     const could = lines.map((l, i) => Math.max(...cut[i]!.map(em), ...(small(l.kind) && l.longest ? rowsOf(l.longest, cut[i]!.length, em).map(em) : []), 0.1));
     for (const cols of [1, 2, 3]) {
       if (cols > columns) break;
       const inside = (l: Line): boolean => small(l.kind) && !(cols > 1 && grand(l));
-      const ems = lines.map((l, i) => could[i]! + (cols === 1 && across > 560 && l.longest && (l.kind === "busy" || l.kind === "helper") ? TRAIL + (l.kind === "helper" ? LEAN : 0) : 0));
+      const ems = lines.map((l, i) => could[i]! + (cols === 1 && across > 560 && l.longest && (l.kind === "busy" || l.kind === "helper") ? (tower ? 2.8 : TRAIL) + (l.kind === "helper" ? LEAN : 0) : 0));
       if (cols > 1 && lines.filter((l) => small(l.kind)).length < cols * 2) break;
       const cell = (across - (cols - 1) * 26) / cols;
       const free = (l: Line, i: number, k: number): number => Math.min((inside(l) ? cell : across) / ems[i]!, Math.max(LEAST[l.kind], most(l) * k));
@@ -152,7 +154,7 @@ export function lay(lines: readonly Line[], space: Space, em: Em, picked: string
         }
       const { spots, high } = at(lo);
       // Letters add up the way ears do: twice as big is one step, wherever you start.
-      const total = spots.reduce((a, s) => a + WEIGHT[s.line.kind] * Math.log(s.size), 0) - (cols - 1) * 0.16 * lines.length - (rows - 1) * 0.2;
+      const total = spots.reduce((a, s) => a + WEIGHT[s.line.kind] * Math.log(s.size), 0) - (cols - 1) * 0.16 * lines.length - (rows - 1) * (tower ? 0.05 : 0.2);
       const over = Math.max(0, high - down);
       const score = total - over;
       if (best && score <= worth) continue;

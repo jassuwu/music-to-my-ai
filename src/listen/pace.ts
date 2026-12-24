@@ -1,6 +1,6 @@
 /**
  * When to draw. This page is open all day, so mostly it shouldn't: words that
- * are moving get every frame, water on its own gets thirty a second, and a few
+ * are moving get every frame, water and lights get thirty a second, and a few
  * seconds after the last thing happened the water slows down, comes to rest,
  * and nothing is drawn at all until something wakes it.
  */

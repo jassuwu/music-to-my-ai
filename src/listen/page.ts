@@ -255,12 +255,12 @@ const pace = new Pace(({ dt, at, flow }) => {
   }
   // Finished is dark, for one line and for all of them.
   const want = feedIs === "gone" ? 0.4 : laid.spots.some((s) => s.line.kind === "over") ? 0.62 : 1;
-  const dimming = Math.abs(want - lamp) > 0.004;
-  lamp = dimming ? lamp + (want - lamp) * (1 - Math.exp(-dt * (calm.matches ? 9 : 2.2))) : want;
+  lamp = Math.abs(want - lamp) > 0.004 ? lamp + (want - lamp) * (1 - Math.exp(-dt * (calm.matches ? 9 : 2.2))) : want;
   glass.lit = lamp;
   const moving = letters.step(dt, flow);
   glass.frame(at, feedIs === "gone" ? 0.2 : 0.4);
-  return moving || dimming || hello > 0 || (due.length > 0 && due[0]!.n.at < now + 0.1);
+  // Lights going up and down are fine at thirty. Whatever turned them on has woken the water for longer than they take.
+  return moving;
 });
 /** Letters still to light for someone who's just walked in, and when the last one was. */
 let hello = 0;

@@ -18,9 +18,9 @@ import type { Kind } from "./room";
  */
 const FONT = "rounded, ui-rounded, system-ui, sans-serif";
 const PLAIN: Rgb = [0.6, 0.57, 0.74];
-/** What waiting for you looks like, and the light it stands in. */
-const AMBER = 74;
-const EMBER = light(0.74, 0.16, 62);
+/** What waiting for you looks like, and the light it stands in: gold, over embers. Bright on dark, or it's only pretty. */
+const gold = (i: number): Rgb => [1, 0.75 + 0.07 * Math.sin(i * 1.9), 0.2];
+const EMBER = light(0.7, 0.17, 62);
 /** Seconds for one sentence to become another. */
 const MELT = 0.85;
 const LEVELS = 12;
@@ -39,7 +39,7 @@ function atLeast(c: Rgb, least: number): Rgb {
 /** Stained, not painted: the colour at full strength with a little of the room in it. */
 function stain(c: Rgb): Rgb {
   const most = Math.max(...c);
-  return atLeast([(c[0] / most) * 0.86 + PLAIN[0] * 0.16, (c[1] / most) * 0.86 + PLAIN[1] * 0.16, (c[2] / most) * 0.86 + PLAIN[2] * 0.16], 0.27);
+  return atLeast([(c[0] / most) * 0.86 + PLAIN[0] * 0.16, (c[1] / most) * 0.86 + PLAIN[1] * 0.16, (c[2] / most) * 0.86 + PLAIN[2] * 0.16], 0.34);
 }
 /** The colour of a note, as everywhere else, except that the ones round amber move over. That one's taken. */
 export function noteColour(midi: number): Rgb {
@@ -48,13 +48,13 @@ export function noteColour(midi: number): Rgb {
 }
 const REST: Record<Kind, Rgb> = {
   yours: PLAIN,
-  busy: [0.52, 0.5, 0.65],
-  helper: [0.46, 0.44, 0.58],
-  stopped: [0.62, 0.35, 0.38],
-  done: [0.45, 0.44, 0.55],
-  over: [0.47, 0.46, 0.6],
-  nobody: [0.58, 0.55, 0.74],
-  lost: [0.42, 0.42, 0.48],
+  busy: [0.77, 0.75, 0.9],
+  helper: [0.7, 0.68, 0.84],
+  stopped: [0.9, 0.54, 0.56],
+  done: [0.66, 0.65, 0.76],
+  over: [0.8, 0.79, 0.92],
+  nobody: [0.7, 0.67, 0.86],
+  lost: [0.92, 0.91, 0.97],
 };
 
 interface Glyph {
@@ -196,6 +196,8 @@ export class Letters {
   private stale = true;
   private hovered: string | null = null;
   private pushed = 0;
+  /** How far the edge of a letter fades, in dots. */
+  private soft = 0;
   still = false;
   /** Someone asked for more contrast. */
   stark = false;
@@ -279,10 +281,10 @@ export class Letters {
     const up = w.hover;
     text.wants = text.glyphs.map((_, i) => {
       let c: Rgb;
-      if (text.kind === "yours") c = stain(light(0.8, 0.15, AMBER + 7 * Math.sin(i * 1.9)));
+      if (text.kind === "yours") c = gold(i);
       else c = w.stains[i] && (text.kind === "busy" || text.kind === "helper" || text.kind === "nobody") ? stain(w.stains[i]!) : REST[text.kind];
       if (text.kind === "helper") c = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86];
-      if (this.stark) c = atLeast(c, 0.46);
+      if (this.stark) c = atLeast(c, 0.62);
       return up > 0 ? mix(c, [1, 1, 1], 0.14 * up) : c;
     });
   }
@@ -362,7 +364,7 @@ export class Letters {
       if (!low) for (const p of w.pills) if (p.at === at) p.want = stain(c);
       this.stale = true;
     }
-    const power = (low ? 0.75 : soft ? 1.1 : 2.5) * (0.25 + n.vel) * (0.4 + 0.6 * n.near);
+    const power = (low ? 0.6 : soft ? 0.9 : 2) * (0.25 + n.vel) * (0.4 + 0.6 * n.near);
     this.glow(w, g, c, power, low ? 1.7 : soft ? 0.6 : 0.8, low ? 0.5 : 0, n);
   }
 
@@ -378,6 +380,8 @@ export class Letters {
     const rise = n ? Math.max(-1, Math.min(1, (n.midi - 62) / 18)) : 0;
     const lean = n ? ((n.midi * 37) % 7) / 3 - 1 : 0;
     const [x, y] = this.at(w, g);
+    // Whoever asked for more contrast gets darker water, not less glass.
+    if (this.stark) power *= 0.3;
     this.glass.light(x, y + below * w.size, [c[0] * power, c[1] * power, c[2] * power], Math.max(11, w.size * reach), [lean * w.size * 1.4, -rise * w.size * 2.8 * (0.4 + (n?.vel ?? 0))]);
   }
   private at(w: Words, g: Glyph): [number, number] {
@@ -399,7 +403,8 @@ export class Letters {
 
   /**
    * On by `dt` seconds of ours and `flow` of the water's, which slows down
-   * before it stops. True while the words themselves are still changing.
+   * before it stops. True while a line is on the move or melting, which wants
+   * every frame. A colour coming up doesn't.
    */
   step(dt: number, flow: number): boolean {
     let moving = false;
@@ -422,13 +427,13 @@ export class Letters {
           const far = Math.abs(want[0] - c[0]) + Math.abs(want[1] - c[1]) + Math.abs(want[2] - c[2]);
           if (far === 0) return;
           text.tints[i] = far < 0.012 ? want : mix(c, want, 1 - Math.exp(-dt * 7));
-          moving = this.stale = true;
+          this.stale = true;
         });
       }
       if (w.fade > 0) {
         w.fade = Math.max(0, w.fade - dt * 3.2);
         if (w.fade === 0) w.fading = [];
-        moving = this.stale = true;
+        this.stale = true;
       }
       const up = Math.max(0, w.row - 2);
       if (w.scroll !== up) {
@@ -440,7 +445,7 @@ export class Letters {
         if (p.grown >= 1 && far === 0) continue;
         p.grown = Math.min(1, p.grown + dt * 4.5);
         p.tint = far < 0.012 ? p.want : mix(p.tint, p.want, 1 - Math.exp(-dt * 8));
-        moving = this.stale = true;
+        this.stale = true;
       }
       if (!w.going) [big, little] = [Math.max(big, w.size), Math.min(little, w.size)];
       if (flow > 0 && !w.going) this.warm(w, flow);
@@ -448,8 +453,12 @@ export class Letters {
     this.push(dt);
     if (this.stale) {
       this.stale = false;
-      // There's one thickness of glass for all of it. Thick enough for the big ones is mud for the small ones, so: in between.
-      this.glass.size = Math.max(30, Math.min(132, big > 0 ? big * (0.6 + (0.4 * little) / big) : 60));
+      // There's one thickness of glass for all of it. Thick enough for the big ones is mud for the small ones, so: in
+      // between. And the glass feels its way round a letter in steps, which show as stripes if they're too far apart, so
+      // it's never thicker than that, and close to it the letters get a softer edge to feel.
+      const thick = big > 0 ? Math.min(big * 0.6 + little * 0.4, little * 2.2) : 60;
+      this.glass.size = Math.max(30, Math.min(thick, 156 / this.glass.dpr));
+      this.soft = Math.max(0, this.glass.size * this.glass.dpr * 0.021 - 1.9) * 2;
       this.draw();
     }
     return moving;
@@ -458,7 +467,7 @@ export class Letters {
   /** The light somebody waiting for you stands in. It doesn't fade, so it's topped up as it goes. */
   private warm(w: Words, flow: number): void {
     const { kind } = w.spot.line;
-    const level = kind === "yours" ? 0.3 : w.hover > 0 ? 0.12 : 0;
+    const level = kind === "yours" ? 0.068 : w.hover > 0 ? 0.12 : 0;
     if (level === 0 || !w.to) return;
     w.phase += flow;
     const n = w.to.glyphs.length;
@@ -553,6 +562,11 @@ export class Letters {
         // Fatter than the font goes, so there's some glass to look into.
         if (size > 24) {
           c.lineWidth = 4.5;
+          c.strokeText(g.ch, 0, 0);
+        }
+        if (this.soft > 0) {
+          c.globalAlpha = alpha * 0.45;
+          c.lineWidth = (size > 24 ? 4.5 : 0) + (this.soft * 100) / (dpr * size);
           c.strokeText(g.ch, 0, 0);
         }
         c.restore();

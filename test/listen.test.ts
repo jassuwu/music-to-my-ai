@@ -712,6 +712,14 @@ describe("the room", () => {
     expect(new Set(sizes.map((s) => s.toFixed(1))).size).toBe(1);
   });
 
+  test("someone on their own fills a narrow window too, whatever they're doing", () => {
+    const em = (x: string): number => x.length * 0.56;
+    const sizes = (["code", "tool"] as const).map((doing) => arrange([who("a1", { name: "one", doing })], 101, null, new Set(), { wide: 700, tall: 900, top: 70, bottom: 120, side: 52 }, em).spots[0]!);
+    expect(sizes[0]!.rows).toEqual(["one is", "writing", "code"]);
+    expect(sizes[0]!.size).toBeGreaterThan(55);
+    expect(sizes[1]!.size).toBeCloseTo(sizes[0]!.size, 3);
+  });
+
   test("whoever you're sitting next to is nearer than the others", () => {
     const em = (x: string): number => x.length * 0.56;
     const all = [who("a1", { name: "one" }), who("a2", { name: "two" }), who("a3", { name: "three" })];
