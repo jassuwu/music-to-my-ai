@@ -3,16 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>music to my ai</title>
     <meta
       name="description"
-      content="your ai talks, this plays it. one note per chunk of the reply, nothing to configure." />
+      content="your ai talks, this plays it. an orchestra, one chunk of the reply at a time, nothing to configure." />
     <link rel="icon" href="icons/icon-128.png" />
     <meta property="og:title" content="music to my ai" />
     <meta
       property="og:description"
-      content="your ai talks, this plays it. one note per chunk of the reply, nothing to configure." />
-    <meta property="og:image" content="promo.png" />
+      content="your ai talks, this plays it. an orchestra, one chunk of the reply at a time, nothing to configure." />
+    <meta property="og:image" content="https://music-to-my-ai.jass.gg/promo.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
       /* jass.gg's tokens, the same set the popup runs on. Two neutrals and a
@@ -37,6 +38,12 @@
         --machine: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
 
+      *,
+      ::before,
+      ::after {
+        box-sizing: border-box;
+      }
+
       body {
         margin: 0;
         background: var(--background);
@@ -44,10 +51,12 @@
         font: 1.125rem/1.7 var(--paper);
         text-wrap: pretty;
         accent-color: var(--accent-mark);
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
       }
 
       main {
-        max-width: 34rem;
+        max-width: 37rem;
         margin: 0 auto;
         padding: 3rem 1.5rem 4rem;
       }
@@ -75,61 +84,159 @@
       /* The demo. No panel, no card, no rule above it — it is separated by
          space, like every section on jass.gg. */
       .demo {
-        margin-top: 2.5rem;
+        margin: 2.5rem 0 3rem;
       }
       .controls {
         display: flex;
-        gap: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
         align-items: center;
         font: 0.8125rem/1.5 var(--machine);
       }
 
       /* The one filled thing on the page. A fill is a job the invariant lime
-         is allowed to hold, and this is the only control here — pressing it
-         is the whole reason the page exists. Square, because nothing on the
-         site is rounded. */
+         is allowed to hold, and pressing this is the whole reason the page
+         exists. Square, because nothing on the site is rounded. As wide as
+         the longest thing it says, so the menu beside it never moves. */
       button {
         font: inherit;
         text-transform: lowercase;
         padding: 0.5rem 0.9rem;
         border: 0;
         border-radius: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #play {
+        min-width: calc(13ch + 1.8rem);
         background: var(--accent-mark);
         color: var(--on-accent);
-        cursor: pointer;
-      }
-      button:disabled {
-        cursor: default;
-        opacity: 0.55;
       }
       select {
+        appearance: none;
+        field-sizing: content;
         font: inherit;
         text-transform: lowercase;
         color: var(--muted-foreground);
-        background: transparent;
+        /* Its own arrow: the browser's sits right up against the word. */
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' fill='none' stroke='%23888' stroke-width='1.2'%3E%3Cpath d='m.5.5 3.5 3.5L7.5.5'/%3E%3C/svg%3E")
+          100% 50% / 8px 5px no-repeat;
         border: 0;
-        padding: 0.5rem 0;
+        border-radius: 0;
+        padding: 0.5rem 1.1rem 0.5rem 0;
         cursor: pointer;
       }
+      option {
+        color: var(--foreground);
+        background: var(--background);
+      }
 
-      .thread {
+      /* Who's playing. Up at once, down slowly, the way a note goes. */
+      .players {
+        display: flex;
+        gap: 2ch;
+        margin: 0 0 0 auto;
+        font: 0.6875rem/1.4 var(--machine);
+        color: var(--muted-foreground);
+      }
+      .players span {
+        transition: color 600ms ease-out;
+      }
+      /* A kalimba has no sections. */
+      .players.none {
+        display: none;
+      }
+      .players .on {
+        color: var(--foreground);
+        transition-duration: 60ms;
+      }
+
+      /* The chat. Small until there's something in it, then one height while
+         a reply is written, so the page under it stays where it is. The text
+         scrolls inside and goes out at the edges it's cut off by. */
+      .frame {
         margin-top: 1.5rem;
-        min-height: 9rem;
+      }
+      .log {
+        padding-bottom: 0.25rem;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--muted-foreground) transparent;
+        text-wrap: wrap;
+        overflow-wrap: break-word;
+        --above: 0px;
+        --below: 0px;
+        mask-image: linear-gradient(
+          transparent,
+          #000 var(--above),
+          #000 calc(100% - var(--below)),
+          transparent
+        );
+      }
+      .open .log {
+        height: min(23rem, 50svh);
       }
       .who {
         display: block;
-        margin-top: 1rem;
         font: 0.6875rem/1.4 var(--machine);
         color: var(--muted-foreground);
         text-transform: lowercase;
       }
       .said {
-        margin: 0.25rem 0 0;
+        margin: 0.25rem 0 1.25rem;
       }
 
-      /* The caret is the only motion on the page, and it runs only while a
-         reply is arriving — the same rule the extension follows with sound. */
-      .typing::after {
+      .out {
+        min-height: 1.7em;
+        margin-top: 0.25rem;
+      }
+      .out > * {
+        margin: 1.125rem 0 0;
+        white-space: pre-wrap;
+      }
+      .out > :first-child {
+        margin-top: 0;
+      }
+      .out h2,
+      .out h3 {
+        margin-top: 1.75rem;
+        font: 1.375rem/1.35 var(--paper);
+      }
+      .out h3 {
+        font-size: 1.125rem;
+        font-style: italic;
+      }
+      .out ul,
+      .out ol {
+        padding: 0 0 0 1.25rem;
+      }
+      .out li + li {
+        margin-top: 0.25rem;
+      }
+      .out li::marker {
+        color: var(--muted-foreground);
+      }
+      .out blockquote {
+        padding-left: 1.25rem;
+        color: var(--muted-foreground);
+      }
+      .out pre {
+        padding-left: 1.25rem;
+        font: 0.8125rem/1.7 var(--machine);
+      }
+      code {
+        font: 0.9em var(--machine);
+      }
+      pre code {
+        font: inherit;
+      }
+
+      /* The caret is the only motion on the page, and it blinks only while a
+         reply is arriving — the same rule the extension follows with sound.
+         Before that it just sits where the reply will go. */
+      .out:empty::after,
+      .typing > :last-child:not(ul, ol, pre)::after,
+      .typing > :is(ul, ol, pre):last-child > :last-child::after {
         content: "";
         display: inline-block;
         width: 0.5em;
@@ -137,6 +244,10 @@
         margin-left: 0.08em;
         vertical-align: -0.15em;
         background: var(--accent-mark);
+      }
+      .typing::after,
+      .typing > :last-child::after,
+      .typing > :is(ul, ol, pre):last-child > :last-child::after {
         animation: blink 1s steps(1) infinite;
       }
       @keyframes blink {
@@ -144,25 +255,60 @@
           opacity: 0;
         }
       }
-      @media (prefers-reduced-motion: reduce) {
-        .typing::after {
-          animation: none;
-        }
+
+      /* Your own text. A line to write on, and the accent draws along it the
+         way it does under a link. That's its focus ring, so it's the accent
+         you can see on white and not the lime. 18px, which is also what stops
+         a phone zooming in on it. */
+      .own {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.75rem;
+        margin-top: 0.75rem;
+        padding: 0.5rem 0;
+        cursor: text;
+        background:
+          linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat,
+          linear-gradient(var(--muted-foreground), var(--muted-foreground)) 0 100% / 100% 1px no-repeat;
+        transition: background-size 140ms ease-out;
+      }
+      .own:focus-within {
+        background-size: 100% 2px, 100% 1px;
+      }
+      textarea {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        max-height: 5lh;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        resize: none;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-wrap: wrap;
+      }
+      textarea::placeholder {
+        color: var(--muted-foreground);
+        opacity: 1;
+      }
+      #send {
+        margin: -0.5rem 0;
+        padding: 0.8rem 0;
+        background: none;
+        color: var(--foreground);
+        font: 0.8125rem/1.5 var(--machine);
       }
 
-      code {
-        font: 0.9em var(--machine);
-      }
-
-      ul {
+      ul.links {
         display: flex;
         flex-wrap: wrap;
-        gap: 0 1rem;
+        gap: 0 1.25rem;
         margin: 2.5rem 0 0;
         padding: 0;
         list-style: none;
         font: 0.8125rem/1.5 var(--machine);
-        color: var(--muted-foreground);
         text-transform: lowercase;
       }
 
@@ -181,14 +327,29 @@
       a:hover {
         background-size: 100% 2px;
       }
-      @media (prefers-reduced-motion: reduce) {
+      .links a {
+        display: block;
+        padding: 0.25rem 0;
+      }
+      @media (prefers-contrast: more) {
         a {
-          transition: none;
+          background-size: 100% 2px;
         }
       }
+
+      /* Lime on white is 1.16:1, which nobody can find. So the ring is the
+         accent, which is dark where the page is light. */
       :focus-visible {
-        outline: 2px solid var(--accent-mark);
+        outline: 2px solid var(--accent);
         outline-offset: 3px;
+      }
+      textarea:focus-visible {
+        outline: 0;
+      }
+      /* The fade would take the ring with it, so it goes on what's around. */
+      .frame:has(.log:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 6px;
       }
       ::selection {
         background-color: var(--accent-mark);
@@ -197,45 +358,128 @@
 
       footer {
         margin-top: 3rem;
-        font: 0.6875rem/1.4 var(--machine);
+        font: 0.6875rem/1.6 var(--machine);
         color: var(--muted-foreground);
         text-transform: lowercase;
+      }
+      footer p {
+        margin: 0;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+      .heard {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      /* Fingers. 44px to hit, and 16px in the menu or an iphone zooms in. */
+      @media (pointer: coarse) {
+        .controls {
+          font-size: 1rem;
+        }
+        #play,
+        select {
+          min-height: 44px;
+        }
+        #send {
+          min-width: 44px;
+          min-height: 44px;
+        }
+        .links a {
+          padding: 0.8rem 0;
+          background-position: 0 calc(100% - 0.6rem);
+        }
+      }
+      @media (max-width: 34rem) {
+        .players,
+        .players.none {
+          display: flex;
+          width: 100%;
+          margin: 0;
+        }
+        /* Its own row here, so the row stays and the chat doesn't jump up. */
+        .players.none {
+          visibility: hidden;
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .log {
+          interpolate-size: allow-keywords;
+          transition: height 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
       }
     </style>
   </head>
   <body>
-    <!-- hi. it's one html file and 60 lines of demo. -->
     <main>
       <header>
-        <img src="icons/icon-128.png" alt="" />
+        <img src="icons/icon-128.png" alt="" width="44" height="44" />
         <h1>music to my ai</h1>
       </header>
 
       <p>
-        your ai talks, this plays it. one note per chunk of the reply, nothing to
-        configure.
+        your ai talks, this plays it. an orchestra, one chunk of the reply at a
+        time, nothing to configure.
       </p>
 
-      <section class="demo">
+      <section class="demo" id="chat" aria-label="demo">
         <div class="controls">
           <button id="play" type="button">play a reply</button>
           <select id="voice" aria-label="voice"></select>
+          <p class="players" id="players" aria-hidden="true">
+            <span>strings</span><span>winds</span><span>harp</span
+            ><span>brass</span><span>timpani</span>
+          </p>
         </div>
 
-        <div class="thread">
-          <span class="who">you</span>
-          <p class="said">what am i listening to?</p>
-          <span class="who">ai</span>
-          <p class="said" id="out"></p>
+        <!-- Not a live region: nobody wants a reply read out four letters at a
+             time over an orchestra. The line under it says when it's over. -->
+        <div class="frame">
+          <div class="log" id="log" role="group" aria-label="chat">
+            <div id="asked">
+              <span class="who">you</span>
+              <p class="said">what am i listening to?</p>
+            </div>
+            <span class="who">ai</span>
+            <div class="out" id="out"></div>
+          </div>
         </div>
+        <p class="heard" id="status" role="status"></p>
+
+        <form class="own" id="own">
+          <textarea
+            id="field"
+            rows="1"
+            placeholder="or paste your own text"
+            aria-label="your own text"
+            enterkeyhint="send"
+            autocomplete="off"
+            spellcheck="false"></textarea>
+          <button id="send" type="submit" hidden>play this</button>
+        </form>
       </section>
 
       <p>
-        it runs on claude.ai and chatgpt.com, which are hand-tuned, plus
-        chatjimmy, gemini, t3.chat, deepseek, grok, perplexity and mistral,
-        which share a reader that waits for a stream to prove itself before it
-        plays anything. six voices, a volume slider, mute on ⌘⇧M. that's the
-        whole popup.
+        it's a chrome extension. it runs on claude.ai and chatgpt.com, which are
+        hand-tuned, plus chatjimmy, gemini, t3.chat, deepseek, grok, perplexity
+        and mistral, which share a reader that waits for a stream to prove
+        itself before it plays anything. seven voices, a volume slider, mute on
+        ⌥⇧M, or alt+shift+M. that's the whole popup.
       </p>
 
       <p>
@@ -250,11 +494,9 @@
         unpacked".
       </p>
 
-      <ul>
+      <ul class="links">
         <li>
-          <a
-            id="install"
-            href="https://github.com/jassuwu/music-to-my-ai/releases/latest"
+          <a href="https://github.com/jassuwu/music-to-my-ai/releases/latest"
             >download the zip</a
           >
         </li>
@@ -262,7 +504,10 @@
         <li><a href="https://jass.gg">jass.gg</a></li>
       </ul>
 
-      <footer>a toy by jass</footer>
+      <footer>
+        <p>a toy by jass</p>
+        <p>samples: vsco 2 community edition (cc0) and fluidr3 (mit)</p>
+      </footer>
     </main>
     <script src="demo.js"></script>
   </body>

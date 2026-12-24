@@ -1,129 +1,277 @@
 /**
- * The demo on the landing page: a fake reply, streamed at claude.ai's measured
- * rate, played by the REAL engine.
+ * The chat on the page: a reply that streams in at a chatbot's pace, played by
+ * the REAL engine.
  *
- * Nothing here re-implements the extension. `src/core/{sampler,engine,mapping}`
- * and `src/instruments` are imported unmodified, exactly as the tuning harness
- * does it, so what a visitor hears on this page is what they get after
- * installing. The only shim is the one line below.
+ * Nothing here re-implements the extension. The stage, the reader and the
+ * voices are imported unmodified from src/, so what a visitor hears is what
+ * they get after installing. A piece of text goes on the page and to the band
+ * in the same breath, and nothing else makes a sound.
  */
-import type { Chunk } from "../src/core/types";
-import { Sampler } from "../src/core/sampler";
-import { Engine } from "../src/core/engine";
-import { INSTRUMENTS, DEFAULT_INSTRUMENT_ID, getInstrument } from "../src/instruments";
+import { AT_HAND, type End, type ReplyEvent } from "../src/core/types";
+import { CHOICES, direction } from "../src/directions";
+import { rng } from "../src/music/rng";
+import { Markdown } from "../src/read/markdown";
+import { Reader } from "../src/read/reader";
+import { Stage } from "../src/stage/live";
+import { chunks, clip, gap } from "./chunks";
+import { Paper } from "./paper";
+import { Players } from "./players";
+import REPLY from "./reply.md" with { type: "text" };
 
-/* The sampler fetches through chrome.runtime.getURL, which does not exist on a
-   web page. Sample paths are already relative ("samples/kalimba/60.mp3") and
-   the build copies them next to this script, so the shim is identity. */
-(globalThis as unknown as { chrome: typeof chrome }).chrome = {
-  runtime: { getURL: (path: string) => path },
-} as typeof chrome;
+/** The volume the extension comes with. */
+const VOLUME = 0.6;
+/** Longer than this between the press and the first note and the button says so. */
+const PATIENCE = 300;
 
-/** The reply the page performs. It explains itself while being the example. */
-const REPLY =
-  "here's the thing: every time a few more characters of this sentence land " +
-  "on the page, one note plays. nothing is looping underneath. the pace " +
-  "you're hearing is the pace i'm typing, so a long answer just makes a " +
-  "longer piece of music.";
-
-/** 4.8 chunks/sec — claude.ai, measured (ticket 0006). */
-const RATE_MS = 208;
-
-/* Chunk sizes on the real sites are wildly uneven: median 33 chars on
-   claude.ai, 3 on chatgpt.com, occasional bursts far past either. A fixed
-   split sounds metronomic and undersells the thing, so this cycles through a
-   spread of targets and breaks on word boundaries. */
-const SIZES = [8, 21, 13, 34, 5, 17, 26, 9];
-
-function split(text: string): string[] {
-  const words = text.split(" ");
-  const out: string[] = [];
-  let buf = "";
-  let i = 0;
-  for (const word of words) {
-    buf += (buf ? " " : "") + word;
-    if (buf.length >= (SIZES[i % SIZES.length] ?? 14)) {
-      out.push(buf);
-      buf = "";
-      i++;
-    }
-  }
-  if (buf) out.push(buf);
-  return out;
-}
-
-const $ = <T extends HTMLElement>(id: string): T =>
-  document.getElementById(id) as T;
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const play = $<HTMLButtonElement>("play");
 const voice = $<HTMLSelectElement>("voice");
-const out = $<HTMLParagraphElement>("out");
+const line = $("players");
+const chat = $("chat");
+const log = $("log");
+const asked = $("asked");
+const out = $("out");
+const status = $("status");
+const own = $<HTMLFormElement>("own");
+const field = $<HTMLTextAreaElement>("field");
+const send = $<HTMLButtonElement>("send");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const touch = matchMedia("(pointer: coarse)");
 
-for (const inst of INSTRUMENTS) {
-  const option = document.createElement("option");
-  option.value = inst.id;
-  option.textContent = inst.label.toLowerCase();
-  voice.append(option);
+/* the voices */
+
+for (const d of CHOICES) voice.append(new Option(d.name.toLowerCase(), d.id));
+
+/** Only an orchestra has sections. */
+const seats = (): void => void line.classList.toggle("none", voice.value !== "orchestra");
+seats();
+
+/* the band */
+
+let stage: Stage | undefined;
+let opening: Promise<Stage> | undefined;
+let using = "";
+const players = new Players(line, () => stage?.now() ?? 0);
+
+/** Called inside a press, never before one: a page may not open the speaker by itself. */
+async function open(): Promise<Stage> {
+  // Without this an iPhone with its ringer off plays nothing and says nothing.
+  const { audioSession } = navigator as { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = "playback";
+  opening ??= Stage.open({ worklet: "worklet.js", url: (path) => path, volume: VOLUME }).then((made) => {
+    made.onIdle = () => players.clear();
+    made.onGestures((g) => players.hear(g));
+    return (stage = made);
+  });
+  opening.catch(() => (opening = undefined));
+  return opening;
 }
-voice.value = DEFAULT_INSTRUMENT_ID;
 
-let ctx: AudioContext | undefined;
-let sampler: Sampler | undefined;
-let engine: Engine | undefined;
-let timer: ReturnType<typeof setInterval> | undefined;
+async function tune(on: Stage): Promise<void> {
+  const id = voice.value;
+  if (id === using) return;
+  await on.use(id);
+  using = id;
+}
 
-/* Built inside the click, not before it: Chrome refuses to start an
-   AudioContext without a gesture and logs a warning for every one created
-   early. Same reasoning as src/core/unlock.ts. */
-async function wake(): Promise<Engine> {
-  if (!ctx) {
-    ctx = new AudioContext();
-    const master = ctx.createGain();
-    master.gain.value = 0.6;
-    master.connect(ctx.destination);
-    sampler = new Sampler(ctx, master);
-    engine = new Engine(ctx, sampler, getInstrument(voice.value), master);
-    engine.start();
+/** Fetched early, once someone's about to press. The browser keeps it until they do. */
+const warmed = new Set<string>();
+async function warm(): Promise<void> {
+  if (warmed.has(voice.value)) return;
+  warmed.add(voice.value);
+  try {
+    void fetch("worklet.js").catch(() => {});
+    for (const id of direction(voice.value).packs) {
+      const pack = (await (await fetch(`packs/${id}/pack.json`)).json()) as { zones: { file: string }[] };
+      for (const file of new Set(pack.zones.map((z) => z.file))) void fetch(`packs/${id}/${file}`).catch(() => {});
+    }
+  } catch {
+    warmed.clear(); // The press will find out, and say so.
   }
-  const instrument = getInstrument(voice.value);
-  engine!.setInstrument(instrument);
-  await sampler!.load(instrument);
-  return engine!;
 }
 
-async function start(): Promise<void> {
-  clearInterval(timer);
-  const engine = await wake();
+/* the chat's own scroll: with the newest line, unless you've gone up to read */
 
-  const pieces = split(REPLY);
-  let i = 0;
-  out.textContent = "";
+let following = true;
+let top = 0;
+
+function edges(): void {
+  const below = log.scrollHeight - log.clientHeight - log.scrollTop;
+  // Somewhere to stop with the tab key only when there's something to scroll.
+  log.tabIndex = log.scrollHeight > log.clientHeight + 1 ? 0 : -1;
+  log.style.setProperty("--above", `${Math.min(40, Math.max(0, log.scrollTop))}px`);
+  log.style.setProperty("--below", `${following ? 0 : Math.min(40, Math.max(0, below))}px`);
+}
+
+log.addEventListener(
+  "scroll",
+  () => {
+    // Nothing here ever scrolls up by itself, so that was the reader.
+    if (log.scrollTop < top - 2) following = false;
+    if (log.scrollHeight - log.clientHeight - log.scrollTop < 8) following = true;
+    top = log.scrollTop;
+    edges();
+  },
+  { passive: true },
+);
+
+function follow(): void {
+  if (following) log.scrollTo({ top: log.scrollHeight, behavior: calm.matches ? "auto" : "smooth" });
+  edges();
+}
+
+/* a reply */
+
+interface Reply {
+  readonly text: string;
+  /** Ours has a question over it. Yours is just a reply. */
+  readonly ours: boolean;
+}
+
+const paper = new Paper(out);
+let reply: Reply = { text: REPLY.trim(), ours: true };
+/** Goes up with every start and stop. Whatever began under an older one gives up. */
+let take = 0;
+let busy = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let end: ((how: End["how"]) => void) | undefined;
+
+function finish(how: End["how"]): void {
+  take++;
+  clearTimeout(timer);
+  // Pressed again while it was still loading: nothing has been played yet.
+  play.textContent = end ? "play it again" : "play a reply";
+  end?.(how);
+  end = undefined;
+  busy = false;
+  out.classList.remove("typing");
+  status.textContent = how === "done" ? "finished" : "stopped";
+}
+
+async function start(next: Reply): Promise<void> {
+  if (busy) finish("stopped");
+  const mine = ++take;
+  reply = next;
+  busy = true;
+
+  asked.hidden = !next.ours;
+  paper.clear();
+  out.classList.remove("typing");
+  chat.classList.add("open");
+  // On a short screen the newest line would be under the fold. Once, when it's opened.
+  setTimeout(() => log.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }), 300);
+  following = true;
+  top = log.scrollTop = 0;
+  edges();
+  status.textContent = "";
+
+  const slow = setTimeout(() => (play.textContent = "loading…"), PATIENCE);
+  let band: Stage;
+  try {
+    band = await open();
+    // Stopped by the phone, or by itself after a silence. Only a press may wake it.
+    if (band.ctx.state !== "running") void band.ctx.resume().catch(() => {});
+    await tune(band);
+  } catch (error) {
+    console.warn(error);
+    if (mine !== take) return;
+    busy = false;
+    play.textContent = "didn't load, try again";
+    return;
+  } finally {
+    clearTimeout(slow);
+  }
+  if (mine !== take) return;
+
+  play.textContent = "stop";
+  status.textContent = "playing";
   out.classList.add("typing");
-  play.disabled = true;
-  play.textContent = "playing";
+  perform(band, next.text, mine);
+}
 
-  timer = setInterval(() => {
-    const piece = pieces[i++];
-    if (piece === undefined) {
-      clearInterval(timer);
-      engine.onStreamEnd();
-      out.classList.remove("typing");
-      play.disabled = false;
-      play.textContent = "play it again";
+function perform(band: Stage, text: string, mine: number): void {
+  const r = rng(mine);
+  const markdown = new Markdown();
+  const reader = new Reader(`take ${mine}`, "site", mine);
+  const hear = (e: ReplyEvent | null): void => void (e && band.hear(e, AT_HAND));
+  const pieces = chunks(text, r);
+  let waited = 0;
+
+  band.hush(0.3); // The last one may still be ringing.
+  hear(reader.begin(band.now()));
+  end = (how) => {
+    if (how === "done") {
+      // It may be holding on to the start of a line, in case it was a heading.
+      for (const a of markdown.write(band.now(), "\n")) if (a.text.trim()) hear(reader.read(a));
+      paper.finish();
+      follow();
+    }
+    hear(reader.end(band.now(), how));
+  };
+
+  const step = (): void => {
+    if (mine !== take) return;
+    if (band.ctx.state !== "running") {
+      // A phone call, or another app. The text waits for the sound, but not for ever.
+      if (++waited > 40) return finish("stopped");
+      if (waited % 10 === 0) void band.ctx.resume().catch(() => {});
+      timer = setTimeout(step, 50);
       return;
     }
-    const text = (i === 1 ? "" : " ") + piece;
-    out.textContent += text;
-    const chunk: Chunk = {
-      text,
-      chars: text.length,
-      isCode: false,
-      endsSentence: /[.!?]$/.test(piece),
-      at: ctx!.currentTime,
-    };
-    engine.onChunk(chunk);
-  }, RATE_MS);
+    waited = 0;
+    const piece = pieces.shift();
+    if (piece === undefined) return finish("done");
+    paper.write(piece);
+    for (const a of markdown.write(band.now(), piece)) hear(reader.read(a));
+    follow();
+    timer = setTimeout(step, gap(r));
+  };
+  step();
 }
 
-play.addEventListener("click", () => void start());
-voice.addEventListener("change", () => void wake());
+play.addEventListener("click", () => {
+  if (busy) finish("stopped");
+  else void start(reply);
+});
+for (const near of ["pointerenter", "pointerdown", "focus"]) play.addEventListener(near, () => void warm());
+
+voice.addEventListener("change", () => {
+  seats();
+  players.clear();
+  if (!busy || !stage) return;
+  // Whoever is playing plays on until the next one has sat down.
+  void tune(stage).catch(() => {
+    voice.value = using;
+    seats();
+  });
+});
+
+/* your own text. It goes no further than this page. */
+
+function fit(): void {
+  field.style.height = "auto";
+  field.style.height = `${field.scrollHeight}px`;
+  send.hidden = field.value.trim() === "";
+}
+
+field.addEventListener("input", fit);
+field.addEventListener("focus", () => void warm());
+field.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  e.preventDefault();
+  own.requestSubmit();
+});
+// The space around the line is the line, for a thumb.
+own.addEventListener("click", (e) => {
+  if (e.target === own) field.focus();
+});
+own.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = field.value.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").trimEnd();
+  if (!text) return;
+  field.value = "";
+  fit();
+  if (touch.matches) field.blur(); // Puts the keyboard away.
+  void start({ text: clip(text), ours: false });
+});
