@@ -133,6 +133,8 @@ describe("the notes", () => {
     lags.sort((a, b) => a - b);
     expect(lags[lags.length >> 1]!).toBeLessThan(0.02);
     expect(lags[Math.floor(lags.length * 0.95)]!).toBeLessThan(0.12);
+    // Not one of them, in fact. The tick is what's left over.
+    expect(lags[lags.length - 1]!).toBeLessThan(0.125);
   });
 
   test("never more than about six onsets a second for longer than a second", () => {
@@ -217,6 +219,23 @@ describe("the notes", () => {
     expect(seen).toBeGreaterThan(20);
   });
 
+  test("once it reads like a question the line climbs to the door, and never ends lower than it was", () => {
+    let seen = 0;
+    for (const t of takes) {
+      if (t.id !== "question") continue;
+      const asked = t.ev.filter((e) => e.type === "stroke" && e.stop === "question").at(-1);
+      if (!asked) continue;
+      const line = sung(leads(t.n));
+      const door = line.filter((x) => x.at >= asked.at).at(0);
+      const before = line.filter((x) => x.at < asked.at).at(-1);
+      if (!door || !before || before.p >= 12) continue;
+      seen++;
+      expect(mod12(door.p), where(t)).toBe(RAGAS[ragaAt(t.hour)]!.door);
+      expect(door.p, where(t)).toBeGreaterThanOrEqual(before.p);
+    }
+    expect(seen).toBeGreaterThan(15);
+  });
+
   test("a stall adds nothing", () => {
     for (const t of takes) {
       if (t.id !== "thinking") continue;
@@ -272,6 +291,25 @@ async function long(times: number): Promise<ReplyEvent[]> {
 }
 
 describe("all day", () => {
+  test("a conversation keeps its Sa and its opening, and never plays the same reply twice", async () => {
+    for (const hour of HOURS) {
+      const ev: ReplyEvent[] = [];
+      let t = 0.5;
+      for (let i = 0; i < 10; i++) {
+        const e = events(await recording("question"), t, "a", 77);
+        ev.push(...e);
+        t = e[e.length - 1]!.at + 8;
+      }
+      const starts = ev.filter((e) => e.type === "begin").map((e) => e.at);
+      const n = notesOf(play(ev, 3, { hour }));
+      const said = starts.map((a, i) => leads(n).filter((x) => x.at >= a && x.at < (starts[i + 1] ?? Infinity)));
+      expect(new Set(n.map((x) => x.hint!.sa)).size).toBe(1);
+      expect(new Set(said.map((l) => l.map((x) => `${pitch(x)}:${x.hint!.from ?? ""}:${x.hint!.to0 ?? ""}`).join(" "))).size, `at ${hour}`).toBe(10);
+      // And over ten replies it has said more than one thing first.
+      expect(new Set(said.map((l) => pitch(l[0]!))).size).toBeGreaterThan(1);
+    }
+  });
+
   test("a long reply thins out, and so do the next room and the end of the day", async () => {
     const ev = await long(8);
     const strokes = (g: Gesture[], a: number, b: number): number => leads(notesOf(g)).filter((n) => n.at >= a && n.at < b && !n.hint!.pull).length / (b - a);

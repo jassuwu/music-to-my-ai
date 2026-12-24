@@ -67,7 +67,6 @@ class Voice {
   phrase: Phrase = [];
   next = 0;
   nth = 0;
-  recent: Phrase[] = [];
   mukhra: Phrase = [];
   since = 0;
   /** Strokes since the last full stop, and since the last time the mukhra began. */
@@ -80,6 +79,8 @@ class Voice {
   asking = false;
   shift = 0;
   canPull = false;
+  /** The last stroke only said again what was already ringing. */
+  twice = false;
   ended = false;
   endedAt = Infinity;
 
@@ -126,6 +127,11 @@ export class RagaComposer implements Composer {
   private onsets: number[] = [];
   private later: Gesture[] = [];
   private now = 0;
+  /** Replies so far, and what the last few of them said. Nobody tells the same story twice running. */
+  private replies = 0;
+  private readonly recent: Phrase[] = [];
+  private readonly ways: Phrase[] = [];
+  private cadence: Phrase = [];
 
   constructor(private readonly seed: number) {}
 
@@ -140,8 +146,11 @@ export class RagaComposer implements Composer {
         this.sa = 50 + (mix % 4);
       }
       this.later = this.later.filter((g) => g.stream !== e.stream);
-      const v = new Voice(e.stream, rng(hash(mix, this.raga + 1)), scene);
-      v.mukhra = pick(v.r, this.r.mukhra);
+      const n = this.replies++;
+      const v = new Voice(e.stream, rng(hash(hash(mix, this.raga + 1), n)), scene);
+      // A conversation keeps its Sa, and its opening for three replies or so. The way on from there is new.
+      const books = this.r.mukhra;
+      v.mukhra = books[(hash(mix, this.raga + 7) + Math.floor(n / 3)) % books.length]!;
       this.voices.set(e.stream, v);
       return [];
     }
@@ -173,7 +182,7 @@ export class RagaComposer implements Composer {
 
   /** A stream nobody announced. */
   private late(stream: string, scene: Scene): Voice {
-    const v = new Voice(stream, rng(hash(this.seed, stream.length)), scene);
+    const v = new Voice(stream, rng(hash(this.seed, this.replies++)), scene);
     v.mukhra = pick(v.r, this.r.mukhra);
     this.voices.set(stream, v);
     return v;
@@ -325,7 +334,10 @@ export class RagaComposer implements Composer {
     vel += lands ? 0.02 : note.rest ? 0.05 : note.long < 1 ? -0.15 : -0.03;
     vel += wobble(r) * 0.06;
     const breath = lands ? 2.2 + r() * 0.5 : s.stop === "clause" ? Math.max(1.4, note.long) : note.long;
-    this.wait(v, s, breath * (0.93 + r() * 0.14));
+    // The slow shake is the whole point of the notes that take it. It needs time to be heard.
+    const swings = note.shake && this.r.shakes.has(mod12(note.p));
+    this.wait(v, s, Math.max(breath, swings ? 2.2 : 0) * (0.93 + r() * 0.14));
+    v.twice = note.p === v.at;
 
     out.push(this.strike(v, at, cause, note.p, {
       vel, role: "lead", kan: note.kan, pulled: note.pulled, shake: note.shake || note.rest, glide: note.rest,
@@ -354,7 +366,13 @@ export class RagaComposer implements Composer {
     // Without headings a long answer still has to go somewhere.
     if (s.block > 0 && v.paragraphs > 1 && v.paragraphs % 3 === 0) v.house += 1;
     v.shift = this.seat(v);
-    this.take(v, this.vary(v, v.mukhra));
+    // It comes back, but not in any of the ways it came lately.
+    let way = this.vary(v, v.mukhra);
+    if (v.paragraphs > 1 || (this.replies - 1) % 3 > 0) way = this.vary(v, way);
+    for (let i = 0; i < 12 && this.ways.some((w) => same(w, way)); i++) way = this.vary(v, i < 4 ? v.mukhra : way);
+    this.ways.push(way);
+    if (this.ways.length > 12) this.ways.shift();
+    this.take(v, way);
   }
 
   private seat(v: Voice): number {
@@ -366,8 +384,8 @@ export class RagaComposer implements Composer {
     v.phrase = p;
     v.next = 0;
     v.nth += 1;
-    v.recent.push(p);
-    if (v.recent.length > 7) v.recent.shift();
+    this.recent.push(p);
+    if (this.recent.length > 9) this.recent.shift();
   }
 
   private peek(v: Voice): Swara | undefined {
@@ -377,6 +395,12 @@ export class RagaComposer implements Composer {
   private step(v: Voice, s: Stroke): Swara {
     if (v.next >= v.phrase.length) this.take(v, this.follow(v, s));
     let n = v.phrase[v.next]!;
+    // It's already ringing. Saying it again is fine once, and seldom.
+    const on = v.phrase[v.next + 1];
+    if (n.p === v.at && on && on.p !== v.at && goes(this.r, v.at, on.p) && (v.twice || v.r() < 0.6)) {
+      v.next += 1;
+      n = on;
+    }
     // A comma would rather wait on a note that can bear it.
     if (s.stop === "clause" && !n.rest && v.since >= 1) {
       const after = v.phrase[v.next + 1];
@@ -424,8 +448,8 @@ export class RagaComposer implements Composer {
       let w = leap === 0 ? 0.12 : 1 / (1 + Math.max(0, leap - 3) ** 2 * 0.25);
       if (!goes(this.r, at, first)) w *= 0.25;
       if (p.some((x) => x.rest && mod12(x.p) === mod12(house))) w *= 1.8;
-      const i = v.recent.lastIndexOf(p);
-      if (i >= 0) w *= 0.04 * (v.recent.length - i);
+      const i = this.recent.lastIndexOf(p);
+      if (i >= 0) w *= 0.04 * (this.recent.length - i);
       return w;
     });
     return pick(v.r, from, weights);
@@ -729,9 +753,10 @@ export class RagaComposer implements Composer {
     const { r } = v;
     const weights = this.r.home.map((p) => {
       const d = Math.abs(p[0]!.p - v.at);
-      return (goes(this.r, v.at, p[0]!.p) ? 1 : 0.3) / (1 + (d / 3) ** 4) * (d === 0 ? 0.5 : 1);
+      return (goes(this.r, v.at, p[0]!.p) ? 1 : 0.3) / (1 + (d / 3) ** 4) * (d === 0 ? 0.5 : 1) * (p === this.cadence ? 0.25 : 1);
     });
     const way = pick(r, this.r.home, weights);
+    this.cadence = way;
     const out: Gesture[] = [];
     const step = 0.2 + r() * 0.03;
     let t = at;
@@ -799,6 +824,8 @@ export class RagaComposer implements Composer {
     while (how.follow && v.coming.length < 3) {
       const next = this.peek(v);
       if (!next || next.p === from || Math.abs(next.p - from) > 5 || !goes(this.r, from, next.p)) break;
+      // A note that swings is struck, so there's something to swing.
+      if (next.shake && this.r.shakes.has(mod12(next.p))) break;
       const glide = (how.cover ? 0.2 : 0.08 + 0.09 * ease) + Math.abs(next.p - from) * 0.012;
       if (t + glide > room - 0.04) break;
       if (!next.pulled && !how.cover && v.r() > (next.long < 1 ? 0.6 : 0.3) + 0.45 * ease) break;
@@ -898,6 +925,8 @@ export class RagaComposer implements Composer {
       if (where < -14) where += 12;
     }
     const quiet = this.follows(v) ? 0.1 : 0;
+    // Nobody at a desk should ever be startled by one note.
+    if (vel > 0.56) vel = 0.56 + (vel - 0.56) * 0.4;
     const pan = PAN[v.scene.seat % PAN.length]!;
     return {
       type: "note", stream: v.stream, at, cause, role,
@@ -910,6 +939,8 @@ export class RagaComposer implements Composer {
     };
   }
 }
+
+const same = (a: Phrase, b: Phrase): boolean => a.length === b.length && a.every((n, i) => n.p === b[i]!.p && n.kan === b[i]!.kan);
 
 function hash(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x3c6ef372, 0xc2b2ae35);
