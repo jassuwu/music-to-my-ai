@@ -75,7 +75,7 @@ interface Theme {
 const FASTEST = 0.162;
 const SLOWEST = 0.236;
 /** More than this many steps behind the text, and the least important go. */
-const BEHIND = 5;
+const BEHIND = 2;
 
 type Texture = "pizz" | "harp" | "winds" | "drive" | "none";
 
@@ -107,6 +107,7 @@ export class Conductor implements Composer {
   private walked = 0;
   private pos = 0;
   private total = 0;
+  private chars = 0;
   private para = 0;
   private sentence = 0;
   private crest = 0;
@@ -182,7 +183,7 @@ export class Conductor implements Composer {
     // Somewhere near the last one, so a day has a shape and not a shuffle.
     this.home = this.key = { tonic: (this.home.tonic + pick(r, [0, 7, 5, 2, 9], [2, 1.5, 1.5, 0.7, 0.7])) % 12, mode: "major" };
     this.now = start(this.key, r);
-    this.age = this.walked = this.pos = this.total = this.para = this.sentence = 0;
+    this.age = this.walked = this.pos = this.total = this.chars = this.para = this.sentence = 0;
     this.crest = 0;
     this.arriving = null;
     this.arrived = this.fanfared = this.swept = 99;
@@ -205,6 +206,7 @@ export class Conductor implements Composer {
   }
 
   private take(e: Stroke): void {
+    this.chars += e.chars;
     // How fast it's coming, as a slow average. A pause isn't slowness.
     const gap = clamp(e.at - this.heardAt, 0, 0.6);
     this.heardAt = e.at;
@@ -222,6 +224,8 @@ export class Conductor implements Composer {
         indent: e.indent, asking: e.asking, block: e.block, sofar: e.sofar, weight, grain: (e.grain * (i + 1)) % 1,
       });
     }
+    // A heading, a list, some code: whatever's still waiting makes way, so you hear it when you see it.
+    if (e.opens && e.place !== "prose") this.queue = this.queue.filter((c, i) => i >= this.queue.length - n || c.opens || c.stop === "sentence" || c.stop === "question");
     while (this.queue.length > BEHIND) {
       const spare = this.queue.findIndex((c, i) => i > 0 && !c.opens && c.stop !== "sentence" && c.stop !== "question");
       if (spare > 0) this.queue.splice(spare, 1);
@@ -253,8 +257,8 @@ export class Conductor implements Composer {
       this.playedAt = t;
       this.waiting = 0;
       this.last = cue;
-      const want = clamp(this.gap, FASTEST, SLOWEST) * (1 + 0.035 * clamp(1.3 - this.queue.length, -2, 1));
-      this.step += (want - this.step) * 0.08;
+      const want = clamp(this.gap, FASTEST, SLOWEST) * (1 + 0.06 * clamp(1 - this.queue.length, -2, 1));
+      this.step += (want - this.step) * 0.12;
       this.due = Math.max(this.due, now - 0.02) + this.step + this.breath();
     }
   }
@@ -263,18 +267,18 @@ export class Conductor implements Composer {
   private breath(): number {
     if (!this.breathe) return 0;
     this.breathe = false;
-    return this.queue.length > 3 ? 0 : this.step * (this.sentence % 3 === 2 ? 2 : 1);
+    return this.queue.length > 1 || this.queue[0]?.opens ? 0 : this.step * (this.sentence % 3 === 2 ? 2 : 1);
   }
 
   /** Nothing's coming. Hold it, let it fade, and stop. */
   private wait(now: number): void {
     if (this.waiting === 2 || this.queue.length > 0) return;
     const idle = now - this.playedAt;
+    // The tune was between two notes when the text stopped. It lets go, instead of leaning on somebody.
+    const tune = idle > 0.36 && this.held.get("lead");
+    if (tune && this.rubs("lead", tune.midi)) this.drop(now, this.last?.cause ?? now, tune.stream, "lead", "lead2", "lead3");
     if (this.waiting === 0 && idle > 0.75) {
       this.waiting = 1;
-      // The tune was between two notes when the text stopped. It lets go, instead of leaning on somebody.
-      const tune = this.held.get("lead");
-      if (tune && this.rubs("lead", tune.midi)) this.drop(now, this.last?.cause ?? now, tune.stream, "lead", "lead2", "lead3");
       for (const [line, h] of this.held) this.lean(line, h, now, h.vel * 0.45, 1.6);
     } else if (idle > 2.4) {
       this.waiting = 2;
@@ -827,7 +831,9 @@ export class Conductor implements Composer {
     }
     // It has been quiet for a while. An ending now would come out of nowhere, so: a small one.
     const cold = this.waiting === 2;
-    this.finale(e, cold ? 0.1 : this.size(), cold ? 4 : this.total);
+    // Some models write the whole thing in a second. It was still a long reply, so it still gets a big ending.
+    const steps = Math.max(this.total, this.chars / 22);
+    this.finale(e, cold ? 0.1 : Math.max(this.size(), 0.14 + 0.72 * (1 - Math.exp(-steps / 85))), cold ? 4 : steps);
     this.waiting = 2;
     this.held.clear();
   }

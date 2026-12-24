@@ -65,7 +65,8 @@ describe("who plays when", () => {
     const { heard, gestures } = await play("long", "steady");
     const headings = heard.filter((e, i) => e.type === "stroke" && e.place === "heading" && !(heard[i - 1]?.type === "stroke" && (heard[i - 1] as { place?: string }).place === "heading"));
     expect(headings.length).toBeGreaterThan(1);
-    for (const h of headings) expect(any(who(gestures, h.at, h.at + 2.5), BRASS)).toBe(true);
+    const brass = held(gestures).filter((h) => BRASS.includes(h.note.who!));
+    for (const h of headings) expect(brass.some((b) => b.from < h.at + 1.2 && b.to > h.at + 0.6)).toBe(true);
   });
 
   test("a list brings in harp and winds; code brings in low strings and timpani", async () => {
@@ -99,6 +100,25 @@ describe("notes", () => {
       for (const n of starts(gestures)) perSecond.set(Math.floor(n.at), (perSecond.get(Math.floor(n.at)) ?? 0) + 1);
       expect(Math.max(...perSecond.values())).toBeLessThan(75);
     }
+  });
+
+  test("the music is with the text: half of it inside a quarter of a second, a heading's brass inside one", async () => {
+    for (const site of ["claude", "chatgpt", "steady", "slow", "frames"]) {
+      const { heard, gestures, end } = await play("long", site);
+      const soonest = new Map<number, number>();
+      for (const n of starts(gestures)) if (n.at < end) soonest.set(n.cause, Math.min(soonest.get(n.cause) ?? 9, n.at - n.cause));
+      const late = [...soonest.values()].sort((a, b) => a - b);
+      expect(late[late.length >> 1]!).toBeLessThan(0.25);
+      expect(late[Math.floor(late.length * 0.95)]!).toBeLessThan(0.5);
+      if (site !== "steady" && site !== "slow") continue; // Any faster and two headings share a fanfare.
+      const first = heard.find((e) => e.type === "stroke" && e.place === "heading" && e.at > 4);
+      if (first) expect(any(who(gestures, first.at, first.at + 1), BRASS)).toBe(true);
+    }
+  });
+
+  test("a long reply that lands all at once still gets a big ending", async () => {
+    const { gestures, end } = await play("long", "instant");
+    expect(who(gestures, end).size).toBeGreaterThan(10);
   });
 
   test("it ends: a last chord after the last text, and then it's over", async () => {
