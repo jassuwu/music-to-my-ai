@@ -259,6 +259,7 @@ function set(): void {
   house.wish({ volume: level, muted });
   if (stage) stage.volume = house.level(wall());
   volume.value = String(Math.round(level * 100));
+  volume.style.setProperty("--at", `${Math.round(level * 100)}%`);
   mute.setAttribute("aria-pressed", String(muted));
   mute.textContent = muted ? "muted" : "mute";
 }
@@ -384,9 +385,13 @@ addEventListener("pagehide", () => store.set("tally", house.tally));
 setInterval(arrange, 5000);
 room.addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch") return;
-  const box = room.getBoundingClientRect();
-  room.style.setProperty("--x", `${e.clientX - box.left}px`);
-  room.style.setProperty("--y", `${e.clientY - box.top}px`);
+  for (const li of list.children) {
+    const box = li.getBoundingClientRect();
+    // It's drawn smaller or bigger than it is, depending how far off it stands.
+    const size = (li as HTMLElement).offsetWidth / box.width;
+    (li as HTMLElement).style.setProperty("--x", `${(e.clientX - box.left) * size}px`);
+    (li as HTMLElement).style.setProperty("--y", `${(e.clientY - box.top) * size}px`);
+  }
   room.classList.add("lamp");
 });
 room.addEventListener("pointerleave", () => room.classList.remove("lamp"));

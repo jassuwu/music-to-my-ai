@@ -45,13 +45,13 @@ body {
 .who b { font-weight: 600; font-size: 17px; line-height: 1.25; color: color-mix(in oklab, var(--mine) 50%, var(--ink)); }
 .helper .who b { font-size: 14px; }
 .who span { font-size: 13px; color: var(--soft); }
-.agent canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; mix-blend-mode: lighten; }
+.agent canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; mix-blend-mode: lighten; mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.35) 7px, #000 15px); }
 /* The light a note throws: up from under the glass, and out over its edge. It goes most of the way, and stays a little. */
 .glow { position: absolute; inset: -30px -14px -38px; border-radius: 60px; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, var(--mine), transparent); }
 .pool { position: absolute; inset: 0; opacity: 0.1; background: radial-gradient(75% 150% at 62% 128%, var(--mine), transparent 74%); }
 /* What the glass itself takes on. The dark behind it doesn't. */
-.tint { position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0.62; mix-blend-mode: color-dodge; background: linear-gradient(96deg, transparent 13%, var(--mine) 24%, color-mix(in oklab, var(--mine) 45%, transparent) 100%); transition: opacity 5s; }
-.agent.cool .tint { opacity: 0.18; }
+.tint { position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: 0.4; mix-blend-mode: color-dodge; background: linear-gradient(96deg, transparent 13%, var(--mine) 24%, color-mix(in oklab, var(--mine) 45%, transparent) 100%); transition: opacity 5s; }
+.agent.cool .tint { opacity: 0.14; }
 .agent.cool .pool { opacity: 0.03; }
 .pool { transition: opacity 5s; }
 /* It's your turn, and the last chord is still in the air. */
@@ -64,12 +64,14 @@ body {
 .agent.new { animation: arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes arrive { from { opacity: 0; transform: translateZ(-420px) translateY(30px); } }
 
-/* Your pointer is a lamp. Glass catches it, the dark doesn't. */
-#room::after {
-  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0; transition: opacity 0.5s;
-  background: radial-gradient(230px circle at var(--x, 50%) var(--y, 50%), rgb(255 238 220 / 0.5), rgb(210 200 255 / 0.2) 45%, transparent 74%);
+/* Your pointer is a lamp. Glass catches it, and its rim more than its face. The dark doesn't. */
+.agent button::before, .agent button::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+.agent button::before { background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgb(255 240 222 / 0.13), rgb(214 204 255 / 0.05) 50%, transparent 100%); }
+.agent button::after {
+  padding: 1px; background: radial-gradient(240px circle at var(--x, 50%) var(--y, 50%), rgb(255 246 234 / 0.85), rgb(200 190 255 / 0.25) 45%, transparent 100%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-#room.lamp::after { opacity: 1; }
+#room.lamp .agent button::before, #room.lamp .agent button::after { opacity: 1; }
 
 /* The one click. */
 #go {
@@ -108,7 +110,11 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; }
 .sound input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .sound:has(:checked) { color: var(--ink); background: rgb(200 180 255 / 0.13); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lit) 55%, transparent), 0 0 18px -6px var(--lit); }
 .slide { display: flex; align-items: center; gap: 10px; color: var(--soft); flex: 1; min-width: 180px; }
-.slide input { flex: 1; min-width: 0; height: 30px; margin: 0; }
+.slide input { flex: 1; min-width: 0; height: 30px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.slide input::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--lit) var(--at, 60%), rgb(200 180 255 / 0.16) 0); }
+.slide input::-moz-range-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--lit) var(--at, 60%), rgb(200 180 255 / 0.16) 0); }
+.slide input::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; margin-top: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 14px -1px var(--lit); }
+.slide input::-moz-range-thumb { width: 17px; height: 17px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 14px -1px var(--lit); }
 #mute { font: inherit; color: inherit; border: 0; border-radius: 99px; padding: 7px 16px; min-width: 78px; cursor: pointer; background: rgb(200 180 255 / 0.12); }
 #mute:hover { background: rgb(200 180 255 / 0.2); }
 #mute[aria-pressed="true"] { background: var(--ink); color: #15131d; }

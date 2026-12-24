@@ -11,7 +11,7 @@ Open http://localhost:4502, click the ball, leave the tab open. Each agent is a 
 
 | | |
 |---|---|
-| it was thinking | one low note |
+| it was thinking | one note, usually low |
 | it's talking | a short phrase, played when the message lands |
 | editing | dry notes, a handful of lines each, the indent is the tune |
 | running something | one tap, then nothing until it says something else |
@@ -19,7 +19,7 @@ Open http://localhost:4502, click the ball, leave the tab open. Each agent is a 
 | finished | it comes home |
 | a helper (a subagent) | further off, and it never comes home. Only the agent you're talking to can |
 
-Three agents are heard at once, and a fourth if it's finishing or needs you. One that's been quiet for 20 seconds gives up its chair. The more of them are talking, the further back they all stand, and further back means softer and fewer notes. Six made-up agents came to about 100 to 130 notes a minute, with a third of the time silent. One chat reply is 120 to 170.
+Three agents are heard at once, and a fourth if it's finishing or needs you. One that's been quiet for 20 seconds gives up its chair if someone wants it. The more of them are talking, the further back they all stand, and further back means softer and fewer notes. Six made-up agents came to about 100 to 130 notes a minute, with a third of the time silent. One chat reply is 120 to 170.
 
 ## when you hear it
 
@@ -41,7 +41,7 @@ I looked for something that really streams and doesn't need your setup changed. 
 - `~/.claude/sessions/<number>.json`, where Claude Code notes whether each process is busy, idle or waiting. A permission prompt shows up nowhere else
 - `~/.codex/sessions`, the same as the first
 
-It opens them to read. It writes nothing, there or anywhere. A line is parsed, turned into lengths and punctuation, and dropped. The page gets those numbers and a made-up name. Session ids, paths and project names stay in the server, and errors print where they happened and nothing else, because a JSON error quotes what it choked on.
+It opens them to read. The only thing it writes is its own page, built into `.out/listen` in this repo. A line is parsed, turned into lengths and punctuation, and dropped. The page gets those numbers and a made-up name. Session ids, paths and project names stay in the server, and errors print where they happened and nothing else, because a JSON error quotes what it choked on.
 
 The server is on 127.0.0.1 and answers only its own page. Other people with an account on this Mac could open that page too. They'd get the rhythm.
 
