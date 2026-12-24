@@ -1,12 +1,11 @@
 import type { Show } from "./show";
 
 /** Put your hand in it. Moving stirs the light; pressing lets some go. */
-export function stir(canvas: HTMLElement, show: Show): void {
+export function stir(show: Show): void {
   let last: { x: number; y: number; t: number } | null = null;
   let hue = Math.random() * 360;
-  canvas.addEventListener("pointermove", (e) => {
-    const r = canvas.getBoundingClientRect();
-    const [x, y, t] = [e.clientX - r.left, e.clientY - r.top, performance.now()];
+  document.addEventListener("pointermove", (e) => {
+    const [x, y, t] = [e.clientX, e.clientY, performance.now()];
     if (last && t - last.t < 120) {
       const dt = Math.max(8, t - last.t) / 1000;
       const [vx, vy] = [(x - last.x) / dt, (y - last.y) / dt];
@@ -19,5 +18,5 @@ export function stir(canvas: HTMLElement, show: Show): void {
     }
     last = { x, y, t };
   });
-  canvas.addEventListener("pointerleave", () => (last = null));
+  document.addEventListener("pointerleave", () => (last = null));
 }

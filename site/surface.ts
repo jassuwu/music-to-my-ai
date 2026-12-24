@@ -11,8 +11,11 @@ export interface Surface {
   readonly dpr: number;
   size: number;
   still: boolean;
+  down: number;
+  lit: number;
   resize(): boolean;
   written(): void;
+  slide(by: number): void;
   light(x: number, y: number, colour: Rgb, reach: number, push?: readonly [number, number]): void;
   frame(now: number, fade: number): void;
 }
@@ -40,6 +43,8 @@ class Paint implements Surface {
   dpr = 1;
   size = 48;
   still = true;
+  down = 0;
+  lit = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.out = canvas.getContext("2d")!;
@@ -56,6 +61,9 @@ class Paint implements Surface {
     return true;
   }
   written(): void {}
+  slide(by: number): void {
+    for (const l of this.lamps) l.y -= by;
+  }
   light(x: number, y: number, c: Rgb, r: number): void {
     this.lamps.push({ x, y, c, r, at: this.now });
     if (this.lamps.length > 40) this.lamps.shift();
@@ -70,7 +78,7 @@ class Paint implements Surface {
     out.globalCompositeOperation = "lighter";
     this.lamps = this.lamps.filter((l) => fade ** (now - l.at) > 0.02);
     for (const l of this.lamps) {
-      const k = fade ** (now - l.at) * 0.5;
+      const k = fade ** (now - l.at) * 0.5 * this.lit;
       const g = out.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * 2.5);
       g.addColorStop(0, `rgb(${l.c.map((c) => shown(c * k)).join(" ")})`);
       g.addColorStop(1, "#000");

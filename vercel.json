@@ -6,7 +6,7 @@
   "framework": null,
   "headers": [
     {
-      "source": "/samples/(.*)",
+      "source": "/packs/(.*)",
       "headers": [
         {
           "key": "cache-control",

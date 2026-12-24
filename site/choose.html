@@ -26,12 +26,13 @@
     </style>
   </head>
   <body>
+    <canvas id="glass" aria-hidden="true"></canvas>
     <section class="stage" id="stage">
-      <canvas id="glass" aria-hidden="true"></canvas>
       <header class="top">
         <h1>pick a sound</h1>
         <p id="hint">same replies, <span id="count"></span> ways. switch in the middle of a word if you like.</p>
       </header>
+      <p class="asked" id="asked" hidden></p>
       <div class="desk">
         <div class="chips" id="replies" role="group" aria-label="replies"></div>
         <div class="sounds" id="sounds" role="radiogroup" aria-label="sounds"></div>

@@ -1,6 +1,7 @@
-# Every push and every pull request. Four steps, all of them things a person
-# would otherwise have to remember: the manifest agreeing with src/sites.ts,
-# the types, both builds compiling, and the zip actually assembling.
+# Every push and every pull request. All of it things a person would otherwise
+# have to remember: the manifest asking for no more than it should, nothing in
+# src calling anywhere, every sound having its licence, three simulated working
+# days not going wrong, both builds compiling, and the zip assembling.
 name: ci
 
 on:
@@ -20,11 +21,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
 
-      - name: manifest, sites, samples and icons agree
+      - name: permissions, privacy, licences, versions
         run: bun run check
 
       - name: types
         run: bun run typecheck
+
+      - name: tests, and three working days
+        run: bun test
 
       - name: extension builds
         run: bun run build
