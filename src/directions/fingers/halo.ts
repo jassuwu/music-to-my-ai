@@ -22,7 +22,7 @@ export class Halo {
   private back = 0;
   private energy = 0;
   /** Share of a played note that gets across the bridge. */
-  feed = 0.02;
+  feed = 0.011;
 
   constructor(private readonly rate: number) {}
 

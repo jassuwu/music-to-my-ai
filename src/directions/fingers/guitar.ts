@@ -13,22 +13,22 @@ import { STRINGS } from "./fretboard";
  */
 export const SHAPE = {
   /** Level of a note at vel 1, dBFS RMS over its first 400 ms. */
-  loud: -24.6,
+  loud: -23.5,
   /** How far below that vel 0 sits, dB. */
   range: 25,
   /** Lowpass at vel 0 and at vel 1, Hz. */
   dark: 2600,
   bright: 9000,
-  /** What's left of everything over 700 Hz. A dead room and a close microphone hear more of it than you do. */
-  warm: 0.6,
+  /** What's left of everything over 600 Hz. A dead room and a close microphone hear more of it than you do. */
+  warm: 0.45,
   /** dB quieter in the next room, and how much of the top goes with it. */
   far: 11.5,
   shut: 0.5,
   /** Share of a note that goes to the walls, close by and next door. */
   wetNear: 0.2,
   wetFar: 0.62,
-  /** What the resting strings are given of it. */
-  halo: 0.02,
+  /** What the resting strings are given of it. Lands about 23 dB under the note. */
+  halo: 0.0022,
 };
 
 const VOICES = 40;
@@ -66,7 +66,7 @@ class Voice {
   z1 = 0;
   z2 = 0;
   z3 = 0;
-  /** What gets through over 700 Hz. */
+  /** What gets through over 600 Hz. */
   warm = 1;
   loud = 0;
 }
@@ -109,7 +109,7 @@ export class Guitar implements Instrument {
     for (let i = 0; i < VOICES; i++) this.voices.push(new Voice());
     for (let i = 0; i < SEATS; i++) this.seats.push(new Seat(rate));
     this.packRate = pack.rate;
-    this.aWarm = pole(700, rate);
+    this.aWarm = pole(600, rate);
     // A covered porch: boards underfoot, one wall behind, and then outdoors.
     this.room = new Room(rate, { tail: 1.05, high: 0.42, low: 0.85, size: 0.95, gap: 0.014, cut: 170 });
     this.walls = new Porch(rate);
@@ -239,7 +239,8 @@ export class Guitar implements Instrument {
 
     let level = SHAPE.loud - SHAPE.range * (1 - vel) - SHAPE.far * (1 - near);
     if (legato) level -= 3.5;
-    if (bell) level += 1;
+    // Touching a string to ring it throws most of the pluck away. Give it back.
+    if (bell) level += h.node === 12 ? 6 : h.node === 7 ? 11 : 13;
     let open = SHAPE.dark * Math.pow(SHAPE.bright / SHAPE.dark, vel);
     if (h.cover) open = 620 + 500 * vel;
     if (legato) open *= 0.7;
@@ -262,10 +263,12 @@ export class Guitar implements Instrument {
     const p = (clamp(g.pan, -1, 1) * 0.8 + 1) * (Math.PI / 4);
     v.gl = gain * Math.cos(p) * Math.SQRT2;
     v.gr = gain * Math.sin(p) * Math.SQRT2;
-    v.send = gain * (SHAPE.wetFar + (SHAPE.wetNear - SHAPE.wetFar) * near);
+    const wet = SHAPE.wetFar + (SHAPE.wetNear - SHAPE.wetFar) * near;
+    v.send = gain * wet;
     s.now[string] = v;
     s.halo.tune(string, h.open ?? g.midi);
-    s.halo.feed = SHAPE.halo;
+    // The bridge doesn't care how far away you're sitting.
+    s.halo.feed = SHAPE.halo / wet;
   }
 
   /** Skin on strings: the heel of the hand coming down, or fingertips leaving a wound one. */
