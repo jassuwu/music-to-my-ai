@@ -1,89 +1,97 @@
+/* Themed from jass.gg, token for token: three neutrals, one lime, no cards, no
+   lines, nothing rounded. Native controls, four groups of them (tickets 0014,
+   0016). It's a file of its own because the manifest's policy won't run a
+   style that's inside the page. */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f7f5fb, #15131d);
-  --ink: light-dark(#1b1726, #f1eef8);
-  --soft: light-dark(#6a6379, #a49db5);
-  /* The colour of the last note. popup.ts keeps it current. */
-  --lit: #b9a3ff;
-  /* The same, but never so pale or so dark that it's lost on the page. */
-  --mark: light-dark(oklch(from var(--lit) min(l, 0.58) c h), oklch(from var(--lit) max(l, 0.68) c h));
+  --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
+  /* The one colour. It may fill and it may rule, never be text. */
+  --accent-mark: #d4fd80;
+  --on-accent: oklch(0.145 0 0);
 }
-* { box-sizing: border-box; }
+
 body {
-  width: 332px;
+  width: 240px;
   margin: 0;
-  background: var(--page);
-  color: var(--ink);
-  font: 13px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  accent-color: var(--mark);
+  padding: 14px 0;
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    13px/1.5 ui-monospace,
+    SFMono-Regular,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+  text-transform: lowercase;
+  accent-color: var(--accent-mark);
 }
-/* Water, painted. It's what you see until the real one is drawn over it, and all there is where nothing can draw it. */
-.pane {
-  position: relative; height: 180px; overflow: hidden; isolation: isolate;
-  background:
-    radial-gradient(38% 60% at 22% 18%, rgb(126 104 205 / 0.5), transparent),
-    radial-gradient(46% 70% at 82% 78%, rgb(150 84 190 / 0.42), transparent),
-    radial-gradient(60% 50% at 55% 40%, rgb(84 96 196 / 0.36), transparent),
-    #1a1531;
+
+/* Space does the separating: 16 between groups, 4 inside one. */
+section {
+  padding: 0 14px;
 }
-canvas { display: block; width: 100%; height: 100%; }
-.plain canvas { mix-blend-mode: screen; }
-/* Off, the light's out. The water's still there. */
-.off canvas, .off .plain { filter: saturate(0.25) brightness(0.55); }
-/* It opens the way it is. Changing is something you see it do. */
-.known canvas { transition: filter 0.6s; }
-.known .switch input { transition: background 0.2s; }
-.known .switch input::before { transition: transform 0.2s; }
-.switch {
-  position: absolute; top: 10px; right: 10px;
-  display: flex; align-items: center; gap: 7px;
-  padding: 5px 11px 5px 7px; border-radius: 99px;
-  background: rgb(24 21 36 / 0.8); color: #f1eef8; cursor: pointer; z-index: 1;
+section + section {
+  margin-top: 16px;
 }
-.switch input {
-  appearance: none; width: 28px; height: 16px; margin: 0; border-radius: 99px;
-  background: #4a4559; cursor: pointer;
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.switch input::before {
-  content: ""; display: block; width: 12px; height: 12px; margin: 2px; border-radius: 99px;
-  background: #fff;
+.voices label,
+.sites label,
+label + label {
+  padding: 2px 0;
 }
-.switch input:checked { background: var(--lit); }
-.switch input:checked::before { transform: translateX(12px); }
-#state { margin: 0; padding: 11px 16px 3px; min-height: 33px; color: var(--soft); }
-fieldset { border: 0; margin: 0; padding: 4px 8px 8px; }
-.sound { display: flex; align-items: baseline; gap: 9px; padding: 4px 8px; line-height: 1.35; border-radius: 9px; cursor: pointer; color: var(--soft); }
-.sound:hover { background: light-dark(rgb(60 40 110 / 0.06), rgb(200 180 255 / 0.07)); }
-.sound input { appearance: none; flex: none; width: 9px; height: 9px; margin: 0; border-radius: 9px; border: 1.5px solid currentColor; }
-.sound input:checked { border-color: var(--mark); background: var(--mark); box-shadow: 0 0 9px 1px var(--lit); }
-.sound b { font-weight: 600; color: var(--ink); margin-right: 4px; }
-.sound small { font-size: 12px; }
-.row { display: flex; align-items: center; gap: 8px; padding: 3px 16px; }
-.row input[type="checkbox"] { margin: 0; }
-.slide input { flex: 1; margin: 0; }
-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 8px 14px 9px; }
-button {
-  font: inherit; color: inherit; white-space: nowrap; border: 0; border-radius: 99px; padding: 6px 12px; cursor: pointer;
-  background: light-dark(rgb(60 40 110 / 0.09), rgb(200 180 255 / 0.12));
+input {
+  margin: 0;
 }
-button:hover:not(:disabled) { background: light-dark(rgb(60 40 110 / 0.16), rgb(200 180 255 / 0.2)); }
-button:disabled { opacity: 0.45; cursor: default; }
-/* A line of its own, whatever's above it says, or the whole thing changes height when that does. */
-#key { flex: 1 0 100%; padding: 4px 12px; background: none; font-size: 12px; color: var(--soft); text-align: left; }
-#key:disabled { opacity: 1; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-/* The pane's dark whatever the page is. */
-.pane :focus-visible { outline-color: #f1eef8; }
-.hide { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-[hidden] { display: none; }
-.off fieldset, .off .slide { opacity: 0.5; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-/* High contrast throws our colours away, and colour was all that said which one's chosen. */
-@media (forced-colors: active) {
-  .switch { forced-color-adjust: none; background: Canvas; color: CanvasText; }
-  .sound input { appearance: auto; width: 13px; height: 13px; }
-  .switch input { appearance: auto; width: auto; height: auto; accent-color: Highlight; }
-  .switch input::before { display: none; }
-  /* Not a border: that makes it taller than Chrome allows. */
-  button { outline: 1px solid; outline-offset: -1px; }
+input[type="range"] {
+  flex: 1;
+}
+
+/* What's on is darker than what's off. */
+.voices label,
+.sites label {
+  color: var(--muted-foreground);
+  transition: color 150ms ease;
+}
+.voices label:hover,
+.sites label:hover,
+.voices label:has(:checked),
+.sites label:has(:checked) {
+  color: var(--foreground);
+}
+
+input:focus-visible {
+  outline: 2px solid var(--accent-mark);
+  outline-offset: 3px;
+}
+::selection {
+  background-color: var(--accent-mark);
+  color: var(--on-accent);
+}
+
+kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  /* A keystroke is printed the way the browser reports it. */
+  text-transform: none;
+}
+
+/* Only there when there's a reason it's silent. */
+#why {
+  margin: 16px 0 0;
+  padding: 0 14px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+#why:empty {
+  display: none;
 }

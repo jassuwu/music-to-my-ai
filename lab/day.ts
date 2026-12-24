@@ -14,10 +14,10 @@ import { DIRECTIONS, direction } from "../src/directions";
 import { rng, type Rng } from "../src/music/rng";
 import { House } from "../src/stage/house";
 import { render } from "../src/stage/perform";
-import { wav } from "../src/stage/wav";
 import { loudness } from "./ears";
 import { loadPacks } from "./packs";
 import { events, recording, type Piece, type Recording } from "./streams";
+import { wav } from "./wav";
 
 export interface Reply {
   readonly n: number;

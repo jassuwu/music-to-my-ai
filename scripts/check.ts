@@ -31,10 +31,7 @@ if (!/default-src 'none'.*connect-src 'self'/.test(manifest.content_security_pol
 for await (const file of new Bun.Glob("src/**/*.{ts,html,css}").scan(".")) {
   const text = await Bun.file(file).text();
   for (const m of text.matchAll(/\b(XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|importScripts)\b|\bfetch\(|https?:\/\/[^\s"'`)]+/g)) {
-    // The terminal's page asks its own server which folder an agent is in. That one address, and no other.
-    const where = file === "src/listen/page.ts" && text.startsWith("fetch(`/where?${id}`)", m.index);
-    const fine = (m[0] === "fetch(" && file === "src/stage/packs.ts") || where || (file.startsWith("src/listen/") && /localhost|127\.0\.0\.1|EventSource/.test(m[0]));
-    if (!fine) fail(`${file} mentions ${m[0]}`);
+    if (!(m[0] === "fetch(" && file === "src/stage/packs.ts")) fail(`${file} mentions ${m[0]}`);
   }
 }
 
@@ -42,7 +39,7 @@ for await (const file of new Bun.Glob("src/**/*.{ts,html,css}").scan(".")) {
 for (const id of packIds(CHOICES)) {
   const pack = await readPack(id);
   if (!pack.licence || !pack.url || !pack.source) fail(`pack ${id} doesn't say where it came from or on what terms`);
-  for (const z of pack.zones) if (!existsSync(join(packDir(id), pack.from ?? ".", z.file))) fail(`pack ${id} is missing ${z.file}`);
+  for (const z of pack.zones) if (!existsSync(join(packDir(id), z.file))) fail(`pack ${id} is missing ${z.file}`);
 }
 for (const path of Object.values(manifest.icons) as string[]) if (!existsSync(`assets/${path}`)) fail(`no icon at assets/${path}`);
 
@@ -50,4 +47,4 @@ if (problems.length > 0) {
   console.error(problems.map((p) => `  ✗ ${p}`).join("\n"));
   process.exit(1);
 }
-console.log(`ok. v${manifest.version}, ${CHOICES.length} to choose from, two permissions, nothing sent anywhere.`);
+console.log(`ok. v${manifest.version}, ${CHOICES.length} voices, two permissions, nothing sent anywhere.`);

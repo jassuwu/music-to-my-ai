@@ -9,10 +9,10 @@ const dir = mkdtempSync(join(tmpdir(), "zip-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 test("a folder goes in and the same folder comes out", async () => {
-  mkdirSync(join(dir, "packs", "felt"), { recursive: true });
+  mkdirSync(join(dir, "packs", "harp"), { recursive: true });
   const files: Record<string, Buffer> = {
     "manifest.json": Buffer.from('{"a":1}'.repeat(200)),
-    "packs/felt/été.ogg": Buffer.from(Array.from({ length: 3000 }, (_, i) => (i * i * 7919) & 255)),
+    "packs/harp/été.ogg": Buffer.from(Array.from({ length: 3000 }, (_, i) => (i * i * 7919) & 255)),
     "empty": Buffer.alloc(0),
   };
   for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);

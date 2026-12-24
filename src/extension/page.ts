@@ -1,4 +1,4 @@
-import type { ReplyEvent } from "../core/types";
+import type { Begin, ReplyEvent } from "../core/types";
 import { Reader } from "../read/reader";
 import type { Site } from "../sites";
 import { pageFor } from "../sites/pages";
@@ -7,8 +7,8 @@ import { Seeds } from "./seed";
 import { onSettings, settings } from "./settings";
 import { send, WHERE, type FromTab, type Settings } from "./wire";
 
-/** Three quarters of an hour of reply. */
-const LONG = 4000;
+/** The most that waits for a player. A minute or two of reply. */
+const WAITING = 400;
 
 /**
  * Runs in a chat page. Reads the reply as it lands and tells the player how
@@ -20,7 +20,7 @@ const LONG = 4000;
  */
 export function start(site: Site): void {
   const from = site.id;
-  /** A private window. Played, never remembered. */
+  /** A private window. Played, and not counted. */
   const keep = !chrome.extension?.inIncognitoContext;
   const tab = Math.random().toString(36).slice(2, 8);
   const clock = (): number => performance.now() / 1000;
@@ -30,33 +30,28 @@ export function start(site: Site): void {
   let reader: Reader | null = null;
   let port: chrome.runtime.Port | null = null;
   let opening: Promise<void> | null = null;
-  /** This reply so far, and how much of it the player has had. */
-  let said: ReplyEvent[] = [];
-  let sent = 0;
+  /** What the player hasn't had yet. */
+  let waiting: ReplyEvent[] = [];
+  /** How this reply began. */
+  let begun: Begin | null = null;
   /** No player to be had. Asked again when the next reply starts. */
   let refused = false;
   let count = 0;
 
   function tell(event: ReplyEvent | null): void {
     if (!event || refused) return;
-    said.push(event);
-    if (said.length > LONG) {
-      said.splice(1, LONG / 4);
-      sent = Math.max(1, sent - LONG / 4);
-    }
+    if (event.type === "begin") begun = event;
+    waiting.push(event);
+    if (waiting.length > WAITING) waiting.splice(1, WAITING / 4);
     if (port) flush();
     else void open();
   }
 
   function flush(): void {
-    while (port && sent < said.length) {
-      const event = said[sent]!;
+    for (let event = waiting[0]; event; event = waiting[0]) {
       if (!post({ t: "event", event, front: front(), keep })) return;
-      sent++;
-    }
-    if (said[said.length - 1]?.type === "end") {
-      said = [];
-      sent = 0;
+      waiting.shift();
+      if (event.type === "end" && event.stream === begun?.stream) begun = null;
     }
   }
 
@@ -76,8 +71,7 @@ export function start(site: Site): void {
     opening ??= (async () => {
       if ((await send<boolean>({ to: "background", t: "wake" })) !== true) {
         refused = true;
-        said = [];
-        sent = 0;
+        waiting = [];
         return;
       }
       const p = chrome.runtime.connect({ name: "reply" });
@@ -88,9 +82,8 @@ export function start(site: Site): void {
       p.onMessage.addListener(() => watcher.nudge());
       port = p;
       // Chrome closes a player that's been quiet for half a minute, reply or no
-      // reply. The new one gets told what it missed.
-      const begin = said.findLastIndex((e, i) => i < sent && e.type === "begin");
-      if (begin >= 0) post({ t: "sofar", events: said.slice(begin, sent), now: clock(), front: front(), keep });
+      // reply. The new one gets told how this one began.
+      if (begun && !waiting.includes(begun)) waiting.unshift(begun);
       flush();
     })()
       .catch(alone)
@@ -104,7 +97,7 @@ export function start(site: Site): void {
   function alone(): void {
     if (chrome.runtime?.id) return;
     refused = true;
-    said = [];
+    waiting = [];
     unwatch?.();
     unwatch = null;
   }

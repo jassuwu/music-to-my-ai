@@ -1,10 +1,10 @@
-import type { Place, ReplyEvent, Scene } from "../core/types";
+import { AT_HAND, type ReplyEvent, type Scene } from "../core/types";
 import { join } from "../music/gather";
 import { House } from "../stage/house";
 import { Stage } from "../stage/live";
 import { sample } from "./sample";
 import { soundOf } from "./sound";
-import { isFor, isOurs, send, type Briefing, type FromPopup, type FromTab, type Kept, type Settings, type ToPopup, type ToTab, type Trouble } from "./wire";
+import { isFor, isOurs, send, type Briefing, type FromPopup, type FromTab, type Settings, type ToPopup, type ToTab, type Trouble } from "./wire";
 
 /**
  * The hidden page that makes the sound. One for every tab, so three replies
@@ -24,16 +24,12 @@ interface Tab {
   readonly streams: Set<string>;
   /** It has the keyboard. */
   front: boolean;
-  /** May it be remembered? Not a private window. */
+  /** Does it count towards the day? Not a private window. */
   keep: boolean;
 }
 const tabs = new Map<chrome.runtime.Port, Tab>();
 /** Each open popup, and the tab it's open over. */
 const popups = new Map<chrome.runtime.Port, number | undefined>();
-const talking = new Map<string, { from: string; place: Place }>();
-/** Replies being remembered, and the last one that finished. */
-const takes = new Map<string, ReplyEvent[]>();
-let kept: Kept | null = null;
 let stage: Stage | null = null;
 let settings: Settings | null = null;
 /** Landed before the player was up. */
@@ -41,13 +37,12 @@ let early: { event: ReplyEvent; tab: Tab }[] = [];
 /** May what's sounding be counted? Not if it's from a private window. */
 let counting = true;
 let unsaved = false;
-let replaying = false;
-let replays = 0;
+/** An example is playing, because someone picked a voice. */
+let sampling = false;
+let samples = 0;
 let trouble: Trouble = "";
 let watchdog: ReturnType<typeof setTimeout> | undefined;
 
-/** Three quarters of an hour of reply. Nobody keeps longer than that. */
-const TAKE = 4000;
 /** Asked for sound and the clock hasn't moved for this long: it's not coming. */
 const STUCK = 1500;
 /** Opening the popup takes the keyboard away from the page, a moment before the popup is here to say so. */
@@ -65,9 +60,6 @@ chrome.runtime.onConnect.addListener((port) => {
       popups.delete(port);
       look();
     });
-    const now = [...takes.values()].pop() ?? kept?.events;
-    if (now) port.postMessage({ t: "sofar", events: now } satisfies ToPopup);
-    if (kept) port.postMessage({ t: "kept", kept } satisfies ToPopup);
     report();
     return;
   }
@@ -79,10 +71,6 @@ chrome.runtime.onConnect.addListener((port) => {
       return look();
     }
     tab.keep = m.keep;
-    if (m.t === "sofar") {
-      tab.front = m.front;
-      return catchUp(m, tab);
-    }
     if (m.event.type === "begin") {
       tab.front = m.front;
       tab.streams.add(m.event.stream);
@@ -109,52 +97,23 @@ const inFront = (t: Tab): boolean => t.front || (t.id !== undefined && [...popup
 let leaving: ReturnType<typeof setTimeout> | undefined;
 function look(): void {
   const turn = (to: boolean): void => {
-    const before = house.seen;
     for (const t of tabs.values()) if (inFront(t) === to) for (const s of t.streams) house.look(s, to, wall());
-    if (house.seen !== before) report();
   };
   turn(true);
   clearTimeout(leaving);
   leaving = setTimeout(() => turn(false), MOMENT);
 }
 
-/** A reply this player slept through the start of. Nothing here is played. */
-function catchUp({ events, now }: Extract<FromTab, { t: "sofar" }>, tab: Tab): void {
-  const [begin] = events;
-  if (begin?.type !== "begin") return;
-  tab.streams.add(begin.stream);
-  const at = wall();
-  if (tab.keep) takes.set(begin.stream, events.map((e) => ({ ...e, at: at - (now - e.at) })));
-  const last = events[events.length - 1]!;
-  talking.set(begin.stream, { from: begin.from, place: last.type === "stroke" ? last.place : "prose" });
-  house.admit({ ...begin, at: 0 }, at, hour());
-  house.look(begin.stream, inFront(tab), at);
-  tellPopups({ t: "sofar", events });
-  report();
-}
-
 function hear(event: ReplyEvent, tab: Tab): void {
   if (!stage) return;
-  if (replaying) stopReplay();
-  const at = stage.now();
   const now = wall();
-  const e = { ...event, at } as ReplyEvent;
-  if (tab.keep || event.type !== "begin") remember({ ...event, at: now } as ReplyEvent);
-  if (e.type === "begin") talking.set(e.stream, { from: e.from, place: "prose" });
-  else if (e.type === "end") talking.delete(e.stream);
-  else {
-    const t = talking.get(e.stream);
-    if (t && t.place !== e.place) {
-      t.place = e.place;
-      report();
-    }
-  }
-  if (e.type === "stroke") tellPopups({ t: "stroke", stroke: e, now: at });
-  if (e.type === "begin") tellPopups({ t: "begin" });
+  const e = { ...event, at: stage.now() } as ReplyEvent;
   const admitted = house.admit(e, now, hour());
   if (e.type === "begin") house.look(e.stream, inFront(tab), now);
-  if (e.type !== "stroke") report();
-  if (admitted.length > 0) counting = tab.keep;
+  if (admitted.length === 0) return;
+  // A real one. That's what they want to hear.
+  stopSample();
+  counting = tab.keep;
   for (const { event: ev, scene } of admitted) play(stage, ev, scene);
 }
 
@@ -177,90 +136,55 @@ function watch(s: Stage): void {
     watchdog = undefined;
     if (s.now() > then) return;
     trouble = "blocked";
-    replaying = false;
+    sampling = false;
     s.hush(0.1);
     report();
   }, STUCK);
 }
 
-function remember(e: ReplyEvent): void {
-  if (e.type === "begin") takes.set(e.stream, [e]);
-  else {
-    const take = takes.get(e.stream);
-    if (!take) return;
-    // However long it was, it ended.
-    if (take.length < TAKE || e.type === "end") take.push(e);
-    if (e.type === "end") {
-      takes.delete(e.stream);
-      const first = take[0]!;
-      // A reply with nothing in it isn't worth keeping.
-      if (first.type === "begin" && take.length > 6 && !settings?.skip.includes(first.from)) {
-        kept = { from: first.from, events: brisk(take) };
-        tellPopups({ t: "kept", kept });
-        save();
-      }
-    }
-  }
-}
-
-/** From nought, with the long waits cut short. Those were the model's, and nobody needs them twice. */
-function brisk(take: readonly ReplyEvent[]): ReplyEvent[] {
-  let at = 0;
-  return take.map((e, i) => ({ ...e, at: (at += i === 0 ? 0 : Math.min(1.2, Math.max(0, e.at - take[i - 1]!.at))) }));
-}
-
 function save(): void {
   unsaved = false;
-  void send({ to: "background", t: "remember", tally: house.tally, kept });
+  void send({ to: "background", t: "remember", tally: house.tally });
 }
 
 let free: ReturnType<typeof setTimeout> | undefined;
+/** For the popup: is there a reason it's silent? */
 function report(): void {
   const quiet = house.quiet(wall());
-  tellPopups({ t: "now", playing: [...talking.values()], quiet, seen: house.seen, again: replaying, trouble });
+  for (const p of popups.keys()) {
+    try {
+      p.postMessage({ t: "now", quiet, trouble } satisfies ToPopup);
+    } catch {
+      popups.delete(p);
+    }
+  }
   // Nothing happens when the floor is free again, so somebody has to look.
   clearTimeout(free);
   const left = house.left(wall());
   if (quiet && popups.size > 0 && left < Infinity) free = setTimeout(report, left * 1000 + 20);
 }
 
-function tellPopups(m: ToPopup): void {
-  for (const p of popups.keys()) {
-    try {
-      p.postMessage(m);
-    } catch {
-      popups.delete(p);
-    }
-  }
-}
-
-/** Play the last reply again, because someone asked to, or a made-up one if there isn't a last. Booked ahead, so no timer can trip it. */
-async function again(sound: string): Promise<void> {
+/** Someone picked a voice: a few seconds of it. Booked ahead, so no timer can trip it. */
+async function example(sound: string): Promise<void> {
   const s = await ready;
-  if (talking.size > 0 || trouble === "broken") return;
-  stopReplay();
+  // There's a reply playing, so they'll hear it in that.
+  if (house.voices > 0 || trouble === "broken") return;
+  stopSample();
   await use(s, sound);
   trouble = "";
   counting = true;
-  replaying = true;
+  sampling = true;
   report();
-  tellPopups({ t: "begin" });
-  const stream = `again-${++replays}`;
-  const scene = { near: 1, tired: 0, voices: 1, seat: 0, hour: hour() };
+  const stream = `sample-${++samples}`;
   const start = s.now() + 0.15;
-  for (const e of kept?.events ?? brisk(sample())) {
-    const at = start + e.at;
-    s.hear({ ...e, stream, at } as ReplyEvent, scene);
-    if (e.type === "stroke") tellPopups({ t: "stroke", stroke: { ...e, at }, now: s.now() });
-  }
+  for (const e of sample()) s.hear({ ...e, stream, at: start + e.at } as ReplyEvent, { ...AT_HAND, hour: hour() });
   watch(s);
 }
 
-function stopReplay(): void {
-  if (!replaying) return;
-  replaying = false;
+function stopSample(): void {
+  if (!sampling) return;
+  sampling = false;
   stage?.hush(0.3);
-  report();
 }
 
 /** The popup's choice arrives twice, as a setting and as "play it". Sit down once. */
@@ -275,11 +199,13 @@ function apply(s: Settings): void {
   const switched = settings !== null && settings.sound !== s.sound;
   const silenced = settings?.on !== false && !s.on;
   settings = s;
-  house.wish({ volume: s.volume, muted: !s.on, away: s.away, over: s.over, skip: s.skip });
-  if (kept && s.skip.includes(kept.from)) kept = null;
+  house.wish({ volume: s.volume, muted: !s.on, over: s.over, skip: s.skip });
   if (!stage) return;
   stage.volume = house.level(wall());
-  if (silenced) stage.hush(0.3);
+  if (silenced) {
+    sampling = false;
+    stage.hush(0.3);
+  }
   if (switched) void use(stage, soundOf(s));
   report();
 }
@@ -290,15 +216,12 @@ chrome.runtime.onMessage.addListener((m: unknown) => {
   else if (m.t === "outside") {
     const started = m.audible && !house.others.on;
     outside = m.audible;
-    if (house.outside(m.audible, wall()) || (started && replaying && !settings?.over)) {
-      stopReplay();
+    if (house.outside(m.audible, wall()) || (started && sampling && !settings?.over)) {
+      sampling = false;
       stage?.hush(0.5);
     }
     report();
-  } else if (m.t === "hush") {
-    stopReplay();
-    stage?.hush(0.3);
-  } else void again(m.sound);
+  } else void example(m.sound);
 });
 
 /** The last we heard of other tabs, first hand. */
@@ -316,7 +239,6 @@ async function open(): Promise<Stage> {
     // Not if it's been changed since.
     if (!settings) apply(brief.settings);
     if (brief.tally) house.restore(brief.tally);
-    kept = brief.kept;
     house.others = brief.others;
     // Something started while that was on its way.
     if (outside !== null) house.outside(outside, wall());
@@ -328,14 +250,8 @@ async function open(): Promise<Stage> {
     report();
   };
   await use(s, soundOf(settings));
-  s.onGestures((list) => {
-    if (popups.size > 0) tellPopups({ t: "gestures", list, now: s.now() });
-  });
   s.onIdle = () => {
-    if (replaying) {
-      replaying = false;
-      report();
-    }
+    sampling = false;
     if (unsaved) save();
   };
   s.onLevel = beat;

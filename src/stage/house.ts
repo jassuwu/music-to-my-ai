@@ -10,15 +10,13 @@ export interface Wishes {
   /** 0-1, from the slider. */
   readonly volume: number;
   readonly muted: boolean;
-  /** Only play what you aren't watching. */
-  readonly away: boolean;
   /** Play even when another tab is making sound. */
   readonly over: boolean;
   /** Sites it stays out of. */
   readonly skip: readonly string[];
 }
 
-export const WISHES: Wishes = { volume: 0.6, muted: false, away: false, over: false, skip: [] };
+export const WISHES: Wishes = { volume: 0.6, muted: false, over: false, skip: [] };
 
 /** Three replies are an ensemble. Four are a pub. */
 const CHAIRS = 3;
@@ -91,7 +89,7 @@ export class House {
     this.lastSound = t.lastSound;
   }
 
-  /** A stream's tab came to the front, or left it. Or somewhere between, for whoever isn't a tab. */
+  /** A stream's tab came to the front, or left it. Or somewhere between. */
   look(stream: string, front: boolean | number, now: number): void {
     const g = this.guests.get(stream);
     if (!g) return;
@@ -116,11 +114,6 @@ export class House {
   /** True while something other than the reply has the floor. */
   quiet(now: number): boolean {
     return !this.wishes.over && this.left(now) > 0;
-  }
-
-  /** Is everything that's being written in front of you, when you only want what isn't? */
-  get seen(): boolean {
-    return this.wishes.away && this.guests.size > 0 && [...this.guests.values()].every((g) => g.to === 1);
   }
 
   /** Seconds until the floor is free, if nobody else makes a sound. */
@@ -176,7 +169,7 @@ export class House {
       return g.heard ? [{ event, scene: this.scene(g, now, hour) }] : [];
     }
 
-    if (this.wishes.muted || this.quiet(now) || (this.wishes.away && g.to === 1) || this.wishes.skip.includes(g.begin.from)) {
+    if (this.wishes.muted || this.quiet(now) || this.wishes.skip.includes(g.begin.from)) {
       // Whatever it was saying is over. Come back on a fresh sentence.
       if (g.heard) {
         this.leave(g);

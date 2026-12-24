@@ -20,6 +20,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The bundled instrument samples under assets/samples/ come from
-gleitz/midi-js-soundfonts, a pre-rendered FluidR3_GM (MIT). See
-src/instruments/index.ts for the per-instrument source and licence strings.
+The bundled instrument samples under assets/packs/ (kalimba, piano, acoustic-guitar,
+bass, harp, sitar) come from gleitz/midi-js-soundfonts, a pre-rendered FluidR3_GM (MIT). Each
+pack.json has its source and licence. The orchestra is VSCO 2 CE (CC0).
