@@ -4,7 +4,8 @@ import { unfold } from "../lab/replay";
 import { recording } from "../lab/streams";
 import type { Note, Stroke } from "../src/core/types";
 import { CHOICES } from "../src/directions";
-import { Pool } from "../src/look/pool";
+import { Bars } from "../src/look/bars";
+import { Pool, SIZES } from "../src/look/pool";
 import type { Surface } from "../src/look/surface";
 import { score } from "../src/stage/perform";
 
@@ -12,7 +13,7 @@ import { score } from "../src/stage/perform";
 function page() {
   const it = {
     pills: [] as { x: number; y: number; w: number; h: number; colour: string }[],
-    lights: [] as { x: number; y: number; reach: number }[],
+    lights: [] as { x: number; y: number; reach: number; power: number }[],
     frames: [] as number[], slid: 0, colour: "", off: 0,
     wide: 332, tall: 180, dpr: 1, size: 0, still: false, down: 0, lit: 1, paper: { width: 332, height: 180 },
     pen: {
@@ -23,7 +24,7 @@ function page() {
       roundRect: (x: number, y: number, w: number, h: number) => it.pills.push({ x, y: y + it.off, w, h, colour: it.colour }),
     },
     resize: () => false, written() {}, slide(by: number) { it.slid += by; }, frame: (now: number) => it.frames.push(now),
-    light: (x: number, y: number, _: unknown, reach: number) => it.lights.push({ x, y, reach }),
+    light: (x: number, y: number, c: number[], reach: number) => it.lights.push({ x, y, reach, power: Math.max(...c) }),
   };
   return it;
 }
@@ -131,6 +132,39 @@ describe("the popup's water", () => {
     expect(new Set(g.pills.map((p) => p.colour)).size).toBeGreaterThan(3);
     const last = g.pills.at(-1)!;
     expect(last.y + last.h).toBeLessThanOrEqual(180);
+  });
+
+  test("verse starts each line at the edge, and code leaves no hole after it", () => {
+    const bars = new Bars(SIZES, () => 316);
+    const say = (words: string, more: Partial<Stroke>) =>
+      bars.add({ type: "stroke", id: 0, at: 0, chars: words.length, words: words.split(" ").length, lines: 0, place: "prose", level: 0, indent: 0, opens: false, begins: false, grain: 0.5, ...more } as Stroke).bars;
+    const first = say("an old pond", { opens: true, begins: true, lines: 1 });
+    const second = say("a frog jumps in", { begins: true });
+    expect([second[0]!.x, second[0]!.y - first[0]!.y]).toEqual([first[0]!.x, SIZES.line]);
+    const code = say("return 1;", { opens: true, begins: true, place: "code", indent: 1, lines: 1 });
+    expect(code[0]!.x).toBe(SIZES.pad + SIZES.dent * 2);
+    const after = say("and that is it", { opens: true, begins: true });
+    expect(after[0]!.y - code[0]!.y).toBeCloseTo(SIZES.line * SIZES.apart);
+    expect(after[0]!.x).toBe(SIZES.pad);
+  });
+
+  test("a hand in the water lights it by how far it goes, not by how often it says so", () => {
+    const g = page();
+    const p = pane();
+    new Pool(p, () => 0, false, g as unknown as Surface);
+    const over = (steps: number): number => {
+      jest.advanceTimersByTime(1000);
+      const from = g.lights.length;
+      for (let i = 0; i <= steps; i++) {
+        p.dispatchEvent(new win.PointerEvent("pointermove", { clientX: 20 + (120 * i) / steps, clientY: 90 }) as never);
+        jest.advanceTimersByTime(240 / steps);
+      }
+      return g.lights.slice(from).reduce((sum, l) => sum + l.power, 0);
+    };
+    const [few, many] = [over(12), over(48)];
+    expect(few).toBeGreaterThan(0);
+    expect(many / few).toBeCloseTo(1, 1);
+    expect(many).toBeLessThan(1);
   });
 
   test("one played again is booked ahead, and each piece waits for its turn", async () => {

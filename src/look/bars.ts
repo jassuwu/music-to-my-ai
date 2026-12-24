@@ -64,7 +64,7 @@ export class Bars {
   add(s: Stroke, at = s.at): Piece {
     const z = this.s;
     const bars: Bar[] = [];
-    if (s.opens && this.pieces.length > 0) this.newline(s.place === "list" || s.place === "table" ? 1 : z.apart);
+    if (s.opens && this.pieces.length > 0) this.newline((s.place === "list" || s.place === "table" ? 1 : z.apart) - (this.blank() ? 1 : 0));
     if (s.opens) {
       this.left = z.pad + (s.place === "list" ? z.step * Math.max(1, s.level) : s.place === "quote" ? z.step * 0.9 : 0);
       this.x = this.left;
@@ -86,7 +86,7 @@ export class Bars {
     }
     if (s.lines > 0) {
       this.newline(1);
-      this.x = z.pad + z.dent * (1 + s.indent);
+      if (s.place === "code") this.x = z.pad + z.dent * (1 + s.indent);
     }
     const piece = { at, place: s.place, bars };
     this.pieces.push(piece);
@@ -100,6 +100,11 @@ export class Bars {
     return -1;
   }
 
+  /** Code ends with a line of its own that nothing went on. */
+  private blank(): boolean {
+    const last = this.pieces[this.pieces.length - 1]?.bars.at(-1);
+    return !!last && last.y < this.y;
+  }
   private newline(by: number): void {
     this.x = this.left;
     this.y += this.s.line * by;

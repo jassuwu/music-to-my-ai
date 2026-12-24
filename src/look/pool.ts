@@ -9,7 +9,7 @@ import { surface, type Surface } from "./surface";
  * its note and keeps it. With nothing to play there's still the water. Left
  * alone it slows down, lies still and stops costing anything.
  */
-const SIZES: Sizes = { char: 3.9, gap: 5, line: 20, tall: 11, least: 11, heading: 3, code: 2, pad: 16, top: 17, step: 17, dent: 13, dot: 8, apart: 1.45 };
+export const SIZES: Sizes = { char: 3.9, gap: 5, line: 20, tall: 11, least: 11, heading: 3, code: 2, pad: 16, top: 17, step: 17, dent: 13, dot: 8, apart: 1.45 };
 /** Room for the switch, top right: the first lines go round it. */
 const SWITCH = { wide: 84, tall: 42 };
 /** Seconds of nothing before it starts to settle, and how long that takes. */
@@ -169,9 +169,10 @@ export class Pool {
     if (!was || at - was.at > 0.12) return;
     const dt = Math.max(0.008, at - was.at);
     const [vx, vy] = [(x - was.x) / dt, (y - was.y) / dt];
-    const k = Math.min(1, Math.hypot(vx, vy) / 700);
+    // By how far it went, so a mouse that reports more often isn't a brighter one.
+    const k = Math.min(1, Math.hypot(x - was.x, y - was.y) / 14);
     const under = this.under(x, y);
-    this.glass.light(x, y, times(under ?? light(0.7, 0.14, 295 + 40 * Math.sin(at)), k * (under ? 0.5 : 0.12)), under ? 17 : 22, [vx * 0.3, vy * 0.3]);
+    this.glass.light(x, y, times(under ?? light(0.7, 0.14, 295 + 40 * Math.sin(at)), k * (under ? 0.13 : 0.04)), under ? 17 : 22, [vx * 0.3, vy * 0.3]);
     this.wake();
   }
   private under(x: number, y: number): Rgb | undefined {
