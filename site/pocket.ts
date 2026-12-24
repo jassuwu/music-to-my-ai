@@ -3,7 +3,10 @@ import { SETTINGS, type Kept, type Message, type Settings, type ToPopup } from "
 import { House } from "../src/stage/house";
 import type { Recording } from "../lab/replay";
 import type { Mood, Show } from "./show";
-import { HERE, type Far } from "./stand";
+import type { Far } from "./stand";
+
+/** What the popup calls the site it's on. */
+const HERE = "this page";
 
 /** What it asks of the page, besides what a `Show` always had. */
 interface Needs {
@@ -64,14 +67,16 @@ export function pocket(frame: HTMLIFrameElement, page: Show): void {
   async function replay(sound: string): Promise<void> {
     await show.wake();
     await show.use(sound);
+    // Nothing finished yet: then it's whatever it was in the middle of.
     const words = keptWords ?? show.last;
     if (!words || !reading()) return;
     show.play(words);
-    again = true;
+    again = words === keptWords;
     report();
   }
 
   const far: Far = {
+    here: HERE,
     get settings() { return settings; },
     get kept() { return kept; },
     change(s) {
@@ -106,9 +111,12 @@ export function pocket(frame: HTMLIFrameElement, page: Show): void {
     if (e.type === "begin") {
       if (!again) talking = { from: HERE, place: "prose" };
       if (reading()) tell({ t: "begin" });
+      report();
     } else if (e.type === "stroke") {
-      if (talking) talking.place = e.place;
       if (reading()) tell({ t: "stroke", stroke: e, now: show.now() });
+      if (!talking || talking.place === e.place) return;
+      talking.place = e.place;
+      report();
     } else {
       if (talking && reading()) {
         const from = take[0]!.at;
@@ -118,8 +126,8 @@ export function pocket(frame: HTMLIFrameElement, page: Show): void {
       }
       talking = null;
       take = [];
+      report();
     }
-    report();
   };
   show.onNote = (n: Note) => {
     onNote(n);

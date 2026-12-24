@@ -6,6 +6,7 @@ import { WHERE, type Kept, type Message, type Settings, type ToPopup } from "../
  * what's really on the other end is `pocket.ts`, once the page is ready.
  */
 export interface Far {
+  readonly here: string;
   readonly settings: Settings;
   readonly kept: Kept | null;
   change(s: Partial<Settings>): void;
@@ -15,7 +16,6 @@ export interface Far {
   /** The popup has opened its line to the player. */
   open(tell: (m: ToPopup) => void): void;
 }
-export const HERE = "this page";
 
 let plug!: (f: Far) => void;
 const far = new Promise<Far>((r) => (plug = r));
@@ -41,7 +41,7 @@ const chrome = {
   },
   tabs: {
     query: async () => [{ id: 1 }],
-    sendMessage: async (_: number, m: unknown) => (m === WHERE ? HERE : undefined),
+    sendMessage: async (_: number, m: unknown) => (m === WHERE ? (await far).here : undefined),
     // Its one use is opening Chrome's own settings, and no page may.
     create: async () => {},
   },
