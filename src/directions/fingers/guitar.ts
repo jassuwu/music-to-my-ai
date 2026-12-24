@@ -13,7 +13,7 @@ import { STRINGS } from "./fretboard";
  */
 export const SHAPE = {
   /** Level of a note at vel 1, dBFS RMS over its first 400 ms. */
-  loud: -23.5,
+  loud: -23.3,
   /** How far below that vel 0 sits, dB. */
   range: 25,
   /** Lowpass at vel 0 and at vel 1, Hz. */
@@ -268,7 +268,7 @@ export class Guitar implements Instrument {
     s.now[string] = v;
     s.halo.tune(string, h.open ?? g.midi);
     // The bridge doesn't care how far away you're sitting.
-    s.halo.feed = SHAPE.halo / wet;
+    s.halo.feed = SHAPE.halo / Math.max(wet, 0.01);
   }
 
   /** Skin on strings: the heel of the hand coming down, or fingertips leaving a wound one. */

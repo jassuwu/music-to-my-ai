@@ -80,7 +80,8 @@ if (import.meta.main) {
     for (const n of l.notes) {
       const h = n.hint!;
       const was = cells[h.string!]!.trim();
-      const it = `${h.fret! - (ear.inner as unknown as { song: Song }).song.capo}${MARK[h.how!] ?? ""}`;
+      const skin = h.how === HOW.touch || h.how === HOW.hush;
+      const it = `${skin ? "" : h.fret! - (ear.inner as unknown as { song: Song }).song.capo}${MARK[h.how!] ?? ""}`;
       cells[h.string!] = (was === "." ? it : `${was}${it}`).padStart(2).padEnd(3);
     }
     const c = ear.chords.get(l.notes[0]!)!;

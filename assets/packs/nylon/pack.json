@@ -20,7 +20,7 @@
    "vel": 0.34,
    "take": 0,
    "kind": "note",
-   "level": -10.2
+   "level": -10.5
   },
   {
    "file": "44-34-0.ogg",
@@ -28,7 +28,7 @@
    "vel": 0.34,
    "take": 0,
    "kind": "note",
-   "level": -10.4
+   "level": -10.1
   },
   {
    "file": "46-34-0.ogg",
@@ -52,7 +52,7 @@
    "vel": 0.62,
    "take": 0,
    "kind": "note",
-   "level": -11
+   "level": -10.5
   },
   {
    "file": "44-62-0.ogg",
@@ -60,7 +60,7 @@
    "vel": 0.62,
    "take": 0,
    "kind": "note",
-   "level": -10.7
+   "level": -10.3
   },
   {
    "file": "46-62-0.ogg",
@@ -68,7 +68,7 @@
    "vel": 0.62,
    "take": 0,
    "kind": "note",
-   "level": -13.7
+   "level": -13.6
   },
   {
    "file": "46-34-1.ogg",
@@ -116,7 +116,7 @@
    "vel": 0.62,
    "take": 1,
    "kind": "note",
-   "level": -10.4
+   "level": -10.3
   },
   {
    "file": "50-62-1.ogg",
@@ -140,7 +140,7 @@
    "vel": 0.34,
    "take": 2,
    "kind": "note",
-   "level": -8.2
+   "level": -8.1
   },
   {
    "file": "53-34-2.ogg",
@@ -156,7 +156,7 @@
    "vel": 0.34,
    "take": 2,
    "kind": "note",
-   "level": -9.9
+   "level": -9.8
   },
   {
    "file": "58-34-2.ogg",
@@ -180,7 +180,7 @@
    "vel": 0.62,
    "take": 2,
    "kind": "note",
-   "level": -9.2
+   "level": -9.1
   },
   {
    "file": "55-62-2.ogg",
@@ -204,7 +204,7 @@
    "vel": 0.34,
    "take": 3,
    "kind": "note",
-   "level": -9.9
+   "level": -9.8
   },
   {
    "file": "58-34-3.ogg",
@@ -220,7 +220,7 @@
    "vel": 0.62,
    "take": 3,
    "kind": "note",
-   "level": -10.9
+   "level": -10.6
   },
   {
    "file": "58-62-3.ogg",
@@ -236,7 +236,7 @@
    "vel": 0.34,
    "take": 3,
    "kind": "note",
-   "level": -10.9
+   "level": -10.7
   },
   {
    "file": "63-34-3.ogg",
@@ -244,7 +244,7 @@
    "vel": 0.34,
    "take": 3,
    "kind": "note",
-   "level": -9.6
+   "level": -9.2
   },
   {
    "file": "60-62-3.ogg",
@@ -260,7 +260,7 @@
    "vel": 0.62,
    "take": 3,
    "kind": "note",
-   "level": -11.9
+   "level": -11.8
   },
   {
    "file": "60-34-4.ogg",
@@ -268,7 +268,7 @@
    "vel": 0.34,
    "take": 4,
    "kind": "note",
-   "level": -10.5
+   "level": -10.6
   },
   {
    "file": "62-34-4.ogg",
@@ -276,7 +276,7 @@
    "vel": 0.34,
    "take": 4,
    "kind": "note",
-   "level": -9.6
+   "level": -9.5
   },
   {
    "file": "64-34-4.ogg",
@@ -284,7 +284,7 @@
    "vel": 0.34,
    "take": 4,
    "kind": "note",
-   "level": -9.1
+   "level": -8.8
   },
   {
    "file": "66-34-4.ogg",
@@ -292,15 +292,7 @@
    "vel": 0.34,
    "take": 4,
    "kind": "note",
-   "level": -12.8
-  },
-  {
-   "file": "69-34-4.ogg",
-   "root": 68.885,
-   "vel": 0.34,
-   "take": 4,
-   "kind": "note",
-   "level": -17.6
+   "level": -12.5
   },
   {
    "file": "60-62-4.ogg",
@@ -316,7 +308,7 @@
    "vel": 0.62,
    "take": 4,
    "kind": "note",
-   "level": -10.2
+   "level": -10.1
   },
   {
    "file": "64-62-4.ogg",
@@ -332,7 +324,7 @@
    "vel": 0.62,
    "take": 4,
    "kind": "note",
-   "level": -12
+   "level": -12.4
   },
   {
    "file": "69-62-4.ogg",
@@ -340,7 +332,7 @@
    "vel": 0.62,
    "take": 4,
    "kind": "note",
-   "level": -13.8
+   "level": -13.7
   },
   {
    "file": "65-34-5.ogg",
@@ -348,7 +340,7 @@
    "vel": 0.34,
    "take": 5,
    "kind": "note",
-   "level": -13.5
+   "level": -13.4
   },
   {
    "file": "67-34-5.ogg",
@@ -356,7 +348,7 @@
    "vel": 0.34,
    "take": 5,
    "kind": "note",
-   "level": -13.4
+   "level": -12.3
   },
   {
    "file": "69-34-5.ogg",
@@ -364,7 +356,7 @@
    "vel": 0.34,
    "take": 5,
    "kind": "note",
-   "level": -12.8
+   "level": -13.1
   },
   {
    "file": "71-34-5.ogg",
@@ -372,7 +364,7 @@
    "vel": 0.34,
    "take": 5,
    "kind": "note",
-   "level": -16.6
+   "level": -15.9
   },
   {
    "file": "65-62-5.ogg",
@@ -380,7 +372,7 @@
    "vel": 0.62,
    "take": 5,
    "kind": "note",
-   "level": -13.4
+   "level": -13.2
   },
   {
    "file": "67-62-5.ogg",
@@ -388,7 +380,7 @@
    "vel": 0.62,
    "take": 5,
    "kind": "note",
-   "level": -11.6
+   "level": -12
   },
   {
    "file": "69-62-5.ogg",
@@ -396,7 +388,7 @@
    "vel": 0.62,
    "take": 5,
    "kind": "note",
-   "level": -14.2
+   "level": -14.1
   },
   {
    "file": "71-62-5.ogg",
@@ -404,7 +396,7 @@
    "vel": 0.62,
    "take": 5,
    "kind": "note",
-   "level": -13.8
+   "level": -13.6
   },
   {
    "file": "73-34-5.ogg",
@@ -420,7 +412,7 @@
    "vel": 0.34,
    "take": 5,
    "kind": "note",
-   "level": -13.2
+   "level": -12.8
   },
   {
    "file": "73-62-5.ogg",
@@ -428,7 +420,7 @@
    "vel": 0.62,
    "take": 5,
    "kind": "note",
-   "level": -9.9
+   "level": -15.2
   },
   {
    "file": "76-62-5.ogg",
@@ -436,7 +428,7 @@
    "vel": 0.62,
    "take": 5,
    "kind": "note",
-   "level": -14.6
+   "level": -14
   },
   {
    "file": "noise-60-50-0.ogg",

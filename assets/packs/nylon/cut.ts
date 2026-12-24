@@ -42,6 +42,9 @@ const FILES: readonly (readonly [string, string, number, number])[] = [
   ["5", "sul_E.C5B5", 72, 12],
 ];
 
+/** Takes with something wrong with them that no filter fixes. */
+const DROP = ["4-69-pp"];
+
 /** Notes worth keeping on each string, and for how long: [soft takes, full ones]. */
 const KEEP: readonly { readonly notes: readonly number[]; readonly soft: number; readonly full: number }[] = [
   { notes: [40, 42, 44, 46], soft: 2.6, full: 6.4 },
@@ -87,7 +90,7 @@ export function starts(x: Float32Array, count: number): number[] {
   return found.sort((a, b) => a - b).map((i) => i * hop);
 }
 
-type Kind = "low" | "high" | "shelf";
+type Kind = "low" | "high" | "shelf" | "peak";
 
 /** One second-order filter over the whole of x, into a new array. */
 function filter(x: Float32Array, kind: Kind, f: number, q = Math.SQRT1_2, gain = 0): Float32Array {
@@ -100,6 +103,10 @@ function filter(x: Float32Array, kind: Kind, f: number, q = Math.SQRT1_2, gain =
     const r = 2 * Math.sqrt(A) * al;
     [b0, b1, b2] = [A * (A + 1 + (A - 1) * c + r), -2 * A * (A - 1 + (A + 1) * c), A * (A + 1 + (A - 1) * c - r)];
     [a0, a1, a2] = [A + 1 - (A - 1) * c + r, 2 * (A - 1 - (A + 1) * c), A + 1 - (A - 1) * c - r];
+  } else if (kind === "peak") {
+    const A = Math.pow(10, gain / 40);
+    [b0, b1, b2] = [1 + al * A, -2 * c, 1 - al * A];
+    [a0, a1, a2] = [1 + al / A, -2 * c, 1 - al / A];
   } else {
     const s = kind === "low" ? 1 - c : 1 + c;
     [b0, b1, b2] = [s / 2, kind === "low" ? s : -s, s / 2];
@@ -196,6 +203,38 @@ function voice(x: Float32Array, midi: number): Float32Array {
   return y;
 }
 
+/** How strong one frequency is over the note's first half second, dB. */
+function tone(x: Float32Array, f: number): number {
+  const from = 0.04 * RATE;
+  const n = Math.min(x.length - from, RATE / 2);
+  const w = (2 * Math.PI * f) / RATE;
+  let re = 0;
+  let im = 0;
+  for (let i = 0; i < n; i++) {
+    const v = x[from + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+    re += v * Math.cos(w * i);
+    im += v * Math.sin(w * i);
+  }
+  return 10 * Math.log10(re * re + im * im + 1e-12);
+}
+/** What it's really tuned to. He was a quarter-tone flat by the end of the day. */
+function pitch(x: Float32Array, midi: number): number {
+  let best = 0;
+  let top = -999;
+  for (let c = -0.5; c <= 0.1; c += 0.02) {
+    const e = tone(x, hz(midi + c)) + 0.5 * tone(x, 2 * hz(midi + c));
+    if (e > top) [top, best] = [e, hz(midi + c)];
+  }
+  return best;
+}
+/** Partials two to six against the first, dB. */
+function partials(x: Float32Array, f: number): number[] {
+  const at = (n: number): number => Math.max(...[0, 0.0015, 0.003, 0.006].map((up) => tone(x, n * f * (1 + up))));
+  const first = at(1);
+  return [2, 3, 4, 5, 6].map((n) => at(n) - first);
+}
+const middle = (x: readonly number[]): number => [...x].sort((a, b) => a - b)[x.length >> 1]!;
+
 /** Straight line through the points, by least squares. */
 function line(points: readonly (readonly [number, number])[]): (x: number) => number {
   const n = points.length;
@@ -224,12 +263,31 @@ if (import.meta.main) {
         const to = Math.min(at[i + 1] ?? x.length, near + 9 * RATE);
         const from = near + speaks(x.subarray(near, to), midi);
         const file = `${string}-${midi}-${how}.wav`;
+        if (DROP.includes(`${string}-${midi}-${how}`)) continue;
         cuts.push({ file, midi, how, y: voice(x.slice(from, to), midi) });
         takes.push({ src: file, root: midi, vel, take: Number(string), keep: how === "pp" ? keep.soft : keep.full, from: src, at: Math.round((from / RATE) * 100) / 100 });
       }
       console.log(src, at.map((a) => (a / RATE).toFixed(1)).join(" "));
     }
   }
+  // The top of this guitar rings near 1.1 kHz, and a treble note with a partial
+  // there sings through its nose. Bring back whatever is far over its neighbours.
+  const treble = cuts.filter((c) => Number(c.file[0]) >= 3).map((c) => {
+    const f = pitch(c.y, c.midi);
+    return { c, f, p: partials(c.y, f) };
+  });
+  const usually = [0, 1, 2, 3, 4].map((i) => middle(treble.map((t) => t.p[i]!)));
+  for (const { c, f, p } of treble) {
+    for (const [i, db] of p.entries()) {
+      const over = db - usually[i]!;
+      if (over < 6 || db < -20) continue;
+      const cut = -Math.min(15, (over - 3) * 0.85);
+      c.y = filter(c.y, "peak", (i + 2) * f, 1.6 * (i + 2), cut);
+      console.log(c.file.padEnd(12), `partial ${i + 2} at ${((i + 2) * f).toFixed(0)} Hz was ${over.toFixed(0)} dB over, cut ${(-cut).toFixed(0)}`);
+    }
+  }
+  // Taking the building out took a little of the lowest notes with it.
+  for (const c of cuts) if (c.midi <= 44) c.y = filter(c.y, "peak", hz(c.midi - 0.4), 1.4, 5);
   for (const how of ["pp", "mf"]) {
     const group = cuts.filter((c) => c.how === how);
     const usual = line(group.map((c) => [c.midi, Math.max(-30, edge(c.y, c.midi))]));

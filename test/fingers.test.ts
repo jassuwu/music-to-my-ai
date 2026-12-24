@@ -2,10 +2,12 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { AT_HAND, type End, type Gesture, type Note, type ReplyEvent, type Scene } from "../src/core/types";
 import { BOOKS, HARMONY, ROADS, type Degree } from "../src/directions/fingers/book";
 import { impossible, lags, quantile, rush, take as play, type Take } from "../src/directions/fingers/check";
+import { fingers as direction } from "../src/directions/fingers";
 import { Fingers, HOW } from "../src/directions/fingers/composer";
 import { fingers, playable } from "../src/directions/fingers/fretboard";
 import type { Song } from "../src/directions/fingers/song";
-import { compose } from "../src/stage/perform";
+import { compose, render } from "../src/stage/perform";
+import { loadPacks } from "../lab/packs";
 import { events, recording } from "../lab/streams";
 
 // The first test composes everything the rest look at.
@@ -220,4 +222,67 @@ test("two replies are one duet: one tune, two chairs, one harmony", async () => 
   expect(theirs.some((n) => n.role === "lead")).toBe(false);
   expect(Math.max(...mine.map((n) => n.pan))).toBeLessThan(Math.min(...theirs.map((n) => n.pan)));
   expect(new Set(notes(gs).map((n) => n.hint!.open! % 12)).size).toBeLessThanOrEqual(5);
+});
+
+describe("the guitar", () => {
+  const RATE = 48000;
+  const packs = loadPacks(["nylon"]);
+  const playing = async (reply: string, near = 1) => {
+    const rec = await recording(reply, { site: "claude" });
+    const gs = compose(new Fingers(1), events(rec, 0.1), () => ({ ...AT_HAND, near }));
+    const guitar = direction.build(RATE, await packs, 1);
+    const out = render(guitar, gs, { rate: RATE, from: 0, seconds: rec.end.at + 12 });
+    return { guitar, out, end: rec.end.at };
+  };
+  const peak = (x: Float32Array, from = 0, to = x.length): number => {
+    let top = 0;
+    for (let i = from; i < to; i++) {
+      if (!Number.isFinite(x[i]!)) return Infinity;
+      top = Math.max(top, Math.abs(x[i]!));
+    }
+    return 20 * Math.log10(top + 1e-12);
+  };
+
+  test("plays a reply cleanly, under the limiter, and then stops", async () => {
+    const { guitar, out } = await playing("question");
+    expect(peak(out.l)).toBeLessThan(-9);
+    expect(peak(out.l)).toBeGreaterThan(-24);
+    expect(out.limited).toBe(0);
+    expect(peak(out.l, out.l.length - RATE / 2)).toBeLessThan(-80);
+    expect(guitar.silent).toBe(true);
+  });
+  test("is further away in the next room", async () => {
+    const [here, there] = [await playing("question", 1), await playing("question", 0)];
+    const power = (x: Float32Array): number => 10 * Math.log10(x.reduce((a, v) => a + v * v, 0) / x.length);
+    const under = power(here.out.l) - power(there.out.l);
+    expect(under).toBeGreaterThan(8);
+    expect(under).toBeLessThan(14);
+  });
+  test("every way of touching a string makes a sound and an end of it", async () => {
+    for (const how of Object.values(HOW)) {
+      const guitar = direction.build(RATE, await packs, 1);
+      const note: Note = {
+        type: "note", stream: "a", at: 0.05, midi: 62 + (how === HOW.bell ? 12 : 0), vel: 0.5, hold: Infinity, role: "lead", pan: 0, near: 1, cause: 0.05,
+        hint: { string: 4, fret: 3, open: 59, how, from: 60, lift: 0, up: 12, node: 12, mute: 0.6 },
+      };
+      const out = render(guitar, [note, { type: "damp", stream: "a", at: 0.8, over: 0.09, cause: 0.8 }], { rate: RATE, from: 0, seconds: 4 });
+      expect(peak(out.l)).toBeGreaterThan(-60);
+      expect(peak(out.l)).toBeLessThan(-9);
+      expect(peak(out.l, RATE * 3.5)).toBeLessThan(-75);
+    }
+  });
+  test("the recordings say where they're from, and fit", async () => {
+    const pack = (await packs).get("nylon")!;
+    let samples = 0;
+    const strings = new Set<number>();
+    for (const z of pack.zones) {
+      samples += z.channels.reduce((a, c) => a + c.length, 0);
+      if (z.kind === "note") strings.add(z.take);
+    }
+    expect((samples * 4 * (RATE / pack.rate)) / 1e6).toBeLessThan(40);
+    expect([...strings].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    const card = await Bun.file(new URL("../assets/packs/nylon/pack.json", import.meta.url)).json();
+    expect(card.licence.length).toBeGreaterThan(20);
+    expect(card.url).toStartWith("https://");
+  });
 });

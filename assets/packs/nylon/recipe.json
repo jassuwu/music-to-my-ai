@@ -340,15 +340,6 @@
    "at": 53.94
   },
   {
-   "src": "4-69-pp.wav",
-   "root": 69,
-   "vel": 0.34,
-   "take": 4,
-   "keep": 2.2,
-   "from": "Guitar.pp.sulB.C4B4.mono.aif",
-   "at": 76.83
-  },
-  {
    "src": "4-60-mf.wav",
    "root": 60,
    "vel": 0.62,
