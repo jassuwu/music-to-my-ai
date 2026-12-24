@@ -55,7 +55,7 @@ export interface Voicing {
 }
 
 export const VOICING: Voicing = {
-  loud: 9.4, range: 24, glow: 0.005, shut: 25, over: 0.2, shine: 1.4, shake: 0.0035, halo: 0.9, top: 5200, wetNear: 0.16, wetFar: 0.42, far: 8,
+  loud: 8.9, range: 24, glow: 0.005, shut: 25, over: 0.2, shine: 1.4, shake: 0.0035, halo: 0.9, top: 5200, wetNear: 0.16, wetFar: 0.42, far: 8,
   tick: 0.02, plain: 0.08, spot: 0.18, blunt: 1100, sharp: 2600,
 };
 
@@ -306,7 +306,9 @@ export class RagaInstrument implements Instrument {
     const f = hz(n.midi);
     const cover = h.cover ?? 0;
     // Pulled a given angle, a longer string moves further.
-    const size = db(-this.v.range * (1 - vel)) * (this.rate / f / 300);
+    const mute = h.mute ?? 0;
+    // A stopped string has lost its top, and needs a little more to stay in the room.
+    const size = db((mute > 0 ? 2.4 : 0) - this.v.range * (1 - vel)) * (this.rate / f / 300);
     const soft = (this.v.blunt + this.v.sharp * vel * vel) * (1 - 0.45 * cover);
 
     if (string >= TARAF) {
@@ -327,7 +329,6 @@ export class RagaInstrument implements Instrument {
     p.awake[string] = 1;
     p.freq[string] = f;
     const spot = this.v.spot * (0.88 + this.r() * 0.24) * (1 + 0.6 * cover) + (string >= CHIKARI ? 0.03 : 0);
-    const mute = h.mute ?? 0;
 
     if (string === BAJ || string === JOR) {
       const hand = p.hands[string]!;
