@@ -26,6 +26,8 @@ export interface Page {
 }
 
 export interface Handlers {
+  /** A reply looks likely. Get ready. May come to nothing. */
+  soon?(): void;
   begin(at: number): void;
   arrive(a: Arrival): void;
   end(at: number, how: End["how"]): void;
@@ -99,6 +101,11 @@ export class Watcher {
     };
   }
 
+  /** Look now. A hidden tab's own timers can't be relied on, so someone else keeps time. */
+  nudge(): void {
+    this.safely(() => (this.look_ ? this.look() : this.settle()));
+  }
+
   private safely(fn: () => void): void {
     try {
       fn();
@@ -153,6 +160,7 @@ export class Watcher {
     const fresh = arriving && !this.met.has(message) && length < FRESH && this.page.state(message) !== "done";
     this.met.add(message);
     this.length = fresh ? 0 : length;
+    if (arriving && this.page.state(message) !== "done") this.on.soon?.();
   }
 
   private grew(message: Element, pieces: readonly { text: string; el: Element }[], at: number): void {

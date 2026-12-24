@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>music to my ai</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="pane">
+      <canvas id="lines" aria-hidden="true"></canvas>
+      <label class="switch"><input type="checkbox" role="switch" id="on" /><span id="on-word">on</span></label>
+    </div>
+    <p id="state" role="status"></p>
+    <fieldset id="sounds"><legend class="hide">sound</legend></fieldset>
+    <label class="row slide">volume <input type="range" id="volume" min="0" max="100" step="1" /></label>
+    <label class="row"><input type="checkbox" id="away" /> only when i'm looking at something else</label>
+    <label class="row" id="skip-row" hidden><input type="checkbox" id="skip" /> <span id="skip-word"></span></label>
+    <footer>
+      <button id="again">play the last one again</button>
+      <button id="keep">keep it</button>
+      <kbd id="key"></kbd>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

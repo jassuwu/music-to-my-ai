@@ -22,6 +22,8 @@ interface Seat {
 const FADE = 0.5;
 const TICK = 0.008;
 const IDLE_AFTER = 1.5;
+/** Further ahead than this and it's a booking, not a message that hurried. */
+const AHEAD = 0.05;
 
 export class Band {
   private seat: Seat | null = null;
@@ -29,6 +31,8 @@ export class Band {
   private readonly live = new Map<string, Scene>();
   private readonly begun = new Map<string, ReplyEvent>();
   private pending: Gesture[] = [];
+  /** Events booked ahead of time: a replay. Live ones never wait here. */
+  private booked: { event: ReplyEvent; scene: Scene }[] = [];
   private readonly master: Master;
   private readonly bl = new Float32Array(2048);
   private readonly br = new Float32Array(2048);
@@ -74,6 +78,10 @@ export class Band {
   }
 
   hear(event: ReplyEvent, scene: Scene): void {
+    if (event.at > this.now + AHEAD) {
+      this.booked.push({ event, scene });
+      return;
+    }
     // A message takes a moment to cross threads. It's never in the past.
     const e = event.at < this.now ? { ...event, at: this.now } : event;
     if (e.type === "end") {
@@ -89,6 +97,7 @@ export class Band {
 
   /** Everyone stops, gently. For mute, a call starting, a tab closing. */
   hush(over = 0.4): void {
+    this.booked = [];
     for (const [stream] of this.live) {
       const e: End = { type: "end", stream, at: this.now, how: "lost", asked: false };
       this.seat?.composer.hear(e, { near: 0, tired: 0, voices: 1, seat: 0, hour: 0 });
@@ -117,6 +126,10 @@ export class Band {
     l.fill(0, 0, n);
     r.fill(0, 0, n);
     const end = this.now + n / this.rate;
+    while (this.booked.length > 0 && this.booked[0]!.event.at <= this.now) {
+      const { event, scene } = this.booked.shift()!;
+      this.hear(event, scene);
+    }
     if (seat && this.now >= this.nextTick) {
       this.nextTick = this.now + TICK;
       this.write(seat.composer.tick(this.now));
@@ -132,7 +145,7 @@ export class Band {
     for (let i = 0; i < n; i++) this.sum += l[i]! * l[i]! + r[i]! * r[i]!;
     this.count += n;
     this.now = end;
-    if (this.live.size > 0 || this.pending.length > 0 || (seat && !seat.instrument.silent)) this.quietSince = end;
+    if (this.live.size > 0 || this.pending.length > 0 || this.booked.length > 0 || (seat && !seat.instrument.silent)) this.quietSince = end;
   }
 
   private mix(seat: Seat, l: Float32Array, r: Float32Array, n: number): void {
@@ -158,6 +171,6 @@ export class Band {
     const rms = Math.sqrt(this.sum / Math.max(1, this.count * 2));
     this.sum = 0;
     this.count = 0;
-    return { rms, idle: this.live.size === 0 && this.now - this.quietSince > IDLE_AFTER };
+    return { rms, idle: this.live.size === 0 && this.booked.length === 0 && this.now - this.quietSince > IDLE_AFTER };
   }
 }

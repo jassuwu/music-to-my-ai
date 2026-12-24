@@ -1,5 +1,6 @@
-import type { Gesture, Pack, ReplyEvent, Scene, Zone } from "../core/types";
+import type { Gesture, ReplyEvent, Scene } from "../core/types";
 import { direction } from "../directions";
+import { fetchPack } from "./packs";
 import type { FromWorklet, ToWorklet } from "./worklet";
 
 /**
@@ -26,6 +27,8 @@ export class Stage {
   level = 0;
   onTrouble: (what: string) => void = (what) => console.warn("[music to my ai]", what);
   onIdle: (() => void) | null = null;
+  /** Sixteen times a second while the clock runs, from the audio thread. */
+  onLevel: ((rms: number) => void) | null = null;
 
   private constructor(
     readonly ctx: AudioContext,
@@ -93,6 +96,7 @@ export class Stage {
     else if (m.t === "trouble") this.onTrouble(m.what);
     else if (m.t === "level") {
       this.level = m.rms;
+      this.onLevel?.(m.rms);
       // Nothing ringing and nobody talking: stop the clock, cost nothing.
       if (m.idle && !this.idle) {
         this.idle = true;
@@ -113,22 +117,7 @@ export class Stage {
   }
 
   private async fetchPack(id: string): Promise<void> {
-    const at = (file: string): string => this.opts.url(`packs/${id}/${file}`);
-    const json = (await (await fetch(at("pack.json"))).json()) as {
-      zones: { file: string; root: number; vel: number; take?: number; kind?: Zone["kind"]; level: number }[];
-    };
-    const zones = await Promise.all(
-      json.zones.map(async (z): Promise<Zone | null> => {
-        try {
-          const audio = await this.ctx.decodeAudioData(await (await fetch(at(z.file))).arrayBuffer());
-          const channels = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c).slice());
-          return { root: z.root, vel: z.vel, take: z.take ?? 0, kind: z.kind ?? "note", channels, level: z.level };
-        } catch {
-          return null; // One missing note: its neighbour covers for it.
-        }
-      }),
-    );
-    const pack: Pack = { id, rate: this.ctx.sampleRate, zones: zones.filter((z) => z !== null) };
+    const pack = await fetchPack(id, this.opts.url, this.ctx);
     this.tell({ t: "pack", pack }, pack.zones.flatMap((z) => z.channels.map((c) => c.buffer as ArrayBuffer)));
   }
 }

@@ -11,9 +11,11 @@ export interface Wishes {
   readonly muted: boolean;
   /** Only play what you aren't watching. */
   readonly away: boolean;
+  /** Sites it stays out of. */
+  readonly skip: readonly string[];
 }
 
-export const WISHES: Wishes = { volume: 0.6, muted: false, away: false };
+export const WISHES: Wishes = { volume: 0.6, muted: false, away: false, skip: [] };
 
 /** Three replies are an ensemble. Four are a pub. */
 const CHAIRS = 3;
@@ -43,6 +45,14 @@ interface Guest {
   waiting: boolean;
 }
 
+/** How much has been heard, in wall-clock seconds. */
+export interface Tally {
+  readonly lately: number;
+  readonly today: number;
+  readonly counted: number;
+  readonly lastSound: number;
+}
+
 export interface Admitted {
   readonly event: ReplyEvent;
   readonly scene: Scene;
@@ -60,6 +70,19 @@ export class House {
 
   wish(w: Partial<Wishes>): void {
     this.wishes = { ...this.wishes, ...w };
+  }
+
+  /** What to remember when the player is closed between replies. */
+  get tally(): Tally {
+    const { lately, today, counted, lastSound } = this;
+    return { lately, today, counted, lastSound: Math.max(lastSound, 0) };
+  }
+
+  restore(t: Tally): void {
+    this.lately = t.lately;
+    this.today = t.today;
+    this.counted = t.counted;
+    this.lastSound = t.lastSound;
   }
 
   /** A stream's tab came to the front, or left it. */
@@ -136,7 +159,7 @@ export class House {
       return g.heard ? [{ event, scene: this.scene(g, now, hour) }] : [];
     }
 
-    if (this.wishes.muted || this.quiet(now) || (this.wishes.away && g.front)) {
+    if (this.wishes.muted || this.quiet(now) || (this.wishes.away && g.front) || this.wishes.skip.includes(g.begin.from)) {
       // Whatever it was saying is over. Come back on a fresh sentence.
       if (g.heard) {
         g.heard = false;

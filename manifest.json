@@ -1,74 +1,22 @@
 {
   "manifest_version": 3,
   "name": "music to my ai",
-  "version": "1.0.0",
-  "description": "your ai talks, this plays it. one note per chunk of the reply, nothing to configure.",
+  "version": "2.0.0",
+  "description": "your ai talks, this plays it. you can hear it think, hear it write code, and hear when it's done.",
   "homepage_url": "https://music-to-my-ai.jass.gg",
-  "permissions": ["storage"],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://claude.ai/*",
-        "https://chatgpt.com/*",
-        "https://chatjimmy.ai/*",
-        "https://*.chatjimmy.ai/*",
-        "https://gemini.google.com/*",
-        "https://t3.chat/*",
-        "https://*.t3.chat/*",
-        "https://chat.deepseek.com/*",
-        "https://grok.com/*",
-        "https://*.grok.com/*",
-        "https://perplexity.ai/*",
-        "https://*.perplexity.ai/*",
-        "https://chat.mistral.ai/*"
-      ],
-      "js": ["content.js"],
-      "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["samples/*"],
-      "matches": [
-        "https://claude.ai/*",
-        "https://chatgpt.com/*",
-        "https://chatjimmy.ai/*",
-        "https://*.chatjimmy.ai/*",
-        "https://gemini.google.com/*",
-        "https://t3.chat/*",
-        "https://*.t3.chat/*",
-        "https://chat.deepseek.com/*",
-        "https://grok.com/*",
-        "https://*.grok.com/*",
-        "https://perplexity.ai/*",
-        "https://*.perplexity.ai/*",
-        "https://chat.mistral.ai/*"
-      ]
-    }
-  ],
-  "icons": {
-    "16": "icons/icon-16.png",
-    "32": "icons/icon-32.png",
-    "48": "icons/icon-48.png",
-    "128": "icons/icon-128.png"
-  },
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "offscreen"],
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "action": {
     "default_popup": "popup.html",
     "default_title": "music to my ai",
-    "default_icon": {
-      "16": "icons/icon-16.png",
-      "32": "icons/icon-32.png",
-      "48": "icons/icon-48.png",
-      "128": "icons/icon-128.png"
-    }
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
   },
-  "background": {
-    "service_worker": "background.js"
-  },
+  "background": { "service_worker": "background.js" },
   "commands": {
-    "toggle-mute": {
+    "toggle": {
       "suggested_key": { "default": "Ctrl+Shift+M", "mac": "Command+Shift+M" },
-      "description": "mute or unmute music to my ai"
+      "description": "turn the music on or off"
     }
   }
 }
