@@ -606,22 +606,13 @@ export class Letters {
 
 /** One of these per step of melting: more and more contrast, so blurred edges pull together like drops. */
 function filters(): void {
-  if (document.getElementById("melt0")) return;
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("width", "0");
-  svg.setAttribute("height", "0");
-  svg.setAttribute("aria-hidden", "true");
-  svg.classList.add("hide");
+  const first = document.getElementById("melt");
+  if (!first || document.getElementById("melt0")) return;
   for (let i = 0; i < LEVELS; i++) {
     const m = i / (LEVELS - 1);
-    const f = document.createElementNS(NS, "filter");
+    const f = first.cloneNode(true) as Element;
     f.id = `melt${i}`;
-    f.setAttribute("color-interpolation-filters", "sRGB");
-    const c = document.createElementNS(NS, "feColorMatrix");
-    c.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${1 + 6 * m} ${-1.15 * m}`);
-    f.append(c);
-    svg.append(f);
+    f.firstElementChild!.setAttribute("values", `1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${1 + 6 * m} ${-1.15 * m}`);
+    first.after(f);
   }
-  document.body.append(svg);
 }
