@@ -149,7 +149,7 @@ try {
     }
   }
 
-  await inPopup(`(() => { const s = document.getElementById("sounds"); for (const [n, a] of [["postcards from somewhere", "mallets on wood, seawater, and a very long explanation of both"], ["breath", "a harmonium that breathes when the text does"]]) { const r = s.querySelector(".sound").cloneNode(true); r.querySelector("b").textContent = n; r.querySelector("small").textContent = a; r.querySelector("input").checked = false; s.append(r); } document.getElementById("key").textContent = "on and off: Ctrl+Shift+Alt+M"; return 0; })()`);
+  await inPopup(`(() => { const rows = [...document.querySelectorAll(".sound")].slice(-2); for (const [i, n, a] of [[0, "postcards from somewhere", "mallets on wood, seawater, and a very long explanation of both"], [1, "breath", "a harmonium that breathes when the text does"]]) { rows[i].querySelector("b").textContent = n; rows[i].querySelector("small").textContent = a; } document.getElementById("key").textContent = "on and off: Ctrl+Shift+Alt+M"; document.getElementById("over-row").hidden = false; return 0; })()`);
   await shot("five-long");
   await t.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
   await shot("forced-colours");

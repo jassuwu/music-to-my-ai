@@ -153,7 +153,7 @@ export class Pool {
     if (!bar || late > 0.4) return;
     const low = n.role === "bass";
     const soft = n.role === "inner";
-    const power = (low ? 0.4 : soft ? 0.55 : 1.15) * (0.25 + n.vel) * (0.35 + 0.65 * n.near);
+    const power = (low ? 0.38 : soft ? 0.45 : 1) * (0.25 + n.vel) * (0.35 + 0.65 * n.near);
     const rise = Math.max(-1, Math.min(1, (n.midi - 62) / 18));
     const lean = ((n.midi * 37) % 7) / 3 - 1;
     this.glass.light(bar.x + bar.w / 2, bar.y - this.up + bar.h / 2 + (low ? 9 : 2), times(noteLight(n.midi), power), low ? 42 : soft ? 13 : 17, [lean * 34, -rise * 70 * (0.4 + n.vel)]);
