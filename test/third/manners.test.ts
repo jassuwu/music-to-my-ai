@@ -70,7 +70,8 @@ describe("other numbers", () => {
     }
   });
   test("doubling only after half a minute of talk, and forgetting sooner, mends the chat and costs calls almost nothing", () => {
-    const better = rules({ DOUBLE: 30, CAP: 60, fresh: true });
+    // The price: somebody who says little gets six minutes at most, not ten. test/manners.test.ts:45 would have to say so.
+    const better = rules({ DOUBLE: 30, CAP: 120, fresh: true });
     expect(of("a lively one", better).worst).toBeLessThan(15);
     expect(of("all of it", better).worst).toBeLessThan(20);
     for (const what of ["a call you mostly talk in", "a call you mostly listen in"]) expect(of(what, better).over).toBeLessThan(0.1);
