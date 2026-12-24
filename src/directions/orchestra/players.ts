@@ -42,6 +42,13 @@ const TONE: Record<string, readonly [number, number]> = {
 
 const VOICES = 72;
 
+/** Five milliseconds into the end of a loop from just before its start, so a decoder that's a few samples out can't make it tick. */
+function seal(z: Zone, rate: number): void {
+  const [s, e] = z.loop!.map((t) => Math.round(t * rate)) as [number, number];
+  const n = Math.min(240, s - 1);
+  for (const x of z.channels) for (let i = 1; i <= n && e - i < x.length; i++) x[e - i]! += (x[s - i]! - x[e - i]!) * (1 - (i - 1) / n);
+}
+
 class Voice {
   on = false;
   stream = "";
@@ -90,6 +97,7 @@ export class Orchestra implements Instrument {
     private readonly pack: Pack,
   ) {
     for (const z of pack.zones) {
+      if (z.loop) seal(z, pack.rate);
       const key = `${z.inst} ${z.art}`;
       const shelf = this.shelves.get(key);
       if (shelf) shelf.push(z);
