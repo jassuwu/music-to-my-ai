@@ -201,7 +201,7 @@ describe("the notes", () => {
     }
   });
 
-  test("a question is left on the note below Sa, reaching and not arriving, and nobody plays Sa under it", () => {
+  test("a question touches Sa and is left on the note below it, and nobody plays Sa under it", () => {
     let seen = 0;
     for (const t of takes) {
       const end = t.ev[t.ev.length - 1]!;
@@ -211,9 +211,8 @@ describe("the notes", () => {
       const last = t.n.filter((n) => n.cause === end.at);
       const door = last.find((n) => n.role === "lead")!;
       expect(mod12(pitch(door)), where(t)).toBe(r.door);
-      const gap = tune(r, pitch(door) + (12 - r.door)) - tune(r, pitch(door));
-      expect(door.hint!.to0!).toBeGreaterThan(0.3 * gap);
-      expect(door.hint!.to0!).toBeLessThan(0.8 * gap);
+      expect(door.hint!.to0!).toBeCloseTo(tune(r, pitch(door) + (12 - r.door)) - tune(r, pitch(door)), 9);
+      expect(door.hint!.to1!).toBe(0);
       for (const n of last) expect(mod12(pitch(n))).not.toBe(0);
     }
     expect(seen).toBeGreaterThan(20);
@@ -234,6 +233,39 @@ describe("the notes", () => {
       expect(door.p, where(t)).toBeGreaterThanOrEqual(before.p);
     }
     expect(seen).toBeGreaterThan(15);
+  });
+
+  test("a slide starts on a note of the raga, arrives on one, and stays", () => {
+    let slides = 0;
+    for (const t of takes) {
+      const r = RAGAS[ragaAt(t.hour)]!;
+      const places = Array.from({ length: 70 }, (_, i) => i - 30).filter((p) => r.upTo.has(mod12(p)) || r.downTo.has(mod12(p))).map((p) => tune(r, p));
+      for (const n of t.n) for (const k of ["from", "to0", "to1", "to2"]) {
+        const by = n.hint![k];
+        if (by === undefined) continue;
+        slides++;
+        const to = n.midi - n.hint!.sa! + by;
+        expect(Math.min(...places.map((p) => Math.abs(p - to))), `${where(t)}: ${k} at ${n.at}`).toBeLessThan(1e-6);
+      }
+    }
+    expect(slides).toBeGreaterThan(500);
+  });
+
+  test("one tab asking while the next comes home: not a half step apart", () => {
+    const say = (stream: string, at: number, i: number): ReplyEvent => ({
+      type: "stroke", stream, at, chars: 28, words: 5, lines: 0, place: "prose", level: 0, ordinal: 0, opens: i === 0, begins: i % 6 === 0,
+      stop: i % 6 === 5 ? "sentence" : "word", past: 0, indent: 0, asking: false, sentence: Math.floor(i / 6), block: 0, sofar: (i % 6) * 28, total: i * 28, grain: (at * 7.31) % 1,
+    });
+    for (const hour of HOURS) for (let seed = 1; seed <= 6; seed++) {
+      const ev: ReplyEvent[] = [{ type: "begin", stream: "a", at: 0, from: "", seed }, { type: "begin", stream: "b", at: 0, from: "", seed: seed + 50 }];
+      for (let i = 0; i < 24; i++) ev.push(say("a", 0.2 + i * 0.25, i), say("b", 0.3 + i * 0.25, i));
+      ev.push({ type: "end", stream: "a", at: 6.3, how: "done", asked: false }, { type: "end", stream: "b", at: 6.6, how: "done", asked: true });
+      const g = notesOf(compose(raga.compose(seed), ev, (e) => ({ ...AT_HAND, hour, voices: 2, seat: e.stream === "a" ? 0 : 1, near: e.stream === "a" ? 1 : 0.5 })));
+      const home = leads(g).filter((n) => n.stream === "a").at(-1)!;
+      const ask = leads(g).filter((n) => n.stream === "b").at(-1)!;
+      expect(mod12(pitch(home))).toBe(0);
+      expect([1, 11], `at ${hour}, seed ${seed}`).not.toContain(mod12(pitch(ask) - pitch(home)));
+    }
   });
 
   test("a stall adds nothing", () => {
