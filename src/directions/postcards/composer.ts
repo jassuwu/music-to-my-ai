@@ -114,6 +114,8 @@ class Player {
   now: Cell = [];
   next = 0;
   rests = 0;
+  /** This phrase has said its three notes, plainly, once. */
+  told = false;
   /** Where the tune stands, where it is, in scale steps, and when it last spoke. */
   stand = 9;
   at = 9;
@@ -254,7 +256,7 @@ export class Postcards implements Composer {
       p.held = null;
       p.due = Infinity;
       p.closes = true;
-      return this.play(p, h, Math.max(now, Math.min(now + LATE, p.last + TIGHT)), p.cause);
+      return this.play(p, h, Math.max(now, Math.min(now + LATE, p.last + TIGHT), Math.min(now + 0.2, p.onsets[p.beat]! + 1)), p.cause);
     }
     const m = p.held ? merge(p.held, s) : one(s);
     const matters = this.matters(p, m);
@@ -428,6 +430,12 @@ export class Postcards implements Composer {
 
   /** A new phrase. The tune is the last one with something about its end changed. */
   private phrase(p: Player, at: number): void {
+    if (p.fresh && p.strokes === 0 && p.paragraphs > 0) {
+      // The last one never got a word in. It'll do, from wherever we are now.
+      p.fresh = false;
+      p.stand = this.where(p, p.now);
+      return;
+    }
     if (p.fresh) {
       p.fresh = false;
       // Back from wherever the code or the list went.
@@ -448,6 +456,7 @@ export class Postcards implements Composer {
     p.now = p.cell;
     p.next = 0;
     p.rests = 0;
+    p.told = false;
     p.group = 0;
     p.began = at;
     p.strokes = 0;
@@ -486,6 +495,7 @@ export class Postcards implements Composer {
       return false;
     }
     if (at - p.sung < 0.1) return false;
+    if (!p.told) return true;
     const pip = p.now[p.next]!;
     return pip.on === down || at - p.sung > p.swing * 1.8;
   }
@@ -494,6 +504,7 @@ export class Postcards implements Composer {
     if (p.next >= p.now.length) p.next = 0;
     if (p.next === 0 && p.sung > p.began) p.stand = this.where(p, p.now);
     const pip = p.now[p.next++]!;
+    if (p.next >= 3) p.told = true;
     let to = p.stand + pip.s;
     if (p.next >= p.now.length) {
       // Said. Let it hang for a step or two, then say it again a little differently.
@@ -515,7 +526,7 @@ export class Postcards implements Composer {
   }
 
   /** Asking: only ever upward. What's left above is for the question mark, and the door. */
-  private climb(p: Player, top = 77): number | null {
+  private climb(p: Player, top = 78): number | null {
     for (let s = p.high + 1; s <= p.high + 4; s++) {
       const n = this.key.midi(s, this.field);
       if (n > top) return null;
@@ -572,7 +583,7 @@ export class Postcards implements Composer {
     const age = at - this.turned;
     const blurts = asks && !p.asking;
     if (m.asking && !p.asking) {
-      p.high = Math.min(p.at, this.centre(p)) - 2;
+      p.high = Math.min(p.at, this.centre(p) + 1) - 4;
       p.rests = 0;
     }
     p.asking = m.asking;
@@ -694,6 +705,8 @@ export class Postcards implements Composer {
     p.breath = Math.min(0.8, 0.1 + slow * (closes ? 1.5 : 1.1));
     if (closes) p.fresh = true;
     this.phrase(p, at);
+    // More often than not somebody else goes first.
+    if (p.r() < 0.65) p.rests = 1;
   }
 
   /** The question mark. Up, onto something that leans, and left there. */
@@ -1063,7 +1076,7 @@ export class Postcards implements Composer {
     const v = 0.46 + carry;
     const keep = this.move("V+", at, p.at + 1);
     // From too high up there's no going higher: start again further down.
-    const a = this.above(this.key.midi(p.at, this.field) > 84 ? p.at - 6 : p.at);
+    const a = this.above(this.key.midi(p.at, this.field) > 81 ? p.at - 6 : p.at);
     const b = this.above(a + 1);
     this.trace?.(at, "doorstep");
     this.floor(p, at, at, v - 0.04, keep, 0.8);

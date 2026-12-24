@@ -115,11 +115,13 @@ describe("the same, and not the same", () => {
 });
 
 describe("three players", () => {
-  test("the lilt is the text's own: the low hand comes after the longer waits", () => {
+  test("the lilt is the text's own: the low hand comes after the longer waits", async () => {
     for (const site of ["claude", "chatgpt"]) {
       const low: number[] = [];
       const light: number[] = [];
-      for (const { ev, n } of takes.filter((t) => t.site === site && (t.id === "essay" || t.id === "plan"))) {
+      for (const id of ["essay", "why", "email", "research"]) for (let seed = 1; seed <= 4; seed++) {
+        const ev = await heard(id, site, seed);
+        const { n } = play(ev, seed);
         const prose = new Set(ev.filter((e) => e.type === "stroke" && e.place === "prose").map((e) => e.at));
         const on = [...firsts(n)].sort((a, b) => a[1] - b[1]);
         for (let i = 1; i < on.length; i++) {
