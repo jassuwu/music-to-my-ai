@@ -52,4 +52,4 @@ releasing is a tag. bump the version in `manifest.json` and `package.json`, push
 
 ## credits
 
-every sound and its licence is in [docs/packs.md](docs/packs.md). short version: university of iowa, freesound and vcsl recordings, all free to ship, and the rest is worked out from scratch as it plays. letters on the site are m plus rounded 1c. it's by [jass](https://jass.gg).
+every recording and its licence is in [docs/credits.md](docs/credits.md). some sounds have none and are worked out as they play. letters on the site are m plus rounded 1c. it's by [jass](https://jass.gg).
