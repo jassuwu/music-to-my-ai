@@ -179,8 +179,9 @@ export class RagaComposer implements Composer {
     v.lastHeard = e.at;
     const s = v.held ? join(v.held, e) : e;
     v.held = s;
-    v.heldAt = e.at;
-    v.due = Infinity;
+    // Something worth hearing is already on its way: this goes with it.
+    const owed = v.due < Infinity;
+    if (!owed) v.heldAt = e.at;
 
     const dt = e.at - v.lastOn;
     const heading = s.place === "heading" && s.opens;
@@ -194,6 +195,7 @@ export class RagaComposer implements Composer {
     }
     // A heading that arrives with the end of the last paragraph is one strum.
     if (heading && dt < 0.06) return this.sound(v, e.at);
+    if (owed && dt < v.due - v.lastOn) return [];
     const want = lands ? Math.max(FLOOR, v.gap * 0.55) : news ? FLOOR : v.gap;
     if (dt >= want && !this.crowded(e.at, v)) return this.sound(v, e.at);
     if (news) v.due = Math.max(e.at, v.lastOn + Math.max(FLOOR, Math.min(want, 0.24)));
@@ -362,6 +364,8 @@ export class RagaComposer implements Composer {
       }
     }
     v.next += 1;
+    // Sa under a full stop would say it's over.
+    if (s.stop === "sentence" && mod12(n.p) === 0) return this.landing(v);
     return n;
   }
 
@@ -561,7 +565,8 @@ export class RagaComposer implements Composer {
       v.at = p;
     });
     out.push({ ...n, hint });
-    v.since = 3;
+    // The end of an item isn't news. The next one is.
+    v.since = 0;
     this.wait(v, s, 1);
     // Long enough that the tail of an item doesn't get in the way of the next.
     v.gap = Math.max(v.gap, 0.5);
@@ -722,7 +727,7 @@ export class RagaComposer implements Composer {
     return [
       this.note(v, at, at, door, 0.42, "lead", BAJ, {
         ...(from === from ? { from: tune(this.r, from) - tune(this.r, door), grace: 0.1, glide: 0.16 } : {}),
-        to0: (tune(this.r, door + 1) - tune(this.r, door)) * 0.62, at0: 0.42, for0: 0.55,
+        to0: (tune(this.r, door + 12 - mod12(door)) - tune(this.r, door)) * 0.62, at0: 0.42, for0: 0.55,
       }),
       this.note(v, at + 0.3, at, this.r.open, 0.24, "inner", OPEN),
     ];
