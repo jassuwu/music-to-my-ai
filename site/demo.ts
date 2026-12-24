@@ -43,8 +43,8 @@ const touch = matchMedia("(pointer: coarse)");
 
 for (const d of CHOICES) voice.append(new Option(d.name.toLowerCase(), d.id));
 
-/** Only an orchestra has sections. The room for them stays, so nothing moves. */
-const seats = (): void => void (line.style.visibility = voice.value === "orchestra" ? "" : "hidden");
+/** Only an orchestra has sections. */
+const seats = (): void => void line.classList.toggle("none", voice.value !== "orchestra");
 seats();
 
 /* the band */
@@ -159,6 +159,8 @@ async function start(next: Reply): Promise<void> {
   paper.clear();
   out.classList.remove("typing");
   chat.classList.add("open");
+  // On a short screen the newest line would be under the fold. Once, when it's opened.
+  setTimeout(() => log.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }), 300);
   following = true;
   top = log.scrollTop = 0;
   edges();
@@ -259,6 +261,10 @@ field.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
   e.preventDefault();
   own.requestSubmit();
+});
+// The space around the line is the line, for a thumb.
+own.addEventListener("click", (e) => {
+  if (e.target === own) field.focus();
 });
 own.addEventListener("submit", (e) => {
   e.preventDefault();

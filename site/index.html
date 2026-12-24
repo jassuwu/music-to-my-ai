@@ -134,13 +134,17 @@
       /* Who's playing. Up at once, down slowly, the way a note goes. */
       .players {
         display: flex;
-        gap: 1.4ch;
+        gap: 2ch;
         margin: 0 0 0 auto;
         font: 0.6875rem/1.4 var(--machine);
         color: var(--muted-foreground);
       }
       .players span {
         transition: color 600ms ease-out;
+      }
+      /* A kalimba has no sections. */
+      .players.none {
+        display: none;
       }
       .players .on {
         color: var(--foreground);
@@ -150,8 +154,11 @@
       /* The chat. Small until there's something in it, then one height while
          a reply is written, so the page under it stays where it is. The text
          scrolls inside and goes out at the edges it's cut off by. */
-      .log {
+      .frame {
         margin-top: 1.5rem;
+      }
+      .log {
+        padding-bottom: 0.25rem;
         overflow-y: auto;
         scrollbar-width: thin;
         scrollbar-color: var(--muted-foreground) transparent;
@@ -229,7 +236,7 @@
          Before that it just sits where the reply will go. */
       .out:empty::after,
       .typing > :last-child:not(ul, ol, pre)::after,
-      .typing > :last-child > :last-child::after {
+      .typing > :is(ul, ol, pre):last-child > :last-child::after {
         content: "";
         display: inline-block;
         width: 0.5em;
@@ -240,7 +247,7 @@
       }
       .typing::after,
       .typing > :last-child::after,
-      .typing > :last-child > :last-child::after {
+      .typing > :is(ul, ol, pre):last-child > :last-child::after {
         animation: blink 1s steps(1) infinite;
       }
       @keyframes blink {
@@ -249,15 +256,19 @@
         }
       }
 
-      /* Your own text. A line to write on, and it turns lime the way a link
-         does. 18px, which is also what stops a phone zooming in on it. */
+      /* Your own text. A line to write on, and the accent draws along it the
+         way it does under a link. That's its focus ring, so it's the accent
+         you can see on white and not the lime. 18px, which is also what stops
+         a phone zooming in on it. */
       .own {
         display: flex;
         align-items: flex-end;
         gap: 0.75rem;
-        margin-top: 1rem;
+        margin-top: 0.75rem;
+        padding: 0.5rem 0;
+        cursor: text;
         background:
-          linear-gradient(var(--accent-mark), var(--accent-mark)) 0 100% / 0 2px no-repeat,
+          linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat,
           linear-gradient(var(--muted-foreground), var(--muted-foreground)) 0 100% / 100% 1px no-repeat;
         transition: background-size 140ms ease-out;
       }
@@ -268,11 +279,10 @@
         display: block;
         flex: 1;
         min-width: 0;
-        max-height: calc(5lh + 1rem);
-        padding: 0.5rem 0;
+        max-height: 5lh;
+        padding: 0;
         border: 0;
         border-radius: 0;
-        outline: 0;
         resize: none;
         background: none;
         color: inherit;
@@ -284,6 +294,7 @@
         opacity: 1;
       }
       #send {
+        margin: -0.5rem 0;
         padding: 0.8rem 0;
         background: none;
         color: var(--foreground);
@@ -316,6 +327,10 @@
       a:hover {
         background-size: 100% 2px;
       }
+      .links a {
+        display: block;
+        padding: 0.25rem 0;
+      }
       @media (prefers-contrast: more) {
         a {
           background-size: 100% 2px;
@@ -327,6 +342,14 @@
       :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 3px;
+      }
+      textarea:focus-visible {
+        outline: 0;
+      }
+      /* The fade would take the ring with it, so it goes on what's around. */
+      .frame:has(.log:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 6px;
       }
       ::selection {
         background-color: var(--accent-mark);
@@ -357,27 +380,32 @@
 
       /* Fingers. 44px to hit, and 16px in the menu or an iphone zooms in. */
       @media (pointer: coarse) {
+        .controls {
+          font-size: 1rem;
+        }
         #play,
         select {
           min-height: 44px;
-        }
-        select {
-          font-size: 1rem;
         }
         #send {
           min-width: 44px;
           min-height: 44px;
         }
-        ul.links a {
-          display: block;
+        .links a {
           padding: 0.8rem 0;
           background-position: 0 calc(100% - 0.6rem);
         }
       }
       @media (max-width: 34rem) {
-        .players {
+        .players,
+        .players.none {
+          display: flex;
           width: 100%;
           margin: 0;
+        }
+        /* Its own row here, so the row stays and the chat doesn't jump up. */
+        .players.none {
+          visibility: hidden;
         }
       }
 
@@ -421,13 +449,15 @@
 
         <!-- Not a live region: nobody wants a reply read out four letters at a
              time over an orchestra. The line under it says when it's over. -->
-        <div class="log" id="log" role="group" aria-label="chat">
-          <div id="asked">
-            <span class="who">you</span>
-            <p class="said">what am i listening to?</p>
+        <div class="frame">
+          <div class="log" id="log" role="group" aria-label="chat">
+            <div id="asked">
+              <span class="who">you</span>
+              <p class="said">what am i listening to?</p>
+            </div>
+            <span class="who">ai</span>
+            <div class="out" id="out"></div>
           </div>
-          <span class="who">ai</span>
-          <div class="out" id="out"></div>
         </div>
         <p class="heard" id="status" role="status"></p>
 

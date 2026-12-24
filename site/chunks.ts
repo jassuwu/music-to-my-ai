@@ -30,5 +30,6 @@ export const gap = (r: Rng): number => GAP * (0.75 + 0.5 * r());
 export function clip(text: string): string {
   if (text.length <= MOST) return text;
   const cut = text.slice(0, MOST);
-  return `${cut.slice(0, cut.search(/\s\S*$/) > MOST - 200 ? cut.search(/\s\S*$/) : MOST).trimEnd()}…`;
+  const word = cut.search(/\s\S*$/);
+  return `${(word > MOST - 200 ? cut.slice(0, word) : cut).trimEnd()}…`;
 }
