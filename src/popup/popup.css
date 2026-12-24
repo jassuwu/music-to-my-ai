@@ -66,4 +66,5 @@ button:disabled { opacity: 0.45; cursor: default; }
   .sound input { appearance: auto; width: 13px; height: 13px; }
   .switch input { appearance: auto; width: auto; height: auto; }
   .switch input::before { display: none; }
+  button { border: 1px solid; }
 }

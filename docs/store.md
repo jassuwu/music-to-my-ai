@@ -34,7 +34,7 @@ every piece of text that lands plays a note as it lands. there's no loop and no 
 
 so you can go do something else and still know.
 
-three ways to hear it: felt piano, raga, and fingers, which is a guitar.
+three ways to hear it: felt piano, raga, and nylon, which is a guitar.
 
 in the popup:
 - on and off. alt+shift+m does it too, ⌥⇧M on a mac.
