@@ -273,7 +273,14 @@ export class Fingers implements Composer {
     const { neck, scene } = p;
     const from = neck.pitch[string]!;
     neck.stop(string, fret, at);
-    const lift = neck.lifted();
+    let lift = neck.lifted();
+    // Two low strings a step apart is mud. The thumb lies down on the one it left.
+    if (role === "bass") {
+      for (let s = 0; s < 5; s++) {
+        const apart = Math.abs(neck.pitch[s]! - neck.pitch[string]!);
+        if (s !== string && apart > 0 && apart < 3 && neck.pitch[string]! < 57 && neck.since[s]! > at - 4) lift |= 1 << s;
+      }
+    }
     const r = this.song!.r;
     // Bass a touch left, tune a touch right, the way it sits in a lap.
     const spread = (string - 2.5) * 0.07;
@@ -892,12 +899,12 @@ export class Fingers implements Composer {
       this.pluck(p, ts, tf, "lead", 0.6, m.at + 0.01, m.cause);
       p.bass = bs;
       p.lead = { string: ts, fret: tf, midi: p.neck.midi(ts, tf), at: m.at };
-      if (p.recent.length < 5 && !this.spare(p)) this.pluck(p, drones[0]!, 0, "inner", 0.33, m.at + 0.105, m.cause);
+      if (p.recent.length < 5 && !this.spare(p)) this.pluck(p, this.drone(p, 0), 0, "inner", 0.33, m.at + 0.105, m.cause);
       return 0;
     }
     p.inItem += 1;
     const lead = p.lead!;
-    const d = drones[p.inItem % drones.length]!;
+    const d = this.drone(p, p.inItem);
     if (!this.spare(p) && m.stop === "sentence" && m.past <= 1 && m.at - lead.at > 0.2) {
       // The item closes on its own top note, quietly, so the next one is a step.
       this.pluck(p, d, Math.max(0, p.neck.now[d]!), "inner", 0.3, m.at, m.cause);
@@ -906,6 +913,15 @@ export class Fingers implements Composer {
       this.pluck(p, d, Math.max(0, p.neck.now[d]!), "inner", 0.33, m.at, m.cause);
     }
     return 0;
+  }
+
+  /** Whose turn it is to drone, of the open strings that aren't a half step from the item's own bass. */
+  private drone(p: Part, turn: number): number {
+    const { drones } = this.song!.book;
+    const over = (d: number): number => (p.neck.midi(d, 0) - p.neck.pitch[p.bass]! + 24) % 12;
+    const ok = drones.filter((d) => over(d) !== 1 && over(d) !== 11);
+    const from = ok.length ? ok : drones;
+    return from[turn % from.length]!;
   }
 
   private fits(t: readonly [number, number, number, number], capo: number): boolean {

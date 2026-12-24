@@ -134,6 +134,38 @@ describe("the hands", () => {
   });
 });
 
+test("the thumb never leaves two low strings a step apart ringing", async () => {
+  let near = 0;
+  for (const [r, s, seed] of every) {
+    const ringing = new Map<number, number>();
+    for (const n of (await take(r, s, seed)).notes) {
+      if (n.hint!.how === HOW.hush || n.hint!.how === HOW.touch) continue;
+      const string = n.hint!.string!;
+      if (n.role === "bass" && n.midi < 57) {
+        for (const [other, midi] of ringing) {
+          if (other === string || midi === n.midi || Math.abs(midi - n.midi) > 2) continue;
+          near++;
+          expect((n.hint!.lift! >> other) & 1).toBe(1);
+        }
+      }
+      for (let i = 0; i < 6; i++) if ((n.hint!.lift! >> i) & 1) ringing.delete(i);
+      ringing.set(string, n.midi);
+    }
+  }
+  expect(near).toBeGreaterThan(3);
+});
+test("a list's drone isn't a half step from its bass", async () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    const t = await take("list", "claude", seed);
+    const items = t.heard.filter((e) => e.type === "stroke" && e.place === "list").map((e) => e.at);
+    let bass = 0;
+    for (const n of t.notes.filter((x) => items.includes(x.cause))) {
+      if (n.role === "bass") bass = n.midi;
+      else if (n.role === "inner") expect([1, 11]).not.toContain((n.midi - bass + 24) % 12);
+    }
+  }
+});
+
 const degree = (song: Song, midi: number): number => song.pc(midi);
 
 describe("what it means", () => {
