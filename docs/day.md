@@ -4,15 +4,15 @@ The thing most likely to be wrong with this is that it's pleasant for a minute a
 
 Seed 1: 182 replies, 63 minutes of writing.
 
-| | felt | nylon | postcards | breath | raga | the old one |
+| | postcards | felt | nylon | breath | raga | the old one |
 |---|---|---|---|---|---|---|
-| openings heard before, % | 12 | 7 | 7 | 13 | 7 | 57 |
-| endings heard before, % | 17 | 3 | 21 | 9 | 19 | 80 |
-| six-note tunes heard before, % | 15 | 6 | 8 | 9 | 11 | 89 |
-| onsets a second, first ten replies | 2.8 | 2.4 | 2.9 | 2.4 | 2.0 | 2.8 |
-| onsets a second, last ten | 2.4 | 1.9 | 2.5 | 1.9 | 1.5 | 2.6 |
+| openings heard before, % | 5 | 8 | 7 | 16 | 7 | 57 |
+| endings heard before, % | 24 | 9 | 2 | 13 | 18 | 80 |
+| six-note tunes heard before, % | 8 | 14 | 5 | 11 | 10 | 89 |
+| onsets a second, first ten replies | 2.9 | 2.9 | 2.5 | 2.4 | 2.1 | 2.8 |
+| onsets a second, last ten | 2.6 | 2.5 | 2.0 | 1.9 | 1.5 | 2.6 |
 | notes over someone else's sound | 0 | 0 | 0 | 0 | 0 | 0 |
-| minutes of sound | 36 | 35 | 36 | 35 | 35 | 36 |
+| minutes of sound | 36 | 37 | 36 | 35 | 35 | 36 |
 
 "Heard before" ignores the key: the same tune a tone higher is the same tune.
 
