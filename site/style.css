@@ -34,22 +34,22 @@ button { cursor: pointer; }
 /* What was asked, in the kind of bubble you'd have asked it in. */
 .asked {
   position: absolute; inset: 0 auto auto 0; margin: 0; max-width: min(80vw, 34em); padding: 8px 17px; border-radius: 20px 20px 20px 6px;
-  background: rgb(196 180 255 / 0.13); color: var(--ink);
+  background: rgb(52 44 82 / 0.6); color: var(--ink);
 }
 .desk { position: absolute; inset: auto 0 0; padding: 0 28px 24px; display: grid; gap: 12px; justify-items: center; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .chip {
-  border: 0; border-radius: 99px; padding: 8px 16px; background: rgb(196 180 255 / 0.12); color: var(--ink);
+  border: 0; border-radius: 99px; padding: 8px 16px; background: rgb(52 44 82 / 0.66); color: var(--ink);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background 0.15s;
 }
-.chip:hover { background: rgb(196 180 255 / 0.22); }
+.chip:hover { background: rgb(78 67 120 / 0.8); }
 .chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--lit); color: var(--water); }
-.say { width: min(760px, 100%); display: flex; flex-wrap: wrap; gap: 8px; }
+.say { width: min(760px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .say input {
-  flex: 1; min-width: min(320px, 100%); border: 0; border-radius: 99px; padding: 14px 22px; background: rgb(196 180 255 / 0.12); outline-offset: 0;
+  flex: 1; min-width: min(320px, 100%); border: 0; border-radius: 99px; padding: 14px 22px; background: rgb(38 32 62 / 0.74); outline-offset: 0;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
-.say input::placeholder { color: var(--soft); opacity: 1; }
+.say input::placeholder { color: #c4bcd6; opacity: 1; }
 .big { font-weight: 800; font-size: 18px; padding: 15px 28px; background: var(--ink); color: var(--water); }
 .big:hover { background: #fff; }
 
@@ -80,7 +80,8 @@ footer { color: var(--soft); font-size: 15px; margin-top: 96px; }
   .top { padding: 16px 18px; flex-wrap: wrap; gap: 0 12px; }
   .desk { padding: 0 14px 16px; }
   .chip { padding: 8px 13px; font-size: 15px; }
-  .top p span { display: none; }
+  .top { justify-content: space-between; align-items: center; }
+  .top p { order: 1; width: 100%; font-size: 15px; line-height: 1.4; }
   .hear button { grid-template-columns: 1fr; gap: 0; }
   main { padding: 64px 20px 60px; }
 }

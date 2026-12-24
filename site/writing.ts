@@ -125,7 +125,7 @@ export class Writing {
       const style = styleOf(first);
       const dim = first.place === "thinking" || first.place === "tool";
       let px = size * style.scale;
-      const indent = first.place === "list" ? size * (0.95 * Math.max(1, first.level)) : first.place === "quote" ? size * 0.6 : 0;
+      const indent = first.place === "list" ? size * (1.15 * Math.max(1, first.level)) : first.place === "quote" ? size * 0.6 : 0;
       const left = side + indent;
       if (first.place === "code") {
         pen.font = style.font(px);
@@ -137,7 +137,7 @@ export class Writing {
       const add = (piece: number, s: string, x: number, w: number): void => {
         runs.push({ piece, text: s, x, y: y + line * 0.78, w, font: style.font(px), size: px, dim });
       };
-      if (first.place === "list") add(i, first.ordinal > 0 && first.level === 1 ? `${first.ordinal}` : "•", left - size * 0.82, size * 0.4);
+      if (first.place === "list") add(i, first.ordinal > 0 && first.level === 1 ? `${first.ordinal}` : "•", left - size * 1.02, size * 0.4);
       let x = left;
       let at = 0;
       for (const bit of text.split(/(\n| +)/)) {
