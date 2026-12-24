@@ -16,7 +16,7 @@ import { PluckedString } from "./string";
  */
 const STRINGS = 6;
 const PLAYERS = 5;
-const STEP = 32;
+const STEP = 64;
 const QUEUE = 160;
 
 /** What the raga leaves under the bridge, from the low Pa to the high third. */
@@ -40,10 +40,18 @@ export interface Voicing {
   readonly far: number;
   /** The tick of the plectrum. */
   readonly tick: number;
+  /** What gets past the wood untouched. */
+  readonly plain: number;
+  /** Where the string is plucked, as a share of its length from the bridge. */
+  readonly spot: number;
+  /** How blunt the plectrum is at vel 0, and how much sharper at vel 1, Hz. */
+  readonly blunt: number;
+  readonly sharp: number;
 }
 
 export const VOICING: Voicing = {
-  loud: 0, range: 24, glow: 0.0014, shake: 0.0035, halo: 0.9, top: 5200, wetNear: 0.16, wetFar: 0.42, far: 10, tick: 0.02,
+  loud: 10, range: 24, glow: 0.0014, shake: 0.0035, halo: 0.9, top: 5200, wetNear: 0.16, wetFar: 0.42, far: 10, tick: 0.02,
+  plain: 0.1, spot: 0.18, blunt: 1100, sharp: 2600,
 };
 
 const ease = (x: number): number => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
@@ -162,8 +170,8 @@ export class RagaInstrument implements Instrument {
       // Laid out across the neck, low on one side and high on the other, never far.
       this.tarafPan[i] = 0.42 * ((i % 2 ? 1 : -1) * (0.35 + (0.65 * i) / SYMPATHETIC));
     }
-    this.bodyL = new Body(rate, 0, 0.5, v.top);
-    this.bodyR = new Body(rate, 1, 0.5, v.top);
+    this.bodyL = new Body(rate, 0, v.plain, v.top);
+    this.bodyR = new Body(rate, 1, v.plain, v.top);
     this.room = new Room(rate, { tail: 1.25, high: 0.28, low: 0.95, size: 0.9, gap: 0.011, cut: 170 });
     this.slow = pole(1.2, rate / STEP);
     this.aTick = pole(900, rate);
@@ -271,7 +279,7 @@ export class RagaInstrument implements Instrument {
     const cover = h.cover ?? 0;
     // Pulled a given angle, a longer string moves further.
     const size = db(-this.v.range * (1 - vel)) * (this.rate / f / 300);
-    const soft = (1100 + 3000 * vel * vel) * (1 - 0.68 * cover);
+    const soft = (this.v.blunt + this.v.sharp * vel * vel) * (1 - 0.68 * cover);
 
     if (string >= TARAF) {
       if (this.hush > 0) return;
@@ -290,7 +298,7 @@ export class RagaInstrument implements Instrument {
     const asleep = !p.awake[string];
     p.awake[string] = 1;
     p.freq[string] = f;
-    const spot = (0.115 + this.r() * 0.035) * (1 + 1.1 * cover) + (string >= CHIKARI ? 0.03 : 0);
+    const spot = this.v.spot * (0.88 + this.r() * 0.24) * (1 + 1.1 * cover) + (string >= CHIKARI ? 0.03 : 0);
     const mute = h.mute ?? 0;
 
     if (string === BAJ || string === JOR) {
@@ -411,7 +419,7 @@ export class RagaInstrument implements Instrument {
             const f = hz(h.pitch(t));
             p.freq[i] = f;
             s.tune(f);
-          } else s.tune(hz(h.base));
+          }
         }
         s.render(bus, STEP, null, 0);
         if (s.level < 2e-7 && !s.busy) {

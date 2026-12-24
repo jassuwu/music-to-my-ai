@@ -28,6 +28,7 @@ export class Body {
   private readonly a2: Float64Array;
   private readonly z1 = new Float64Array(MODES.length);
   private readonly z2 = new Float64Array(MODES.length);
+  private readonly sum = new Float64Array(256);
   private lp1 = 0;
   private lp2 = 0;
   private hp = 0;
@@ -44,7 +45,7 @@ export class Body {
       const w = (2 * Math.PI * f) / rate;
       const al = Math.sin(w) / (2 * q);
       const a0 = 1 + al;
-      this.b[i] = (gain * al * (side && i % 3 === 2 ? 0.9 : 1)) / a0;
+      this.b[i] = (4 * gain * al * (side && i % 3 === 2 ? 0.9 : 1)) / a0;
       this.a1[i] = (-2 * Math.cos(w)) / a0;
       this.a2[i] = (1 - al) / a0;
     });
@@ -52,29 +53,33 @@ export class Body {
     this.aLow = pole(70, rate);
   }
 
-  /** In place. */
+  /** In place. A mode at a time, which a processor likes better than a sample at a time. */
   render(x: Float32Array, n: number): void {
-    const { b, a1, a2, z1, z2, plain, aTop, aLow } = this;
-    const m = MODES.length;
+    const { b, a1, a2, z1, z2, plain, aTop, aLow, sum } = this;
+    for (let s = 0; s < n; s++) sum[s] = x[s]! * plain;
+    for (let i = 0; i < b.length; i++) {
+      const bi = b[i]!;
+      const a1i = a1[i]!;
+      const a2i = a2[i]!;
+      let p = z1[i]!;
+      let q = z2[i]!;
+      for (let s = 0; s < n; s++) {
+        // Band-pass, transposed form: b0 = -b2, b1 = 0.
+        const v = bi * x[s]!;
+        const o = v + p;
+        p = q - a1i * o;
+        q = -v - a2i * o;
+        sum[s] = sum[s]! + o;
+      }
+      z1[i] = flush(p);
+      z2[i] = flush(q);
+    }
     let { lp1, lp2, hp } = this;
     for (let s = 0; s < n; s++) {
-      const v = x[s]!;
-      let y = v * plain;
-      for (let i = 0; i < m; i++) {
-        // Band-pass, transposed form: b0 = -b2, b1 = 0.
-        const o = b[i]! * v + z1[i]!;
-        z1[i] = z2[i]! - a1[i]! * o;
-        z2[i] = -b[i]! * v - a2[i]! * o;
-        y += o * 4;
-      }
-      lp1 += (y - lp1) * aTop;
+      lp1 += (sum[s]! - lp1) * aTop;
       lp2 += (lp1 - lp2) * aTop;
       hp += (lp2 - hp) * aLow;
       x[s] = lp2 - hp;
-    }
-    for (let i = 0; i < m; i++) {
-      z1[i] = flush(z1[i]!);
-      z2[i] = flush(z2[i]!);
     }
     this.lp1 = flush(lp1);
     this.lp2 = flush(lp2);

@@ -59,7 +59,7 @@ export class PluckedString {
   private e2 = 0;
   private hold = 1;
 
-  /** Peak of the last block, at the bridge. */
+  /** Peak at the bridge, let down slowly: one block can be shorter than a swing. */
   level = 0;
 
   constructor(private readonly rate: number, lowest = 36) {
@@ -114,6 +114,10 @@ export class PluckedString {
 
   /** Adds the force on the bridge into `out`. `drive` shakes the bridge back at it. */
   render(out: Float32Array, n: number, drive: Float32Array | null, coupling: number): void {
+    if (this.phase >= 1 && Math.abs(this.lapTo - this.lap) < 1e-7 && Math.abs(this.e2) < 1e-9 && this.gTo === this.g) {
+      this.steady(out, n, drive, coupling);
+      return;
+    }
     const { line, mask, h1, h2, round, spot, size, step, hold, leak } = this;
     let { at, lap, u1, u2, u3, u4, lastF, g, a, f1, f2, drift, phase, e1, e2 } = this;
     const slide = (this.lapTo - lap) / n;
@@ -144,7 +148,9 @@ export class PluckedString {
         e = p < spot ? p / spot : (0.5 - p) / (0.5 - spot);
         if (phase >= 0.5) e = -e;
         e *= size;
-        u *= hold;
+        // Touching it takes a moment, and so does letting go.
+        const touch = phase < 0.15 ? phase / 0.15 : phase > 0.85 ? (1 - phase) / 0.15 : 1;
+        u *= 1 - (1 - hold) * touch;
         phase += step;
       }
       e1 += (e - e1) * round;
@@ -178,21 +184,73 @@ export class PluckedString {
       line[at] = drift - y;
     }
     this.at = at;
-    this.lap = lap;
     this.u1 = flush(u1);
     this.u2 = flush(u2);
     this.u3 = flush(u3);
     this.u4 = flush(u4);
     this.lastF = lastF;
-    this.g = g;
-    this.a = a;
     this.f1 = flush(f1);
     this.f2 = flush(f2);
     this.drift = flush(drift);
+    this.lap = this.lapTo;
+    this.g = this.gTo;
+    this.a = this.aTo;
     this.phase = phase;
     this.e1 = flush(e1);
     this.e2 = flush(e2);
-    this.level = peak;
+    this.level = Math.max(peak, this.level * 0.9);
+  }
+
+  /** The same string when nobody is touching it, which is nearly always. */
+  private steady(out: Float32Array, n: number, drive: Float32Array | null, coupling: number): void {
+    const { line, mask, h1, h2, leak, g, a, lap } = this;
+    let { at, u1, u2, u3, u4, lastF, f1, f2, drift } = this;
+    const whole = Math.floor(lap) - 1;
+    const x = lap - whole;
+    const c0 = (-(x - 1) * (x - 2) * (x - 3)) / 6;
+    const c1 = (x * (x - 2) * (x - 3)) / 2;
+    const c2 = (-x * (x - 1) * (x - 3)) / 2;
+    const c3 = (x * (x - 1) * (x - 2)) / 6;
+    const ga = g * a;
+    const gb = g * (1 - 2 * a);
+    const shaken = drive !== null;
+    let peak = 0;
+    for (let s = 0; s < n; s++) {
+      const i = at - whole;
+      let u = c0 * line[i & mask]! + c1 * line[(i - 1) & mask]! + c2 * line[(i - 2) & mask]! + c3 * line[(i - 3) & mask]!;
+      if (shaken) u += drive[s]! * coupling;
+      let q = -u2;
+      const q1 = h1 - (u1 < u3 ? u1 : u3);
+      if (q1 > q) q = q1;
+      const q2 = h2 - (u < u4 ? u : u4);
+      if (q2 > q) q = q2;
+      const f = u2 - q;
+      const v = f - lastF;
+      lastF = f;
+      out[s] = out[s]! + v;
+      if (v > peak) peak = v;
+      else if (-v > peak) peak = -v;
+      u4 = u3;
+      u3 = u2;
+      u2 = u1;
+      u1 = u;
+      const y = ga * (q + f2) + gb * f1;
+      f2 = f1;
+      f1 = q;
+      drift += (y - drift) * leak;
+      at = (at + 1) & mask;
+      line[at] = drift - y;
+    }
+    this.at = at;
+    this.u1 = flush(u1);
+    this.u2 = flush(u2);
+    this.u3 = flush(u3);
+    this.u4 = flush(u4);
+    this.lastF = lastF;
+    this.f1 = flush(f1);
+    this.f2 = flush(f2);
+    this.drift = flush(drift);
+    this.level = Math.max(peak, this.level * 0.9);
   }
 
   get busy(): boolean {
