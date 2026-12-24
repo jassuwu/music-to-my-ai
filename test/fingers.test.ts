@@ -96,6 +96,29 @@ describe("the rules", () => {
 describe("the hands", () => {
   test("nothing a left hand couldn't do", async () => {
     for (const [r, s, seed] of every) expect(impossible(await take(r, s, seed))).toBe(0);
+    // Rare enough to need looking for: an open string left ringing under a barre, once in six hundred.
+    for (const r of REPLIES) {
+      for (const s of SITES) {
+        for (let seed = 1; seed <= 30; seed++) {
+          const scene = seed % 3 === 0 ? { near: 0.2 } : seed % 3 === 1 ? {} : { tired: 1, hour: seed % 24 };
+          expect([r, s, seed, impossible(await play(r, s, seed, scene))]).toEqual([r, s, seed, 0]);
+        }
+      }
+    }
+  });
+  test("nor two of them, playing together", async () => {
+    const a = events(await recording("essay", { site: "claude" }), 0.5, "a");
+    const b = events(await recording("thinking", { site: "chatgpt" }), 1.7, "b");
+    const all: ReplyEvent[] = [...a, ...b].sort((x, y) => x.at - y.at);
+    for (let seed = 1; seed <= 20; seed++) {
+      const composer = new Fingers(seed);
+      const gestures = compose(composer, all, (e) => ({ ...AT_HAND, voices: 2, seat: e.stream === "a" ? 0 : 1, near: e.stream === "a" ? 1 : 0.5 }));
+      const song = (composer as unknown as { song: Song }).song;
+      for (const id of ["a", "b"]) {
+        const own = notes(gestures).filter((n) => n.stream === id);
+        expect([seed, id, impossible({ heard: all, gestures: own, notes: own, song })]).toEqual([seed, id, 0]);
+      }
+    }
   });
   test("one note at a time on a string", async () => {
     for (const [r, s, seed] of every) {
