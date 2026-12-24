@@ -272,6 +272,9 @@ export class Conductor implements Composer {
     const idle = now - this.playedAt;
     if (this.waiting === 0 && idle > 0.75) {
       this.waiting = 1;
+      // The tune was between two notes when the text stopped. It lets go, instead of leaning on somebody.
+      const tune = this.held.get("lead");
+      if (tune && this.rubs("lead", tune.midi)) this.drop(now, this.last?.cause ?? now, tune.stream, "lead", "lead2", "lead3");
       for (const [line, h] of this.held) this.lean(line, h, now, h.vel * 0.45, 1.6);
     } else if (idle > 2.4) {
       this.waiting = 2;
@@ -473,8 +476,24 @@ export class Conductor implements Composer {
     let m = midi;
     while (m < low) m += 12;
     while (m > high) m -= 12;
+    if (role === "inner" && this.rubs(line, m)) {
+      const { pcs } = this.now;
+      const clear = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7].map((d) => m + d).find((k) => k >= low && k <= high && pcs.includes(pc(k)) && !this.rubs(line, k));
+      if (clear !== undefined) m = clear;
+    }
     this.held.set(line, { midi: m, stream: cue.stream, vel, who });
     this.note(cue, at, who, "sus", m, vel, more["hold"] ?? 9, role, { ...more, line: LINES.indexOf(line) });
+  }
+
+  /** Would this sit a semitone from somebody who's staying? Either side of the octave counts. */
+  private rubs(line: Line, m: number): boolean {
+    const { pcs } = this.now;
+    for (const [other, h] of this.held) {
+      if (other === line || !pcs.includes(pc(h.midi)) || (line === "lead" && (other === "lead2" || other === "lead3"))) continue;
+      const d = Math.abs(h.midi - m);
+      if (d === 1 || d === 11 || d === 13) return true;
+    }
+    return false;
   }
 
   /** The same note, louder or softer. */
@@ -736,7 +755,10 @@ export class Conductor implements Composer {
     // Under code it's half as busy, and lists have a lot to say already.
     const slow = place === "code" ? 2 : 1;
     this.left = beats[i % beats.length]! * slow;
-    if (place === "code" && x < 0.34) return;
+    if (place === "code" && x < 0.34) {
+      this.drop(t, cue.cause, cue.stream, "lead", "lead2", "lead3");
+      return;
+    }
 
     const middle = this.who === "celli" ? 57 : this.who === "horn" ? 60 : this.who === "clarinet" ? 70 : this.who === "oboe" ? 73 : this.who === "violins" ? 71 + 9 * x : 77;
     const who: Player = place === "code" ? (x > 0.55 ? "horn" : "clarinet") : this.who;
@@ -759,6 +781,7 @@ export class Conductor implements Composer {
       if (m - centre > 10) m = near(m - 7, c.pcs, -1);
       if (centre - m > 9) m = near(m + 7, c.pcs, 1);
     }
+    if (this.left > 1 && this.rubs("lead", m)) m = [-1, 1, -2, 2, -3, 3, -4, 4, -5, 5].map((d) => m + d).find((k) => c.pcs.includes(pc(k)) && !this.rubs("lead", k)) ?? m;
     this.leap = m - this.tune;
     this.tune = m;
 
@@ -857,7 +880,7 @@ export class Conductor implements Composer {
         this.hold(cue, t, "horn1", "horn", h[0]!, v * 0.72, "inner", shape);
         this.hold(cue, t, "horn2", "horn", h[1]!, v * 0.72, "inner", shape);
         this.note(cue, t, "timpani", "hit", near(45, [c.pcs[0]!], 0, 39, 54), v * (last ? 0.72 : 0.5), 2, "bass");
-      }
+      } else this.drop(t, e.at, e.stream, "lead2", "horn1", "horn2");
       if (big) {
         const b = voice(c, [{ low: 43, high: 54 }, { low: 49, high: 60 }], [null, null], under);
         this.hold(cue, t, "trombone1", "trombone", b[0]!, v * 0.85, "inner", shape);
