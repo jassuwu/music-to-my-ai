@@ -183,18 +183,6 @@ describe("the popup", () => {
   });
 
   test("somebody new picks a sound: a made-up one plays, it says so, and it can be stopped", async () => {
-    // A player that has nothing to play again, and plays something anyway.
-    w.host.openPlayer = async () => {
-      const chrome = w.host.make("player");
-      chrome.runtime.onConnect.addListener((port: any) => {
-        const now = (again: boolean): void => port.postMessage({ t: "now", playing: [], quiet: false, again, trouble: "" });
-        now(false);
-        chrome.runtime.onMessage.addListener((m: any) => {
-          if (m.t === "again") now(true);
-          if (m.t === "hush") now(false);
-        });
-      });
-    };
     const popup = w.start("popup", "popup");
     await wait(200);
     expect(at(popup, "again").disabled).toBe(true);
@@ -202,11 +190,13 @@ describe("the popup", () => {
     other.click();
     await wait(100);
     expect(state(popup)).toBe("a made-up one, so you can hear it.");
+    await wait(1500);
+    expect(w.notes().length).toBeGreaterThan(2);
     expect(at(popup, "again").disabled).toBe(false);
     expect(at(popup, "again").textContent).toBe("stop");
     expect(at(popup, "save").disabled).toBe(true);
     at(popup, "again").click();
-    await wait(100);
+    await wait(400);
     expect(at(popup, "again").disabled).toBe(true);
     expect(at(popup, "again").textContent).toBe("play the last one again");
   });

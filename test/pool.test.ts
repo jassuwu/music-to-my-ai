@@ -80,14 +80,14 @@ describe("the popup's water", () => {
     expect(run(10)).toBe(0);
     const steps = g.frames.slice(1).map((t, i) => t - g.frames[i]!);
     expect(steps.at(-1)!).toBeLessThan(steps[100]! * 0.1);
-    pool.stroke((await said("hello")).strokes[0]!);
+    pool.stroke((await said("question")).strokes[0]!);
     expect(run(1)).toBeGreaterThan(50);
   });
 
   test("comes to rest when it's switched off, and nothing's lost", async () => {
     const g = page();
     const pool = new Pool(pane(), () => performance.now() / 1000, false, g as unknown as Surface);
-    const { strokes, notes } = await said("hello");
+    const { strokes, notes } = await said("question");
     pool.lay(strokes, notes);
     const before = g.pills.length;
     pool.on = false;
@@ -97,7 +97,7 @@ describe("the popup's water", () => {
     expect(run(1)).toBeGreaterThan(50);
   });
 
-  test.each(["hello", "code", "essay", "list", "table", "poem", "agent", "long"])("%s, as it's said: it all fits, the last of it's in sight, and it takes its colours", async (id) => {
+  test.each(["question", "code", "essay", "list", "table", "poem", "agent", "long"])("%s, as it's said: it all fits, the last of it's in sight, and it takes its colours", async (id) => {
     const t0 = performance.now() / 1000 + 0.1;
     const { strokes, notes, end } = await said(id, t0);
     const g = page();
