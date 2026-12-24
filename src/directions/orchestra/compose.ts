@@ -541,8 +541,8 @@ export class Conductor implements Composer {
     }
     // Reeds, for lists and for thinking.
     if (place === "list" || place === "table") {
-      this.hold(cue, t, "bassoon", "bassoon", near(50, c.pcs, 0, 43, 58), 0.32 + 0.2 * x, "inner", swell);
-      if (x > 0.3) this.hold(cue, t, "clarinet", "clarinet", near(62, c.pcs, 0, 57, 70), 0.3 + 0.2 * x, "inner", swell);
+      this.hold(cue, t, "bassoon", "bassoon", near(50, c.pcs, 0, 43, 58), 0.46 + 0.2 * x, "inner", swell);
+      if (x > 0.3) this.hold(cue, t, "clarinet", "clarinet", near(62, c.pcs, 0, 57, 70), 0.44 + 0.2 * x, "inner", swell);
     } else if (place === "thinking" && this.total % 32 < 16) this.hold(cue, t, "clarinet", "clarinet", near(57, c.pcs, 0, 50, 62), 0.22, "inner", swell);
     else this.drop(t, cue.cause, cue.stream, "bassoon", "clarinet");
 
@@ -762,7 +762,7 @@ export class Conductor implements Composer {
     this.leap = m - this.tune;
     this.tune = m;
 
-    const vel = clamp(0.46 + 0.36 * x + 0.05 * Math.sign(this.leap) + (this.pos % 8 === 0 ? 0.04 : 0), 0.2, 0.92) * (place === "code" ? 0.72 : 1);
+    const vel = clamp(0.53 + 0.35 * x + 0.05 * Math.sign(this.leap) + (this.pos % 8 === 0 ? 0.04 : 0), 0.2, 0.92) * (place === "code" ? 0.72 : 1);
     const long = this.left * this.step;
     const shape: Record<string, number> = ends ? { to: vel * 0.4, over: 1.6, hold: 2.6 } : { to: clamp(vel * (long > 0.7 ? 1.25 : 1.05), 0, 1), over: Math.max(0.3, long * 0.6) };
     this.hold(cue, t, "lead", who, m, vel, "lead", shape);

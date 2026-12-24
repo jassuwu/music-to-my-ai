@@ -13,15 +13,17 @@ import { clamp, db, fall, flush, pole } from "../../dsp/util";
 /** dBFS a note at full strength comes to, by who and how. Balanced in lab/balance.ts. */
 const LOUD: Record<string, number> = {
   "violins sus": -23, "violas sus": -24, "celli sus": -23.5, "basses sus": -21,
-  "violins spic": -19, "violas spic": -18, "celli spic": -18, "basses spic": -19,
+  "violins spic": -20.5, "violas spic": -19.5, "celli spic": -19.5, "basses spic": -20,
   "violins pizz": -18, "violas pizz": -17, "celli pizz": -16.5, "basses pizz": -17,
   "flute sus": -23, "oboe sus": -24.5, "clarinet sus": -23, "bassoon sus": -23,
   "flute stac": -19, "oboe stac": -20, "clarinet stac": -18, "bassoon stac": -18,
   "horn sus": -21, "trumpet sus": -23, "trombone sus": -22.5, "tuba sus": -23,
-  "harp pluck": -17.5, "timpani hit": -17, "timpani roll": -21, "cymbal hit": -27, "cymbal swell": -27, "glock hit": -30,
+  "harp pluck": -19, "timpani hit": -17, "timpani roll": -21, "cymbal hit": -27, "cymbal swell": -27, "glock hit": -30,
 };
 /** dB between a whisper and everything they've got. */
-const RANGE = 24;
+const RANGE = 17;
+/** The whole room, up or down. */
+const ALL = -3;
 
 /** Share sent to the hall. The further back you sit, the more of you is hall. */
 const BACK: Record<Player, number> = {
@@ -193,7 +195,7 @@ export class Orchestra implements Instrument {
 
   /** What this strength sounds like: how loud and how bright, together. */
   private tone(v: Voice, now = false): number {
-    const loud = (LOUD[`${v.who} ${v.art}`] ?? -24) - RANGE * (1 - v.vel) - 8 * (1 - v.near);
+    const loud = ALL + (LOUD[`${v.who} ${v.art}`] ?? -24) - RANGE * (1 - v.vel) - 8 * (1 - v.near);
     const to = db(loud - v.zone!.level);
     const [dark, bright] = TONE[v.art] ?? [2500, 14000];
     v.a = pole(dark * Math.pow(bright / dark, clamp(v.vel * 1.15, 0, 1)) * (0.4 + 0.6 * v.near), this.rate);
