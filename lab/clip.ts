@@ -3,7 +3,7 @@
  * is, and the sound worked out from the same notes. Nothing is captured live.
  * With --still it's one picture, that many seconds in.
  *
- *   CHROME=/path/to/chrome-headless-shell bun lab/clip.ts <out.mp4> [reply] [--sound felt] [--seed 3] [--seconds 10] [--fps 60] [--size 1920x1080] [--at http://localhost:4500]
+ *   CHROME=/path/to/chrome-headless-shell bun lab/clip.ts <out.mp4> [reply] [--sound nylon] [--seed 3] [--seconds 10] [--fps 60] [--size 1920x1080] [--at http://localhost:4500]
  *   CHROME=… bun lab/clip.ts assets/promo.png promo --still 3 --size 1400x560 --scale 1
  */
 import { mkdtemp, rm } from "node:fs/promises";
@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Gesture } from "../src/core/types";
-import { direction } from "../src/directions";
+import { CHOICES, direction } from "../src/directions";
 import { render } from "../src/stage/perform";
 import { wav } from "../src/stage/wav";
 import { loadPacks } from "./packs";
@@ -19,7 +19,7 @@ import { loadPacks } from "./packs";
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    sound: { type: "string", default: "felt" }, seed: { type: "string", default: "3" }, seconds: { type: "string", default: "10" },
+    sound: { type: "string", default: CHOICES[0]!.id }, seed: { type: "string", default: "3" }, seconds: { type: "string", default: "10" },
     fps: { type: "string", default: "60" }, size: { type: "string", default: "1920x1080" }, at: { type: "string", default: "http://localhost:4500" },
     scale: { type: "string", default: "1.3333" }, still: { type: "string" },
   },
