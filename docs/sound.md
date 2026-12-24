@@ -45,7 +45,7 @@ Same meanings in all of them, in your own instrument's terms.
 
 Nobody here can hear, you included. So:
 
-- `nice -n 10 bun lab/render.ts <direction> <reply>` renders one reply to `.out/`, with a json of every note. Anything that takes more than about 20 seconds (a whole day, a batch, encoding a pack) goes through `lab/heavy.sh <command>`, which lets one run at a time across all our worktrees. The Mac is shared with nine other projects, so wall-clock speeds here mean little; measure cpu time.
+- `nice -n 10 bun lab/render.ts <direction> <reply>` renders one reply to `.out/`, with a json of every note. Wall-clock speeds on a busy Mac mean little; measure cpu time.
 - Most of what makes music good is in the notes, before any sound. Print the score and read it as a musician would. Voice leading, where the melody peaks, whether the phrase breathes, whether bar nine is bar one again.
 - Then `nice bun lab/ears.ts .out/<dir>-<reply>.wav …`: a table of numbers for each, and a PNG with the spectrogram, your notes and the text on one time axis. Look at it. Compare with recordings of real playing you can cite.
 - `nice bun lab/day.ts <direction>` puts a whole working day through it in three seconds: how much repeats, how it thins out, how busy its worst minute is. `test/day.test.ts` holds everyone to it. Attack shape, how partials decay, how much is under the melody, how much silence there is.

@@ -1,0 +1,188 @@
+import type { Arrival, Gesture, Note, ReplyEvent, Scene } from "../src/core/types";
+import { direction } from "../src/directions";
+import { unfold, type Recording } from "../lab/replay";
+import { Reader } from "../src/read/reader";
+import { Stage } from "../src/stage/live";
+import { score } from "../src/stage/perform";
+import type { Surface } from "./surface";
+import { Writing } from "./writing";
+
+/**
+ * Runs a reply: words, light and sound off one clock. With sound, that clock is
+ * the audio thread's and the whole reply is booked ahead, so nothing the page
+ * does can make a note late. Without, the same notes are worked out here and
+ * shown in silence, because a page may not make a sound until it's touched.
+ */
+const URLS = { worklet: "worklet.js", url: (path: string) => path };
+
+export type Mood = "idle" | "playing" | "over";
+
+export class Show {
+  readonly writing: Writing;
+  private stage: Stage | null = null;
+  private opening: Promise<Stage> | null = null;
+  private due: Note[] = [];
+  private booked: ReplyEvent[] = [];
+  private ends = Infinity;
+  private runs = 0;
+  private lastLight = 0;
+  private lost = false;
+  private scene: Scene = { near: 1, tired: 0, voices: 1, seat: 0, hour: new Date().getHours() };
+  // Being typed.
+  private reader: Reader | null = null;
+  private typed: Arrival[] = [];
+  private block = 0;
+
+  mood: Mood = "idle";
+  onMood: (m: Mood) => void = () => {};
+  /** What the reply is a reply to. Empty when you're the one talking. */
+  onAsked: (what: string) => void = () => {};
+  onNote: (n: Note) => void = () => {};
+  onBooked: (e: ReplyEvent) => void = () => {};
+
+  constructor(
+    readonly glass: Surface,
+    margin: readonly [number, number, number],
+    public sound: string,
+  ) {
+    this.writing = new Writing(glass, margin);
+    const loop = (): void => {
+      requestAnimationFrame(loop);
+      if (!this.lost && document.visibilityState === "visible") this.frame();
+    };
+    requestAnimationFrame(loop);
+  }
+
+  get loud(): boolean {
+    return this.stage !== null;
+  }
+
+  /** Seconds. What's being heard now, not what's being computed. */
+  now(): number {
+    if (this.stage) return this.stage.now() - (this.stage.ctx.outputLatency || 0);
+    return performance.now() / 1000;
+  }
+
+  /** Must start inside a click or a key. */
+  open(): Promise<Stage> {
+    this.opening ??= Stage.open({ ...URLS, volume: 1.35, seed: Math.floor(Math.random() * 1e9) }).then(async (s) => {
+      await s.use(this.sound);
+      s.onGestures((list) => this.take(list));
+      this.stage = s;
+      return s;
+    });
+    void this.opening.then((s) => s.ctx.resume());
+    return this.opening;
+  }
+
+  private take(list: readonly Gesture[]): void {
+    for (const g of list) if (g.type === "note") this.due.push(g);
+  }
+
+  private set(m: Mood): void {
+    if (this.mood === m) return;
+    this.mood = m;
+    this.onMood(m);
+  }
+
+  /** From the top. `from`: skip into it, seconds. */
+  play(rec: Recording, scene: Partial<Scene> = {}): void {
+    this.stop(0.15);
+    const id = `show-${++this.runs}`;
+    const s = this.stage;
+    const seed = this.runs * 7919 + Math.floor(Math.random() * 1000);
+    const sc = { ...this.scene, ...scene, hour: new Date().getHours() };
+    // Working the notes out takes a moment, so in silence that comes first.
+    const early = s ? [] : score(direction(this.sound), unfold(rec, 0, id, seed).events, this.runs, () => sc);
+    const from = (s ? s.now() : performance.now() / 1000) + 0.25;
+    const { arrivals, events } = unfold(rec, from, id, seed);
+    this.writing.set(arrivals);
+    this.onAsked(rec.title);
+    this.booked = events;
+    this.ends = events[events.length - 1]!.at;
+    if (s) for (const e of events) s.hear(e, sc);
+    else this.take(early.map((g) => ({ ...g, at: g.at + from, cause: g.cause + from })));
+    this.set("playing");
+  }
+
+  /** Change instruments in the middle of a word. */
+  async use(sound: string): Promise<void> {
+    this.sound = sound;
+    await this.stage?.use(sound);
+  }
+
+  stop(over = 0.4): void {
+    this.stage?.hush(over);
+    this.due = [];
+    this.booked = [];
+    this.ends = Infinity;
+    this.reader = null;
+    this.typed = [];
+    this.set("idle");
+  }
+
+  /** Someone is typing. Each keystroke is a piece of the reply. */
+  type(text: string): void {
+    const s = this.stage;
+    if (!s || text === "") return;
+    const at = s.now() + 0.004;
+    if (!this.reader) {
+      this.stop(0.2);
+      this.onAsked("");
+      this.reader = new Reader(`typed-${++this.runs}`, "you", this.runs);
+      s.hear(this.reader.begin(at), this.scene);
+      this.block++;
+      this.set("playing");
+    }
+    const a: Arrival = { at, text, place: "prose", block: this.block, level: 0, ordinal: 0 };
+    this.typed = [...this.typed, a];
+    this.writing.set(this.typed);
+    const stroke = this.reader.read(a);
+    if (stroke) s.hear(stroke, this.scene);
+  }
+
+  /** Took some letters back. The notes stay played. */
+  untype(n: number): void {
+    let left = n;
+    while (left > 0 && this.typed.length > 0) {
+      const last = this.typed[this.typed.length - 1]!;
+      this.typed = this.typed.slice(0, -1);
+      if (last.text.length > left) this.typed.push({ ...last, text: last.text.slice(0, -left) });
+      left -= last.text.length;
+    }
+    this.writing.set(this.typed);
+  }
+
+  get typing(): boolean {
+    return this.reader !== null;
+  }
+
+  sent(): void {
+    if (!this.reader || !this.stage) return;
+    this.stage.hear(this.reader.end(this.stage.now() + 0.004, "done"), this.scene);
+    this.reader = null;
+    this.typed = [];
+    this.ends = this.stage.now();
+  }
+
+  private frame(): void {
+    const now = this.now();
+    if (this.glass.resize()) this.writing.fit();
+    this.writing.reveal(now);
+    if (this.due.length > 0) {
+      this.due.sort((a, b) => a.at - b.at);
+      while (this.due.length > 0 && this.due[0]!.at <= now) {
+        const n = this.due.shift()!;
+        // The tab was away. Nobody needs a hundred lights at once.
+        if (now - n.at < 0.4) this.writing.sound(n);
+        this.writing.colour(n);
+        this.lastLight = now;
+        this.onNote(n);
+      }
+    }
+    while (this.booked.length > 0 && this.booked[0]!.at <= now) this.onBooked(this.booked.shift()!);
+    if (this.mood === "playing" && now > this.ends + 0.1 && now - this.lastLight > 2.2 && this.due.length === 0) this.set("over");
+    // After the end the light hangs on a little longer, as the notes do.
+    this.glass.frame(performance.now() / 1000, now > this.ends ? 0.5 : 0.36);
+  }
+}

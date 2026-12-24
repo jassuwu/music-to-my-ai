@@ -113,6 +113,8 @@ export class Fingers implements Composer {
   private readonly leaving = new Map<string, Part>();
   private readonly turns = new Map<number, number>();
   private now = 0;
+  /** When anybody last played, and is about to. */
+  private readonly band: number[] = [];
 
   constructor(private readonly seed: number) {}
 
@@ -128,7 +130,7 @@ export class Fingers implements Composer {
     p.scene = scene;
     if (e.type === "end") return this.finish(p, e);
     if (this.brush(p, e)) return this.due(p, e.at);
-    const m = p.pocket.add(e);
+    const m = p.pocket.add(e, this.crowded(p, e.at));
     if (m) this.play(p, m);
     return this.due(p, e.at);
   }
@@ -137,7 +139,7 @@ export class Fingers implements Composer {
     this.now = now;
     const out: Gesture[] = [];
     for (const p of this.parts.values()) {
-      const m = p.pocket.take(now);
+      const m = p.pocket.waiting && !this.crowded(p, now) ? p.pocket.take(now) : null;
       if (m) this.play(p, m);
       if (p.queue.length) out.push(...this.due(p, now));
     }
@@ -170,6 +172,21 @@ export class Fingers implements Composer {
     return true;
   }
 
+  /**
+   * However many are talking, the room only holds so many notes a second. A
+   * second chair lands with somebody else's note, or in a space, and otherwise
+   * keeps its hands still until there is one.
+   */
+  private crowded(p: Part, now: number): boolean {
+    if (this.parts.size < 2 || this.leads(p)) return false;
+    let recent = 0;
+    for (const t of this.band) {
+      if (Math.abs(t - now) < 0.045) return false;
+      if (t > now - 1) recent++;
+    }
+    return recent >= (this.parts.size > 2 ? 4 : 5);
+  }
+
   /** Second chairs stay under the tune: a third below it, or lower. */
   private roof(p: Part): number {
     if (this.leads(p)) return 999;
@@ -186,6 +203,7 @@ export class Fingers implements Composer {
     if (m.place === "thinking") g = 0.52 + 0.5 * (1 - Math.exp(-m.total / 2500));
     else if (m.place === "code" || m.place === "tool") g = 0.19 + 0.34 * (1 - Math.exp(-p.lines / 60));
     if (!this.leads(p)) g *= 1.5;
+    else if (this.parts.size > 1) g *= 1.2;
     return g * (1 + 1.1 * (1 - p.scene.near)) * (1 + 0.8 * p.scene.tired);
   }
 
@@ -209,6 +227,11 @@ export class Fingers implements Composer {
   }
 
   private mark(p: Part, at: number): void {
+    if (!this.band.some((t) => Math.abs(t - at) < 0.045)) {
+      this.band.push(at);
+      this.band.sort((a, b) => a - b);
+      if (this.band.length > 40) this.band.shift();
+    }
     if (at - p.onset > 0.06) {
       p.rest = at - p.onset;
       p.onset = at;
@@ -220,7 +243,9 @@ export class Fingers implements Composer {
 
   /** Room for an extra little note without it turning into a rush. */
   private idle(p: Part): boolean {
-    return p.recent.length < 5;
+    let company = 0;
+    if (this.parts.size > 1) for (const t of this.band) if (t > this.now - 1) company++;
+    return Math.max(p.recent.length, company) < 5;
   }
   private gapNow = 0.2;
   /** The moment being played: when, and what text it answers. */
@@ -1039,7 +1064,7 @@ export class Fingers implements Composer {
     const strings = this.under(p, roof);
     const strength = (lead ? 0.56 : 0.44) + 0.05 * p.scene.near;
     let t = e.at;
-    let step = 0.05;
+    let step = lead ? 0.05 : 0.016;
     strings.forEach((s, i) => {
       const top = i === strings.length - 1;
       this.pluck(p, s, neck.now[s]!, top ? "lead" : i === 0 ? "bass" : "inner", strength * (top ? 1.02 : i === 0 ? 0.95 : 0.72), t, e.at, HOW.pluck, { ring: 1 });
@@ -1062,7 +1087,7 @@ export class Fingers implements Composer {
     const strings = this.under(p, roof);
     const strength = (lead ? 0.5 : 0.42) + 0.05 * p.scene.near;
     let t = e.at;
-    let step = 0.058;
+    let step = lead ? 0.058 : 0.018;
     strings.forEach((s, i) => {
       const top = i === strings.length - 1;
       this.pluck(p, s, neck.now[s]!, top ? "lead" : i === 0 ? "bass" : "inner", strength * (top ? 1 : 0.8 + 0.04 * i), t, e.at, HOW.pluck, { ring: 1 });

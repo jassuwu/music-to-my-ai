@@ -1,5 +1,5 @@
 ---
-title: a long answer that goes somewhere
+title: why do bridges hum?
 site: claude
 ---
 ## Why old bridges hum

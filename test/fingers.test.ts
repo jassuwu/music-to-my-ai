@@ -96,6 +96,29 @@ describe("the rules", () => {
 describe("the hands", () => {
   test("nothing a left hand couldn't do", async () => {
     for (const [r, s, seed] of every) expect(impossible(await take(r, s, seed))).toBe(0);
+    // Rare enough to need looking for: an open string left ringing under a barre, once in six hundred.
+    for (const r of REPLIES) {
+      for (const s of SITES) {
+        for (let seed = 1; seed <= 30; seed++) {
+          const scene = seed % 3 === 0 ? { near: 0.2 } : seed % 3 === 1 ? {} : { tired: 1, hour: seed % 24 };
+          expect([r, s, seed, impossible(await play(r, s, seed, scene))]).toEqual([r, s, seed, 0]);
+        }
+      }
+    }
+  });
+  test("nor two of them, playing together", async () => {
+    const a = events(await recording("essay", { site: "claude" }), 0.5, "a");
+    const b = events(await recording("thinking", { site: "chatgpt" }), 1.7, "b");
+    const all: ReplyEvent[] = [...a, ...b].sort((x, y) => x.at - y.at);
+    for (let seed = 1; seed <= 20; seed++) {
+      const composer = new Fingers(seed);
+      const gestures = compose(composer, all, (e) => ({ ...AT_HAND, voices: 2, seat: e.stream === "a" ? 0 : 1, near: e.stream === "a" ? 1 : 0.5 }));
+      const song = (composer as unknown as { song: Song }).song;
+      for (const id of ["a", "b"]) {
+        const own = notes(gestures).filter((n) => n.stream === id);
+        expect([seed, id, impossible({ heard: all, gestures: own, notes: own, song })]).toEqual([seed, id, 0]);
+      }
+    }
   });
   test("one note at a time on a string", async () => {
     for (const [r, s, seed] of every) {
@@ -222,6 +245,29 @@ test("two replies are one duet: one tune, two chairs, one harmony", async () => 
   expect(theirs.some((n) => n.role === "lead")).toBe(false);
   expect(Math.max(...mine.map((n) => n.pan))).toBeLessThan(Math.min(...theirs.map((n) => n.pan)));
   expect(new Set(notes(gs).map((n) => n.hint!.open! % 12)).size).toBeLessThanOrEqual(5);
+});
+
+test("four replies at once are no busier than one, and all of them are heard", async () => {
+  const near = [1, 0.55, 0.4, 0.25];
+  const cast = [["essay", "claude", 0.5], ["question", "chatgpt", 2.2], ["list", "claude", 4], ["code", "frames", 5.1]] as const;
+  const all = (await Promise.all(cast.map(async ([r, s, at], i) => events(await recording(r, { site: s }), at, "abcd"[i]!)))).flat().sort((x, y) => x.at - y.at);
+  for (const seed of [1, 2, 3]) {
+    const heard = notes(compose(new Fingers(seed), all, (e) => {
+      const seat = "abcd".indexOf(e.stream);
+      return { ...AT_HAND, voices: 4, seat, near: near[seat]! };
+    }));
+    // A strum, or two people landing together, is one thing to the ear.
+    const hits: number[] = [];
+    for (const n of heard) if (hits.length === 0 || n.at - hits[hits.length - 1]! > 0.06) hits.push(n.at);
+    for (const t of hits) expect(hits.filter((x) => x >= t && x < t + 2).length / 2).toBeLessThanOrEqual(6.5);
+    for (const id of "abcd") expect(heard.filter((n) => n.stream === id).length).toBeGreaterThan(5);
+    // Nobody sings over the one with the tune.
+    const tune = heard.filter((n) => n.stream === "a" && n.role === "lead");
+    for (const n of heard.filter((x) => x.stream !== "a" && x.role === "inner" && x.cause < tune[tune.length - 1]!.at)) {
+      const now = tune.filter((x) => x.at <= n.at + 0.01).pop();
+      if (now) expect(n.midi).toBeLessThanOrEqual(Math.max(now.midi, ...tune.filter((x) => Math.abs(x.at - n.at) < 0.3).map((x) => x.midi)));
+    }
+  }
 });
 
 describe("the guitar", () => {
