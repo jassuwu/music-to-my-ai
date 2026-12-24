@@ -14,7 +14,7 @@ function page() {
     pills: [] as { x: number; y: number; w: number; h: number; colour: string }[],
     lights: [] as { x: number; y: number; reach: number }[],
     frames: [] as number[], slid: 0, colour: "", off: 0,
-    wide: 332, tall: 184, dpr: 1, size: 0, still: false, down: 0, lit: 1, paper: { width: 332, height: 184 },
+    wide: 332, tall: 180, dpr: 1, size: 0, still: false, down: 0, lit: 1, paper: { width: 332, height: 180 },
     pen: {
       set fillStyle(c: string) { it.colour = c; },
       setTransform: (..._: number[]) => (it.off = _[5]!), beginPath() {}, fill() {}, fillRect() {},
@@ -116,7 +116,7 @@ describe("the popup's water", () => {
       if (g.slid === 0 && p.y < 38) expect(p.x + p.w).toBeLessThan(332 - 78);
     }
     const last = g.pills.at(-1)!;
-    expect(last.y + last.h).toBeLessThanOrEqual(184);
+    expect(last.y + last.h).toBeLessThanOrEqual(180);
     expect(last.y).toBeGreaterThan(0);
     const plain = g.pills.filter((p) => p.colour === "rgb(122 116 151)" || p.colour === "rgb(88 84 109)");
     expect(plain.length / g.pills.length).toBeLessThan(0.1);
@@ -130,7 +130,7 @@ describe("the popup's water", () => {
     expect(g.pills.length).toBeGreaterThan(20);
     expect(new Set(g.pills.map((p) => p.colour)).size).toBeGreaterThan(3);
     const last = g.pills.at(-1)!;
-    expect(last.y + last.h).toBeLessThanOrEqual(184);
+    expect(last.y + last.h).toBeLessThanOrEqual(180);
   });
 
   test("one played again is booked ahead, and each piece waits for its turn", async () => {

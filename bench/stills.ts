@@ -56,6 +56,8 @@ try {
   };
 
   await media("light");
+  // Nothing compiled, nothing cached: the worst it can be. The script's done, and the water with it, before the page counts as loaded.
+  const cold = await inPopup<number>('w.performance.getEntriesByType("navigation")[0].loadEventStart');
   const opens: number[] = [];
   for (let i = 0; i < 6; i++) {
     opens.push(await t.evaluate<number>(`(async () => {
@@ -68,7 +70,7 @@ try {
     // What's there the moment it's open, before it has had time for anything.
     if (i === 0) await shot("light-first");
   }
-  console.log(`\nopen, and the water drawn: ${opens.map((x) => x.toFixed(0)).join(", ")} ms. load ${loadavg()[0]!.toFixed(0)}\n`);
+  console.log(`\nopen, and the water drawn: ${cold.toFixed(0)} ms the first time ever, then ${opens.map((x) => x.toFixed(0)).join(", ")} ms. load ${loadavg()[0]!.toFixed(0)}\n`);
   await Bun.sleep(400);
   await shot("light-fresh");
   void t.evaluate("void bench.play(1, 'plan', 34)");
