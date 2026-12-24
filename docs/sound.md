@@ -2,7 +2,7 @@
 
 You're writing one answer to "what should this sound like": a **composer** (events in, notes out) and an **instrument** (notes in, samples out). Read `docs/furthest.md` and `src/core/types.ts` first. They're short.
 
-What jass said about the first version: *"aight"*. About this one: *"make it actually a good extension that people might actually consider using daily."* On earlier rounds: *"i want this to feel nicer, more soothing, and maybe upbeat"*, and of every version that smoothed the notes onto a grid or ran an arpeggio off a buffer, that it sounded like *music playing alongside the stream*. The hit when text lands is the point. Keep it.
+The first version was all right, for a minute. This one has to be something people keep on every day: softer, kinder, sometimes cheerful. And every earlier try that smoothed the notes onto a grid, or ran an arpeggio off a buffer, sounded like music playing next to the reply. The hit when text lands is the point. Keep it.
 
 ## what the first version got wrong
 

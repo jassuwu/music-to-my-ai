@@ -29,11 +29,11 @@ A direction is a composer plus an instrument (`src/directions/`). Everything els
 
 ## what else earns a place
 
-- **Agents.** Claude Code and Codex write down what they've said, a message at a time and a moment late. `bun run listen` reads along and plays them, as an ensemble. This is where jass's own agents talk.
+- **Agents.** Claude Code and Codex write down what they've said, a message at a time and a moment late. `bun run listen` reads along and plays them, as an ensemble.
 - **Save that one.** The last reply, as a wav, from the popup. The notes are all it remembers.
 - Not yet: a sound per model. The chair and the key already tell tabs apart. Add it when someone asks.
 - Not here: anything drawn on their chat page. One toy, one job.
 
 ## the part most likely to fail
 
-Pleasant for a minute, unbearable by lunch. `lab/` plays a whole working day through every direction before anyone calls it finished, and nobody who made this could hear it. The numbers say what it isn't: not loud, not muddy, not repeating, not late. Whether it's beautiful is jass's call.
+Pleasant for a minute, unbearable by lunch. `lab/` plays a whole working day through every direction before anyone calls it finished, and nobody who made this could hear it. The numbers say what it isn't: not loud, not muddy, not repeating, not late. Whether it's beautiful takes ears.
