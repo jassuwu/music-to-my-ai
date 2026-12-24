@@ -1,70 +1,61 @@
 import type { Page, State } from "./watch";
 import type { Site } from "./index";
 
-const last = (sel: string): Element | null => {
-  const all = document.querySelectorAll(sel);
-  return all[all.length - 1] ?? null;
-};
+const all = (sel: string): Element[] => [...document.querySelectorAll(sel)];
+
+/** The button that stops it. While it's there, it's writing. */
+const STOP = '[data-testid="stop-button"], button[aria-label*="stop" i], [role="button"][aria-label*="stop" i]';
+const stoppable = (): State => (document.querySelector(STOP) ? "writing" : "unknown");
 
 /** claude.ai says so itself: `data-is-streaming` flips to "false" once, at the true end. */
 const claude: Page = {
-  guess: false,
-  message() {
-    const writing = last('[data-is-streaming="true"]');
-    if (writing) return writing;
-    return last("[data-is-streaming]") ?? last(".font-claude-response, .font-claude-message");
+  sure: true,
+  replies() {
+    const flagged = all("[data-is-streaming]");
+    // An artifact's own page looks like a reply and comes after it.
+    return flagged.length > 0 ? flagged : all(".font-claude-response:not(#markdown-artifact), .font-claude-message");
   },
-  state(m): State {
-    const flag = (m.closest("[data-is-streaming]") ?? m).getAttribute("data-is-streaming");
-    return flag === "true" ? "writing" : flag === "false" ? "done" : "unknown";
+  state(reply): State {
+    const flag = reply.getAttribute("data-is-streaming");
+    return flag === "true" ? "writing" : flag === "false" ? "done" : stoppable();
   },
 };
 
 /**
- * chatgpt.com has no flag to trust. The stop button flickers and outstays the
- * reply by seconds; turn numbers change under you. What's reliable is the row
- * of buttons that appears under a finished turn.
+ * chatgpt.com has no flag to trust. The stop button blinks and outstays the
+ * reply by seconds; turn numbers change under you; a turn that uses tools is
+ * several messages, and the first of them is swapped for another when the real
+ * one arrives. What holds still is the turn itself, and what ends it is the row
+ * of buttons that appears underneath.
  */
+const TURN = '[data-testid^="conversation-turn-"]';
+const FINISHED = '[data-testid="copy-turn-action-button"], [data-testid="good-response-turn-action-button"]';
 const chatgpt: Page = {
-  guess: false,
-  message: () => last('[data-message-author-role="assistant"]'),
-  state(m): State {
-    const turn = m.closest('[data-testid^="conversation-turn-"], article, section') ?? m;
-    return turn.querySelector('[data-testid="copy-turn-action-button"], [data-testid="good-response-turn-action-button"]') ? "done" : "unknown";
-  },
+  sure: true,
+  replies: () => [...new Set(all('[data-message-author-role="assistant"]').map((m) => m.closest(TURN) ?? m))],
+  state: (turn) => (turn.querySelector(FINISHED) ? "done" : stoppable()),
 };
 
 const MESSAGE =
   'model-response, [data-message-author-role="assistant"], [data-message-role="assistant"], [data-role="assistant"],' +
   '[class*="assistant" i], [class*="response" i], [class*="markdown" i], [class*="prose" i], article';
-const STOP = 'button[aria-label*="stop" i], button[data-testid*="stop" i], [role="button"][aria-label*="stop" i]';
+const YOURS = '[class*="user" i], [data-role="user"]';
 
 /** Any other chat page: the last thing on it shaped like an answer. */
-function guessed(): Page {
-  let sawStop = false;
-  let outer: Element | null = null;
-  return {
-    guess: true,
-    message() {
-      let m = last(MESSAGE);
-      // Out to the whole reply, so a new paragraph isn't a new message.
-      for (let up = m?.parentElement?.closest(MESSAGE); up; up = up.parentElement?.closest(MESSAGE)) {
-        if (up.querySelectorAll('[class*="user" i], [data-role="user"]').length > 0) break;
-        m = up;
-      }
-      if (m !== outer) {
-        outer = m;
-        sawStop = false;
-      }
-      return m;
-    },
-    state(): State {
-      const stop = document.querySelector(STOP) !== null;
-      if (stop) sawStop = true;
-      // A button that was there and went is a real ending. One that never was says nothing.
-      return stop ? "writing" : sawStop ? "done" : "unknown";
-    },
-  };
-}
+const guessed: Page = {
+  sure: false,
+  replies() {
+    const shapes = document.querySelectorAll(MESSAGE);
+    let m = shapes[shapes.length - 1];
+    if (!m) return [];
+    // Out to the whole reply, so a new paragraph isn't a new message.
+    for (let up = m.parentElement?.closest(MESSAGE); up; up = up.parentElement?.closest(MESSAGE)) {
+      if (up.querySelector(YOURS)) break;
+      m = up;
+    }
+    return [m];
+  },
+  state: stoppable,
+};
 
-export const pageFor = (site: Site): Page => (site.id === "claude" ? claude : site.id === "chatgpt" ? chatgpt : guessed());
+export const pageFor = (site: Site): Page => (site.id === "claude" ? claude : site.id === "chatgpt" ? chatgpt : guessed);

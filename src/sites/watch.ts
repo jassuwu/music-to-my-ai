@@ -3,26 +3,31 @@ import { CONTROL, whereIs } from "./place";
 
 /**
  * Watches one page for text arriving. Everything the sites taught us
- * (tracker/tickets/0006 and 0017) lives here:
+ * (tracker/tickets/0006 and 0017, test/watch.test.ts) lives here:
  *
  *  - Text grows through characterData on one site and new nodes on another.
- *    Watch both, and believe only the total: how much longer is the message?
+ *    Believe only the total: how much longer is the reply? Then look for the
+ *    new part among the nodes that changed, not at the end.
  *  - One callback is one arrival per block, however many records it carries.
- *  - A message already on the page when we meet it is old news.
+ *  - A reply already on the page when we meet it is old news.
  *  - Buttons, tooltips and the box you type in are not the reply.
- *  - Frameworks throw a node away and put a longer one back. Same block.
+ *  - Frameworks throw things away and put longer ones back: a word, a
+ *    paragraph, the whole message. Same reply.
+ *  - A reply is written forwards. Text landing behind the pen is the page
+ *    tidying up: a panel opening, a step changing its label.
+ *  - Follow one reply until it's over.
  *
  * Any surprise ends in silence, never in an exception inside someone's page.
  */
 export type State = "writing" | "done" | "unknown";
 
 export interface Page {
-  /** The reply being written, or the latest one. Null if there isn't one. */
-  message(): Element | null;
-  /** Is it still being written? `unknown` is a fine answer. */
-  state(message: Element): State;
-  /** Must something prove it's a stream before it's believed? */
-  readonly guess: boolean;
+  /** Every reply on the page, oldest first. */
+  replies(): ArrayLike<Element>;
+  /** Is this one still being written? `unknown` is a fine answer. */
+  state(reply: Element): State;
+  /** Built from watching the real page, so "writing" can be taken at its word. */
+  readonly sure: boolean;
 }
 
 export interface Handlers {
@@ -35,36 +40,60 @@ export interface Handlers {
 
 /** Don't look at the page more often than this. The first look is immediate. */
 const GLANCE = 0.025;
-/** Silence this long is an ending, when the page won't say. */
-const PATIENCE = 2.6;
-/** ...and this long when it says it's done. Late pieces do turn up. */
+/** The page says it's done. Late pieces do turn up. */
 const SURE = 0.12;
-/** A page that says it's still writing, and isn't, is believed for this long. */
+/** It had a way to stop it, and now it hasn't. chatgpt's blinks, so wait out a blink. */
+const GONE = 2.5;
+/** The page won't say either way. A false ending resolves the music; a late one only waits. */
+const PATIENCE = 6;
+/** A page that says it's writing, and isn't, is believed for this long. Tools can take minutes. */
 const GIVE_UP = 600;
-/** Growths needed, and the window, before a guess is believed. */
+/** The reply vanished. It may be back in a longer version of itself. */
+const GRACE = 0.4;
+/** Quiet this long, and something newer on the page may be the reply now. */
+const LULL = 1.5;
+/** Growths needed, and the window, before a page that isn't sure is believed. */
 const PROOF = 3;
 const PROOF_WINDOW = 2;
-/** A new message this short is counted from its first letter. */
+/** A reply that first shows up shorter than this is counted from its first letter. */
 const FRESH = 400;
+const FRESH_SURE = 4000;
+/** While the pen is moving, text behind it doesn't count. */
+const MOVING = 1;
+/** Enough of the beginning to know a reply again when it's been put back. */
+const OPENING = 24;
 
 const TEXT = 3;
+const BEFORE = 2; // Node.DOCUMENT_POSITION_PRECEDING
+const AROUND = 8; // Node.DOCUMENT_POSITION_CONTAINS
 
 export class Watcher {
   private observer: MutationObserver | null = null;
-  private message: Element | null = null;
-  private length = 0;
-  private shrunkAt = 0;
+  private reply: Element | null = null;
   private live = false;
+  private length = 0;
+  private opening = "";
+  private shrunk: { at: number; from: number } | null = null;
+  /** Everything that changed inside the reply since the last look. */
+  private changedNodes = new Set<Node>();
+  /** How much of each text node has been told. */
+  private told = new WeakMap<Node, number>();
+  /** Something was added outside the reply: there may be a newer one. */
+  private elsewhere = false;
+  private met = new WeakSet<Element>();
   private lastGrowth = 0;
   private lastLook = -1;
+  private lastScan = -1;
+  private goneAt = 0;
+  private stopped = 0;
+  private wrote = false;
   private look_: ReturnType<typeof setTimeout> | undefined;
   private check: ReturnType<typeof setTimeout> | undefined;
-  private stopped = 0;
   private proof: number[] = [];
   private held: Arrival[] = [];
   private blockEl: Element | null = null;
   private blockId = 0;
-  private met = new WeakSet<Element>();
+  private blockAt = 0;
 
   constructor(
     private readonly page: Page,
@@ -73,8 +102,12 @@ export class Watcher {
   ) {}
 
   start(): () => void {
-    const old = this.page.message();
-    if (old) this.meet(old, false);
+    this.safely(() => {
+      const all = this.page.replies();
+      const last = all[all.length - 1];
+      this.know(all);
+      if (last) this.meet(last, false);
+    });
     this.observer = new MutationObserver((records) => this.safely(() => this.changed(records)));
     this.observer.observe(document.documentElement, {
       childList: true,
@@ -84,20 +117,22 @@ export class Watcher {
       attributes: true,
       attributeFilter: ["data-is-streaming"],
     });
-    const click = (e: Event): void => {
-      const b = e.target instanceof Element ? e.target.closest("button, [role=button]") : null;
-      if (b && /stop/i.test(`${b.getAttribute("aria-label")} ${b.getAttribute("data-testid")}`)) this.stopped = this.now();
-    };
+    const click = (e: Event): void =>
+      this.safely(() => {
+        const b = e.target instanceof Element ? e.target.closest("button, [role=button]") : null;
+        if (b && /\bstop\b/i.test(`${b.getAttribute("aria-label")} ${b.getAttribute("data-testid")}`)) this.stopped = this.now();
+      });
     const leave = (): void => this.finish("lost");
     document.addEventListener("click", click, true);
     window.addEventListener("pagehide", leave);
     return () => {
       this.observer?.disconnect();
-      clearTimeout(this.check);
       clearTimeout(this.look_);
       document.removeEventListener("click", click, true);
       window.removeEventListener("pagehide", leave);
       this.finish("lost");
+      this.forget();
+      this.reply = null;
     };
   }
 
@@ -111,12 +146,30 @@ export class Watcher {
       fn();
     } catch {
       this.finish("lost");
+      this.forget();
+      this.reply = null;
+      this.elsewhere = true;
     }
   }
 
   private changed(records: readonly MutationRecord[]): void {
-    const attribute = records.some((r) => r.type === "attributes");
-    if (!attribute && !records.some((r) => matters(r))) return;
+    const { reply } = this;
+    let worth = false;
+    for (const r of records) {
+      if (r.type === "attributes") {
+        worth = this.elsewhere = true;
+        continue;
+      }
+      const inside = reply !== null && reply.contains(r.target);
+      if (!inside && (r.type === "characterData" || !(r.addedNodes.length + r.removedNodes.length))) continue;
+      const el = r.target.nodeType === TEXT ? r.target.parentElement : (r.target as Element);
+      if (!el || el.closest?.(CONTROL)) continue;
+      worth = true;
+      if (!inside) this.elsewhere = true;
+      else if (r.type === "characterData") this.changedNodes.add(r.target);
+      else for (const n of r.addedNodes) this.changedNodes.add(n);
+    }
+    if (!worth) return;
     const wait = GLANCE - (this.now() - this.lastLook);
     if (wait <= 0) this.look();
     else this.look_ ??= setTimeout(() => this.safely(() => this.look()), wait * 1000);
@@ -127,90 +180,187 @@ export class Watcher {
     this.look_ = undefined;
     const at = this.now();
     this.lastLook = at;
-    const message = this.page.message();
-    if (!message) return;
-    if (message !== this.message) this.meet(message, true);
+    this.find(at);
+    const { reply } = this;
+    if (!reply) return;
 
-    const length = lengthOf(message);
-    if (length > this.length) {
-      const text = tail(message, length - this.length);
+    const length = lengthOf(reply);
+    if (length < this.length) {
+      this.proof = [];
+      this.held = [];
+      this.shrunk ??= { at, from: this.length };
+      // Markers being swallowed, or a node on its way back. If it stays short, it is short.
+      if (at - this.shrunk.at > 0.3 || length < this.length * 0.2) this.length = length;
+    } else if (length > this.length) {
+      const { shrunk } = this;
+      // Emptied and filled again, a moment apart: what was there before isn't news.
+      if (shrunk && at - shrunk.at < 1 && this.same(reply)) this.length = Math.max(this.length, Math.min(length, shrunk.from));
+      this.shrunk = null;
+      const grown = length - this.length;
       this.length = length;
-      this.shrunkAt = 0;
-      this.grew(message, text, at);
-    } else if (length < this.length) {
-      // Markers being swallowed, or a node on its way back. If it stays short,
-      // the reply really was replaced.
-      this.shrunkAt ||= at;
-      if (!this.live) this.proof = [];
-      if (at - this.shrunkAt > 0.3 || length < this.length * 0.2) {
-        this.length = length;
-        this.shrunkAt = 0;
-      }
+      if (grown > 0) this.grew(reply, this.fresh(reply, grown), at);
     }
+    this.changedNodes.clear();
     this.settle();
   }
 
-  private meet(message: Element, arriving: boolean): void {
-    if (this.live) this.finish("lost");
-    this.message = message;
-    this.proof = [];
-    this.held = [];
-    this.shrunkAt = 0;
-    const length = lengthOf(message);
-    const fresh = arriving && !this.met.has(message) && length < FRESH && this.page.state(message) !== "done";
-    this.met.add(message);
-    this.length = fresh ? 0 : length;
-    if (arriving && this.page.state(message) !== "done") this.on.soon?.();
+  /** Make sure we're watching the right one. */
+  private find(at: number): void {
+    const here = this.reply?.isConnected === true;
+    if (here && !this.elsewhere) return;
+    if (this.live && here && (at - this.lastGrowth < LULL || at - this.lastScan < 0.25)) return;
+    this.lastScan = at;
+    const all = this.page.replies();
+    const last = all[all.length - 1] ?? null;
+    if (this.live && !here) {
+      this.goneAt ||= at;
+      const back = last !== null && !this.met.has(last) && this.same(last) && lengthOf(last) >= this.length * 0.8;
+      if (back) {
+        this.reply = last;
+        this.changedNodes = new Set([last!]);
+        this.goneAt = 0;
+      } else if (at - this.goneAt < GRACE) return;
+    }
+    this.elsewhere = false;
+    if (last && last !== this.reply) this.meet(last, true);
+    this.know(all);
   }
 
-  private grew(message: Element, pieces: readonly { text: string; el: Element }[], at: number): void {
+  private know(all: ArrayLike<Element>): void {
+    for (let i = 0; i < all.length; i++) this.met.add(all[i]!);
+  }
+
+  private same(reply: Element): boolean {
+    return this.opening !== "" && (reply.textContent ?? "").startsWith(this.opening);
+  }
+
+  private meet(reply: Element, arriving: boolean): void {
+    // Something newer has begun, so this one is over, whatever its page says.
+    this.finish(this.reply?.isConnected ? "done" : "lost");
+    this.forget();
+    this.reply = reply;
+    const length = lengthOf(reply);
+    const state = arriving ? this.page.state(reply) : "done";
+    const first = !this.met.has(reply) && length < (state === "writing" && this.page.sure ? FRESH_SURE : FRESH);
+    this.length = arriving && first && state !== "done" ? 0 : length;
+    this.changedNodes = new Set([reply]);
+    if (state !== "done") this.on.soon?.();
+  }
+
+  private forget(): void {
+    this.proof = [];
+    this.held = [];
+    this.shrunk = null;
+    this.opening = "";
+    this.goneAt = 0;
+    this.changedNodes.clear();
+  }
+
+  /** The last `n` characters that are new, in order, each with the element it sits in. */
+  private fresh(reply: Element, n: number): { text: string; el: Element }[] {
+    const out: { text: string; el: Element }[] = [];
+    const walk = document.createTreeWalker(reply, 4 /* text */);
+    let node: Node | null = reply;
+    while (node.lastChild) node = node.lastChild;
+    walk.currentNode = node;
+    if (node.nodeType !== TEXT) node = walk.previousNode();
+    for (; node && n > 0; node = walk.previousNode()) {
+      if (!this.isNew(node, reply)) continue;
+      const el = node.parentElement!;
+      const outer = el.closest(CONTROL);
+      if (outer && reply.contains(outer)) continue;
+      const text = node.textContent ?? "";
+      const take = Math.min(n, text.length - (this.told.get(node) ?? 0));
+      this.told.set(node, text.length);
+      if (take <= 0) continue;
+      n -= take;
+      out.push({ text: text.slice(text.length - take), el });
+    }
+    return out.reverse();
+  }
+
+  private isNew(node: Node, reply: Element): boolean {
+    for (let n: Node | null = node; n; n = n.parentNode) {
+      if (this.changedNodes.has(n)) return true;
+      if (n === reply) return false;
+    }
+    return false;
+  }
+
+  private grew(reply: Element, pieces: readonly { text: string; el: Element }[], at: number): void {
     const arrivals: Arrival[] = [];
     for (const { text, el } of pieces) {
-      const w = whereIs(el, message);
+      const w = whereIs(el, reply);
       if (w.block !== this.blockEl) {
+        const old = this.blockEl;
+        if (old?.isConnected && this.live && at - this.blockAt < MOVING) {
+          const where = old.compareDocumentPosition(w.block);
+          if (where & BEFORE && !(where & AROUND)) continue;
+        }
         // Same block, new element: the old one was thrown away mid-sentence.
-        const replaced = this.blockEl !== null && !this.blockEl.isConnected && arrivals.length === 0 && this.live;
-        if (!replaced) this.blockId++;
+        const back = this.live && old !== null && !old.isConnected && arrivals.length === 0 && (w.block.textContent?.length ?? 0) > text.length;
+        if (!back) this.blockId++;
         this.blockEl = w.block;
       }
+      this.blockAt = at;
       const last = arrivals[arrivals.length - 1];
       if (last && last.block === this.blockId) arrivals[arrivals.length - 1] = { ...last, text: last.text + text };
       else arrivals.push({ at, text, place: w.place, block: this.blockId, level: w.level, ordinal: w.ordinal });
     }
     if (arrivals.length === 0) return;
-    this.lastGrowth = at;
+    if (this.stopped && at - this.stopped > 1) this.stopped = 0; // Whatever they stopped, it wasn't this.
+    if (this.opening.length < OPENING) this.opening = (reply.textContent ?? "").slice(0, OPENING);
 
     if (!this.live) {
-      if (this.page.state(message) === "done") return;
-      if (this.page.guess) {
-        this.proof = [...this.proof.filter((t) => at - t < PROOF_WINDOW), at];
-        this.held.push(...arrivals);
+      const state = this.page.state(reply);
+      if (state === "done") return;
+      this.wrote = state === "writing";
+      if (!(this.page.sure && this.wrote)) {
+        const recent = (x: number): boolean => at - x < PROOF_WINDOW;
+        // Dots are what loaders are made of.
+        if (arrivals.some((a) => /[\p{L}\p{N}]/u.test(a.text))) this.proof.push(at);
+        this.proof = this.proof.filter(recent);
+        this.held = [...this.held.filter((a) => recent(a.at)), ...arrivals];
         if (this.proof.length < PROOF) return;
+        arrivals.splice(0, arrivals.length, ...this.held.map((a) => ({ ...a, at })));
+        this.held = [];
       }
       this.live = true;
       this.stopped = 0;
       this.on.begin(at);
-      // What it took to be sure is owed to the listener, all at once.
-      for (const a of this.held) this.on.arrive({ ...a, at });
-      const owed = this.held.length > 0;
-      this.held = [];
-      if (owed) return;
     }
+    this.lastGrowth = at;
     for (const a of arrivals) this.on.arrive(a);
   }
 
   /** Is it over? Asked after every look and on a timer in between. */
   private settle(): void {
     clearTimeout(this.check);
-    if (!this.live || !this.message) return;
-    const quiet = this.now() - this.lastGrowth;
-    const state = this.message.isConnected ? this.page.state(this.message) : "done";
-    const need = this.stopped > 0 ? 0.3 : state === "done" ? SURE : state === "writing" ? GIVE_UP : PATIENCE;
-    if (quiet >= need) {
-      this.finish(this.stopped > 0 ? "stopped" : this.message.isConnected ? "done" : "lost");
-      return;
+    if (!this.live || !this.reply) return;
+    const at = this.now();
+    if (!this.reply.isConnected || (this.elsewhere && at - this.lastGrowth > LULL)) {
+      this.find(at);
+      if (!this.live) return;
     }
-    this.check = setTimeout(() => this.safely(() => this.settle()), Math.min(400, (need - quiet) * 1000 + 5));
+    const quiet = at - this.lastGrowth;
+    let need = SURE;
+    let how: End["how"] = "done";
+    if (!this.reply.isConnected) {
+      need = quiet + GRACE - (at - this.goneAt);
+      how = "lost";
+    } else if (quiet >= SURE) {
+      const state = this.page.state(this.reply);
+      if (state === "writing") this.wrote = true;
+      if (this.stopped && (state !== "writing" || quiet > 0.8)) {
+        need = 0.3;
+        how = "stopped";
+      } else if (state === "writing") {
+        need = GIVE_UP;
+        how = "lost";
+      } else if (state === "unknown") need = this.wrote ? GONE : PATIENCE;
+    }
+    if (quiet >= need) this.finish(how);
+    else this.check = setTimeout(() => this.safely(() => this.settle()), Math.min(400, (need - quiet) * 1000 + 5));
   }
 
   private finish(how: End["how"]): void {
@@ -218,7 +368,9 @@ export class Watcher {
     if (!this.live) return;
     this.live = false;
     this.stopped = 0;
+    this.blockEl = null;
     this.proof = [];
+    this.held = [];
     try {
       this.on.end(this.now(), how);
     } catch {
@@ -227,41 +379,12 @@ export class Watcher {
   }
 }
 
-/** Could this record be text arriving? Cheap, because most of them aren't. */
-function matters(r: MutationRecord): boolean {
-  const el = r.target.nodeType === TEXT ? r.target.parentElement : (r.target as Element);
-  return el !== null && !el.closest?.(CONTROL);
-}
-
 /** How much reply there is, leaving out the buttons. */
-function lengthOf(message: Element): number {
-  let n = message.textContent?.length ?? 0;
-  for (const c of message.querySelectorAll(CONTROL)) {
-    if (!c.parentElement?.closest(CONTROL) || !message.contains(c.parentElement.closest(CONTROL))) n -= c.textContent?.length ?? 0;
+function lengthOf(reply: Element): number {
+  let n = reply.textContent?.length ?? 0;
+  for (const c of reply.querySelectorAll(CONTROL)) {
+    const outer = c.parentElement?.closest(CONTROL);
+    if (!outer || !reply.contains(outer)) n -= c.textContent?.length ?? 0;
   }
   return n;
-}
-
-/** The last `n` characters of a message, in order, each with the element it sits in. */
-function tail(message: Element, n: number): { text: string; el: Element }[] {
-  const out: { text: string; el: Element }[] = [];
-  const walk = document.createTreeWalker(message, 4 /* text */);
-  let node: Node | null = message;
-  while (node.lastChild) node = node.lastChild;
-  if (node.nodeType !== TEXT) {
-    walk.currentNode = node;
-    node = walk.previousNode();
-  } else walk.currentNode = node;
-  while (node && n > 0) {
-    const el = node.parentElement!;
-    const outer = el.closest(CONTROL);
-    if (!outer || !message.contains(outer)) {
-      const text = node.textContent ?? "";
-      const take = text.slice(Math.max(0, text.length - n));
-      n -= take.length;
-      if (take) out.push({ text: take, el });
-    }
-    node = walk.previousNode();
-  }
-  return out.reverse();
 }
