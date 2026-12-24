@@ -130,11 +130,14 @@ export class Writing {
       if (first.place === "list") add(i, first.ordinal > 0 && first.level === 1 ? `${first.ordinal}` : "•", left - size * 0.82, size * 0.4);
       let x = left;
       let at = 0;
-      for (const bit of text.split(first.place === "code" ? /(\n| +)/ : /(\s+)/)) {
+      for (const bit of text.split(/(\n| +)/)) {
         if (bit === "") continue;
-        if (first.place === "code" && bit === "\n") {
-          x = left;
-          y += line;
+        if (bit === "\n") {
+          // The last one is the end of the block, not a line in it.
+          if (at + 1 < text.trimEnd().length || first.place === "code") {
+            x = left;
+            y += line;
+          }
         } else if (/^\s+$/.test(bit)) x += x === left && first.place !== "code" ? 0 : pen.measureText(bit.replace(/\n/g, " ")).width;
         else {
           const w = pen.measureText(bit).width;
@@ -252,7 +255,7 @@ export class Writing {
     for (const r of this.runs) {
       if (r.piece >= this.shown || r.y < this.drawn - r.size || r.y > this.drawn + this.glass.tall + r.size) continue;
       const c = this.colours[r.piece];
-      const on = r.dim ? 0.5 : 1;
+      const on = r.dim ? 0.76 : 1;
       const most = c ? Math.max(...c) : 1;
       // Stained, not painted: the colour at full strength, with a little of the room in it.
       const tint = PLAIN.map((p, i) => Math.round(255 * Math.min(1, (c ? (c[i]! / most) * 0.86 + p * 0.16 : p * 0.8) * on)));
