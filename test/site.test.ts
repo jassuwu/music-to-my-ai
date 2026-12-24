@@ -193,24 +193,11 @@ test("when a phone takes the sound away the text waits, then carries on, and doe
   ctx.state = "running";
 });
 
-test("a section lights while it sounds, and only then", async () => {
-  const words = (): string[] => [...$("players").querySelectorAll(".on")].map((e) => e.textContent!);
-  const note = { type: "note", stream: "x", midi: 60, vel: 1, role: "lead", pan: 0, near: 1, cause: 0 } as const;
-  const now = contexts.at(-1)!.currentTime;
-  tell([
-    { ...note, at: now, hold: 1, who: "celli" },
-    { ...note, at: now + 0.5, hold: 0, who: "timpani" },
-    { ...note, at: now, hold: Infinity, who: "horn" },
-    { ...note, at: now, hold: 1, who: "cymbal" },
-    { ...note, at: now, hold: 1 },
-  ]);
-  await wait(100);
-  expect(words()).toEqual(["strings", "brass"]);
-  await wait(500);
-  expect(words()).toEqual(["strings", "brass", "timpani"]);
-  tell([{ type: "damp", stream: "x", at: now + 0.7, over: 0.1, cause: 0 }]);
-  await wait(500);
-  expect(words()).toEqual([]);
+test("a page that can't draw the room is still the page", async () => {
+  // There's no room.js in here, and no 3d. Everything above ran without either.
+  expect($("room").classList.contains("on")).toBe(false);
+  const note = { type: "note", stream: "x", midi: 60, vel: 1, role: "lead", pan: 0, near: 1, cause: 0, hold: 1 } as const;
+  expect(() => tell([{ ...note, at: contexts.at(-1)!.currentTime, who: "celli" }])).not.toThrow();
 });
 
 test("pieces add up to the text, whatever it's written in, and a huge one is cut at a word", () => {

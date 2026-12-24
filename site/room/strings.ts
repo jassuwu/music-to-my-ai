@@ -303,8 +303,8 @@ export function strung(who: string, kit: Kit): Rig {
       const sx = (on - 1.5) * 0.024;
       buzz.position.set(sx * 0.8, (0.875 + BRIDGE) / 2, (h + 0.052 + high) / 2 + 0.006);
       buzz.rotation.x = -Math.atan2(high - h - 0.052, 0.875 - BRIDGE);
-      buzz.scale.set(0.006 + 0.02 * ring, 0.92, 1);
-      (buzz.material as MeshBasicMaterial).opacity = 0.5 * ring;
+      buzz.scale.set(0.005 + 0.013 * ring, 0.92, 1);
+      (buzz.material as MeshBasicMaterial).opacity = 0.26 * ring;
     },
   };
 }

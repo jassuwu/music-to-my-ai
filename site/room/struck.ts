@@ -99,7 +99,7 @@ export function timpani(kit: Kit): Rig {
 export function cymbal(kit: Kit): Rig {
   const body = new Group();
   const plate = new Group();
-  const brass = kit.skin({ color: 0xe2b04e, metalness: 1, roughness: 0.3, side: 2, bumpScale: 1.4, bumpMap: painted("grooves", 8, 512, (c) => {
+  const brass = kit.skin({ color: 0xe2b04e, metalness: 1, roughness: 0.3, side: 2, bumpScale: 0.3, bumpMap: painted("grooves", 8, 512, (c) => {
     for (let y = 0; y < 512; y++) {
       const v = 128 + Math.sin(y * 1.9) * 60 + Math.sin(y * 0.37) * 40;
       c.fillStyle = `rgb(${v},${v},${v})`;

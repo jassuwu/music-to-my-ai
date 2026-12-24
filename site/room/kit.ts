@@ -45,7 +45,7 @@ export class Kit {
   }
   varnish = (map: Texture): Material => this.skin({ map, side: DoubleSide, roughness: 0.46, clearcoat: 0.9, clearcoatRoughness: 0.16 });
   wood = (color: number, roughness = 0.5): Material => this.skin({ color, roughness, clearcoat: 0.6, clearcoatRoughness: 0.22 });
-  ebony = (): Material => this.skin({ color: 0x15110f, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  ebony = (): Material => this.skin({ color: 0x0d0b0a, roughness: 0.6, clearcoat: 0.18, clearcoatRoughness: 0.35 });
   brass = (color = 0xe8a94a): Material => this.skin({ color, metalness: 1, roughness: 0.19, side: DoubleSide });
   silver = (color = 0xdfe3e8): Material => this.skin({ color, metalness: 1, roughness: 0.2 });
   copper = (): Material => this.skin({ color: 0xcf7a4a, metalness: 1, roughness: 0.26, side: DoubleSide });

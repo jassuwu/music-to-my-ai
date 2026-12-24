@@ -14,7 +14,7 @@ export function light(renderer: WebGLRenderer): Texture {
   lamp(0xffe3bd, 16, [0, 9, -4], [9, 0.2, 3]);
   lamp(0xffc98a, 9, [-9, 3, -3], [0.2, 6, 1.4]);
   lamp(0xbfd0ff, 5, [10, 2, 1], [0.2, 9, 1.2]);
-  lamp(0xe6ffb0, 10, [0, 0, 11], [3.4, 5, 0.2]);
+  lamp(0xf6ffdc, 8, [0, 0, 11], [3.4, 5, 0.2]);
   lamp(0xfff0dd, 3, [0, -9, 3], [8, 0.2, 1]);
   const made = new PMREMGenerator(renderer).fromScene(scene, 0.02);
   return made.texture;

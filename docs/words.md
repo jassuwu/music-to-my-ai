@@ -19,11 +19,10 @@ What a visitor can read, by where it is. **New** is a line the original didn't h
 ## beside it
 
 - the voice menu: the names in `src/directions`
-- **new:** strings, winds, harp, brass, timpani
 
 ## the chat
 
-- you / what am i listening to? / ai
+- what am i listening to?
 - **new:** the reply, in `site/reply.md`
 - **new:** or paste your own text
 - **new:** play this. Shows up beside the text once there is some
@@ -41,5 +40,6 @@ What a visitor can read, by where it is. **New** is a line the original didn't h
 ## only a screen reader says these
 
 - demo, voice, chat
+- you, ai. They were on the page, and now it looks like a chat without them
 - **new:** your own text
 - **new:** playing, stopped, finished

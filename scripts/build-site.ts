@@ -1,5 +1,5 @@
 /**
- * The site, into dist-site/. One page and one script, which imports the
+ * The site, into dist-site/. One page and its script, which imports the
  * extension's own code straight out of src/, so what a visitor hears is what
  * they'd install.
  *
@@ -19,6 +19,10 @@ if (!process.argv.includes("--only-serve")) {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(OUT, { recursive: true });
   await bundle(["site/demo.ts", "src/stage/worklet.ts"], OUT, true);
+  // The room is most of the weight, so it comes by itself, after the page.
+  await bundle(["site/room/room.ts"], OUT, true, "esm");
+  // Making it small drops the licence, and the licence says not to.
+  await Bun.write(`${OUT}/room.js`, `/*!\nthree.js\n${await Bun.file("node_modules/three/LICENSE").text()}*/\n${await Bun.file(`${OUT}/room.js`).text()}`);
   await cp("site/index.html", `${OUT}/index.html`);
   await cp("assets/icons", `${OUT}/icons`, { recursive: true });
   await cp("assets/promo.png", `${OUT}/promo.png`);

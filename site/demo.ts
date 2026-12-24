@@ -15,7 +15,7 @@ import { Reader } from "../src/read/reader";
 import { Stage } from "../src/stage/live";
 import { chunks, clip, gap } from "./chunks";
 import { Paper } from "./paper";
-import { Players } from "./players";
+import type { Room } from "./room/room";
 import REPLY from "./reply.md" with { type: "text" };
 
 /** What the extension's slider comes to where it starts. */
@@ -27,8 +27,9 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 
 const play = $<HTMLButtonElement>("play");
 const voice = $<HTMLSelectElement>("voice");
-const line = $("players");
 const chat = $("chat");
+const column = $("column");
+const canvas = $<HTMLCanvasElement>("room");
 const log = $("log");
 const asked = $("asked");
 const out = $("out");
@@ -43,16 +44,11 @@ const touch = matchMedia("(pointer: coarse)");
 
 for (const d of CHOICES) voice.append(new Option(d.name.toLowerCase(), d.id));
 
-/** Only an orchestra has sections. */
-const seats = (): void => void line.classList.toggle("none", voice.value !== "orchestra");
-seats();
-
 /* the band */
 
 let stage: Stage | undefined;
 let opening: Promise<Stage> | undefined;
 let using = "";
-const players = new Players(line, () => stage?.now() ?? 0);
 
 /** Called inside a press, never before one: a page may not open the speaker by itself. */
 async function open(): Promise<Stage> {
@@ -60,8 +56,7 @@ async function open(): Promise<Stage> {
   const { audioSession } = navigator as { audioSession?: { type: string } };
   if (audioSession) audioSession.type = "playback";
   opening ??= Stage.open({ worklet: "worklet.js", url: (path) => path, volume: VOLUME }).then((made) => {
-    made.onIdle = () => players.clear();
-    made.onGestures((g) => players.hear(g));
+    made.onGestures((g) => room?.hear(g));
     return (stage = made);
   });
   opening.catch(() => (opening = undefined));
@@ -89,6 +84,52 @@ async function warm(): Promise<void> {
   } catch {
     warmed.clear(); // The press will find out, and say so.
   }
+}
+
+/* the room */
+
+let room: Room | undefined;
+
+/** What you hear left the clock this long ago. A bluetooth speaker is a fifth of a second. */
+const heard = (): number => (stage ? stage.now() - (stage.ctx.outputLatency || 0) : 0);
+
+const later = (): Promise<void> => new Promise((r) => ("requestIdleCallback" in globalThis ? requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 30)));
+
+const seats = (): void => void (room && (room.solo = voice.value === "orchestra" ? "" : voice.value));
+
+/**
+ * After the page, so the page doesn't wait for it, and only if the browser can.
+ * Without it there's still the reply and the music.
+ */
+async function build(): Promise<void> {
+  const from = new URL("room.js", document.baseURI).href;
+  const it = (await import(from)) as typeof import("./room/room");
+  const made = new it.Room(canvas, heard, () => calm.matches);
+  const size = (): void => made.fit(canvas.clientWidth, canvas.clientHeight, { width: column.clientWidth });
+  new ResizeObserver(size).observe(canvas);
+  size();
+  new IntersectionObserver(([e]) => made.see(e!.isIntersecting && !document.hidden)).observe(canvas);
+  document.addEventListener("visibilitychange", () => made.see(!document.hidden));
+  room = made;
+  Object.assign(canvas, { room: made }); // For the bench, and whoever's looking.
+  seats();
+  canvas.classList.add("on");
+  await made.ready(it.EVERYONE, later);
+}
+
+/** Tells the room where the words have got to. */
+function lamp(piece: string): void {
+  if (!room) return;
+  const words = document.createTreeWalker(out, NodeFilter.SHOW_TEXT);
+  let last: Node | null = null;
+  while (words.nextNode()) last = words.currentNode;
+  const range = document.createRange();
+  if (last) range.selectNodeContents(last);
+  else range.selectNode(out);
+  const at = [...range.getClientRects()].at(-1) ?? out.getBoundingClientRect();
+  const box = canvas.getBoundingClientRect();
+  const low = log.getBoundingClientRect().bottom - 16;
+  room.say(((at.right - box.left) / box.width) * 2 - 1, 1 - ((Math.min(low, at.bottom) - box.top) / box.height) * 2, Math.min(1, piece.length / 8));
 }
 
 /* the chat's own scroll: with the newest line, unless you've gone up to read */
@@ -145,6 +186,7 @@ function finish(how: End["how"]): void {
   end?.(how);
   end = undefined;
   busy = false;
+  room?.hushed();
   out.classList.remove("typing");
   status.textContent = how === "done" ? "finished" : "stopped";
 }
@@ -159,8 +201,8 @@ async function start(next: Reply): Promise<void> {
   paper.clear();
   out.classList.remove("typing");
   chat.classList.add("open");
-  // On a short screen the newest line would be under the fold. Once, when it's opened.
-  setTimeout(() => log.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }), 300);
+  // Pasted from further down, or a short screen: the room is where it happens.
+  chat.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
   following = true;
   top = log.scrollTop = 0;
   edges();
@@ -225,6 +267,7 @@ function perform(band: Stage, text: string, mine: number): void {
     paper.write(piece);
     for (const a of markdown.write(band.now(), piece)) hear(reader.read(a));
     follow();
+    lamp(piece);
     timer = setTimeout(step, gap(r));
   };
   step();
@@ -238,7 +281,7 @@ for (const near of ["pointerenter", "pointerdown", "focus"]) play.addEventListen
 
 voice.addEventListener("change", () => {
   seats();
-  players.clear();
+  room?.clear();
   if (!busy || !stage) return;
   // Whoever is playing plays on until the next one has sat down.
   void tune(stage).catch(() => {
@@ -275,3 +318,7 @@ own.addEventListener("submit", (e) => {
   if (touch.matches) field.blur(); // Puts the keyboard away.
   void start({ text: clip(text), ours: false });
 });
+
+/* When the page has settled. */
+if (document.readyState === "complete") void build().catch(() => {});
+else addEventListener("load", () => void later().then(build).catch((e: unknown) => console.warn(e)));

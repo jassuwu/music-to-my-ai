@@ -205,8 +205,8 @@ export function kalimba(kit: Kit): Rig {
     bars: merge(block(V(0, 0.34, 0.115), 0.92, 0.035, 0.045), block(V(0, 0.22, 0.112), 0.9, 0.035, 0.035)),
     rail: merge(rod(V(-0.47, 0.285, 0.15), V(0.47, 0.285, 0.15), 0.012, 0.012, 8), ...[-0.44, 0, 0.44].map((x) => ball(V(x, 0.285, 0.155), 0.022))),
   }));
-  body.add(mesh(shape.box, kit.varnish(top("kalimba", "#c98544", "#8a4a1e", 0))), mesh(shape.hole, kit.matte(0x050302)), mesh(shape.ring, kit.wood(0x40200f)), mesh(shape.bars, kit.wood(0x3a1c0e, 0.4)), mesh(shape.rail, kit.silver()));
-  const steel = kit.skin({ color: 0xdadfe6, metalness: 0.9, roughness: 0.28 });
+  body.add(mesh(shape.box, kit.skin({ map: top("kalimba", "#b5702f", "#6e3512", 0), roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.4 })), mesh(shape.hole, kit.matte(0x050302)), mesh(shape.ring, kit.wood(0x40200f)), mesh(shape.bars, kit.wood(0x3a1c0e, 0.4)), mesh(shape.rail, kit.silver()));
+  const steel = kit.skin({ color: 0xb9c0c9, metalness: 0.85, roughness: 0.42 });
   // The longest is in the middle, and they go out from it left and right in turn.
   const tines = Array.from({ length: N }, (_, i) => {
     const slot = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2);

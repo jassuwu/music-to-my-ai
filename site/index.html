@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#040405" />
     <title>music to my ai</title>
     <meta
       name="description"
@@ -16,15 +17,14 @@
     <meta property="og:image" content="https://music-to-my-ai.jass.gg/promo.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
-      /* jass.gg's tokens, the same set the popup runs on. Two neutrals and a
-         quieter one, the invariant lime for marks and fills only, and no
-         border token because nothing here has a border. */
+      /* jass.gg's dark set. The page is a room with the lights off, so it has
+         no light one. */
       :root {
-        color-scheme: light dark;
-        --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-        --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
-        --muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
-        --accent: light-dark(oklch(0.5 0.14 124.39), oklch(0.9392 0.1588 124.39));
+        color-scheme: dark;
+        --background: #040405;
+        --foreground: oklch(0.985 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --accent: oklch(0.9392 0.1588 124.39);
         --accent-mark: #d4fd80;
         --on-accent: oklch(0.145 0 0);
 
@@ -58,7 +58,66 @@
       main {
         max-width: 37rem;
         margin: 0 auto;
-        padding: 3rem 1.5rem 4rem;
+        padding: 0 1.5rem 4rem;
+      }
+
+      /* The room. All of the first screen but a line of what's under it, so
+         you know there's something under it. */
+      .room {
+        position: relative;
+        height: calc(100svh - 3.5rem);
+        min-height: 26rem;
+      }
+      /* Behind everything, wider than the words, and gone by the time the rest
+         of the page starts. */
+      canvas {
+        position: absolute;
+        inset: 0 0 -3.5rem;
+        width: 100%;
+        height: calc(100% + 3.5rem);
+        opacity: 0;
+        transition: opacity 1.2s ease-out;
+        mask-image: linear-gradient(#000 calc(100% - 9rem), transparent);
+      }
+      canvas.on {
+        opacity: 1;
+      }
+      .column {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        max-width: 37rem;
+        height: 100%;
+        margin: 0 auto;
+        padding: 2rem 1.5rem 1rem;
+      }
+      /* The name and the button sit in the middle until there's a reply. */
+      .column::before,
+      .column::after {
+        content: "";
+        flex: 1 1 0;
+      }
+      .open .column::before,
+      .open .column::after {
+        flex-grow: 0.0001;
+      }
+      .line {
+        display: grid;
+        grid-template-rows: 1fr;
+      }
+      .line p {
+        min-height: 0;
+        overflow: hidden;
+        margin: 0;
+        padding-top: 1.5rem;
+      }
+      .open .line {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .open .line p {
+        padding-top: 0;
       }
 
       header {
@@ -81,16 +140,15 @@
         margin: 1.5rem 0 0;
       }
 
-      /* The demo. No panel, no card, no rule above it — it is separated by
-         space, like every section on jass.gg. */
-      .demo {
-        margin: 2.5rem 0 3rem;
+      .open .controls {
+        margin-top: 1.25rem;
       }
       .controls {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem 0.75rem;
         align-items: center;
+        margin-top: 2rem;
         font: 0.8125rem/1.5 var(--machine);
       }
 
@@ -131,37 +189,13 @@
         background: var(--background);
       }
 
-      /* Who's playing. Up at once, down slowly, the way a note goes. */
-      .players {
-        display: flex;
-        gap: 2ch;
-        margin: 0 0 0 auto;
-        font: 0.6875rem/1.4 var(--machine);
-        color: var(--muted-foreground);
-      }
-      .players span {
-        transition: color 600ms ease-out;
-      }
-      /* A kalimba has no sections. */
-      .players.none {
-        display: none;
-      }
-      .players .on {
-        color: var(--foreground);
-        transition-duration: 60ms;
-      }
-
-      /* The chat. Small until there's something in it, then one height while
-         a reply is written, so the page under it stays where it is. The text
-         scrolls inside and goes out at the edges it's cut off by. */
-      .frame {
-        margin-top: 1.5rem;
-      }
+      /* The chat. Nothing until you press, then all the height there is. The
+         text scrolls inside and goes out at the edges it's cut off by. */
       .log {
-        padding-bottom: 0.25rem;
+        flex: 0.0001 1 0;
+        min-height: 0;
         overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--muted-foreground) transparent;
+        scrollbar-width: none;
         text-wrap: wrap;
         overflow-wrap: break-word;
         --above: 0px;
@@ -174,21 +208,34 @@
         );
       }
       .open .log {
-        height: min(23rem, 50svh);
+        flex-grow: 1;
       }
-      .who {
-        display: block;
-        font: 0.6875rem/1.4 var(--machine);
-        color: var(--muted-foreground);
-        text-transform: lowercase;
+      .log > :first-child {
+        margin-top: 1.75rem;
       }
+      /* What you said, over on your side. */
       .said {
-        margin: 0.25rem 0 1.25rem;
+        width: fit-content;
+        max-width: 85%;
+        margin: 0 0 1.75rem auto;
+        padding: 0.5rem 0.9rem;
+        background: rgb(255 255 255 / 0.1);
       }
 
       .out {
         min-height: 1.7em;
-        margin-top: 0.25rem;
+        padding-bottom: 0.25rem;
+      }
+      /* Whatever's flying past behind it, you can still read it. */
+      .log,
+      header,
+      .line,
+      .controls,
+      .own {
+        text-shadow: 0 0 0.5em #040405, 0 0 1.2em #040405;
+      }
+      #play {
+        text-shadow: none;
       }
       .out > * {
         margin: 1.125rem 0 0;
@@ -231,10 +278,9 @@
         font: inherit;
       }
 
-      /* The caret is the only motion on the page, and it blinks only while a
-         reply is arriving — the same rule the extension follows with sound.
-         Before that it just sits where the reply will go. */
-      .out:empty::after,
+      /* It blinks only while a reply is arriving, and it's the lamp: the light
+         in the room comes from wherever this is. */
+      .typing:empty::after,
       .typing > :last-child:not(ul, ol, pre)::after,
       .typing > :is(ul, ol, pre):last-child > :last-child::after {
         content: "";
@@ -244,6 +290,7 @@
         margin-left: 0.08em;
         vertical-align: -0.15em;
         background: var(--accent-mark);
+        box-shadow: 0 0 1.2em 0.1em rgb(212 253 128 / 0.55);
       }
       .typing::after,
       .typing > :last-child::after,
@@ -257,8 +304,7 @@
       }
 
       /* Your own text. A line to write on, and the accent draws along it the
-         way it does under a link. That's its focus ring, so it's the accent
-         you can see on white and not the lime. 18px, which is also what stops
+         way it does under a link. That's its focus ring. 18px, which is also what stops
          a phone zooming in on it. */
       .own {
         display: flex;
@@ -337,8 +383,6 @@
         }
       }
 
-      /* Lime on white is 1.16:1, which nobody can find. So the ring is the
-         accent, which is dark where the page is light. */
       :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 3px;
@@ -346,10 +390,11 @@
       textarea:focus-visible {
         outline: 0;
       }
-      /* The fade would take the ring with it, so it goes on what's around. */
-      .frame:has(.log:focus-visible) {
-        outline: 2px solid var(--accent);
-        outline-offset: 6px;
+      /* The fade would take the ring with it. */
+      .log:focus-visible {
+        outline: 0;
+        mask-image: none;
+        box-shadow: inset 0 0 0 2px var(--accent);
       }
       ::selection {
         background-color: var(--accent-mark);
@@ -397,22 +442,29 @@
         }
       }
       @media (max-width: 34rem) {
-        .players,
-        .players.none {
-          display: flex;
-          width: 100%;
-          margin: 0;
+        .column {
+          padding-top: 1.25rem;
         }
-        /* Its own row here, so the row stays and the chat doesn't jump up. */
-        .players.none {
-          visibility: hidden;
+      }
+      /* No sides for them to fly in, so there's some room on top. room.ts goes
+         by the same shape. */
+      @media (max-aspect-ratio: 17/20) {
+        .open .log {
+          margin-top: 27svh;
         }
       }
 
       @media (prefers-reduced-motion: no-preference) {
-        .log {
-          interpolate-size: allow-keywords;
-          transition: height 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        .log,
+        .column::before,
+        .column::after {
+          transition: flex-grow 700ms cubic-bezier(0.3, 0, 0.1, 1);
+        }
+        .line {
+          transition: grid-template-rows 700ms cubic-bezier(0.3, 0, 0.1, 1), opacity 200ms, visibility 200ms;
+        }
+        .line p {
+          transition: padding 700ms cubic-bezier(0.3, 0, 0.1, 1);
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -426,40 +478,37 @@
     </style>
   </head>
   <body>
-    <main>
-      <header>
-        <img src="icons/icon-128.png" alt="" width="44" height="44" />
-        <h1>music to my ai</h1>
-      </header>
+    <section class="room" id="chat" aria-label="demo">
+      <canvas id="room" aria-hidden="true"></canvas>
+      <div class="column" id="column">
+        <header>
+          <img src="icons/icon-128.png" alt="" width="44" height="44" />
+          <h1>music to my ai</h1>
+        </header>
 
-      <p>
-        your ai talks, this plays it. an orchestra, one chunk of the reply at a
-        time, nothing to configure.
-      </p>
-
-      <section class="demo" id="chat" aria-label="demo">
-        <div class="controls">
-          <button id="play" type="button">play a reply</button>
-          <select id="voice" aria-label="voice"></select>
-          <p class="players" id="players" aria-hidden="true">
-            <span>strings</span><span>winds</span><span>harp</span
-            ><span>brass</span><span>timpani</span>
+        <div class="line">
+          <p>
+            your ai talks, this plays it. an orchestra, one chunk of the reply
+            at a time, nothing to configure.
           </p>
         </div>
 
         <!-- Not a live region: nobody wants a reply read out four letters at a
              time over an orchestra. The line under it says when it's over. -->
-        <div class="frame">
-          <div class="log" id="log" role="group" aria-label="chat">
-            <div id="asked">
-              <span class="who">you</span>
-              <p class="said">what am i listening to?</p>
-            </div>
-            <span class="who">ai</span>
-            <div class="out" id="out"></div>
+        <div class="log" id="log" role="group" aria-label="chat">
+          <div id="asked" hidden>
+            <span class="heard">you</span>
+            <p class="said">what am i listening to?</p>
           </div>
+          <span class="heard">ai</span>
+          <div class="out" id="out"></div>
         </div>
         <p class="heard" id="status" role="status"></p>
+
+        <div class="controls">
+          <button id="play" type="button">play a reply</button>
+          <select id="voice" aria-label="voice"></select>
+        </div>
 
         <form class="own" id="own">
           <textarea
@@ -472,8 +521,10 @@
             spellcheck="false"></textarea>
           <button id="send" type="submit" hidden>play this</button>
         </form>
-      </section>
+      </div>
+    </section>
 
+    <main>
       <p>
         it's a chrome extension. it runs on claude.ai and chatgpt.com, which are
         hand-tuned, plus chatjimmy, gemini, t3.chat, deepseek, grok, perplexity

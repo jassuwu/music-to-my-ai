@@ -11,8 +11,8 @@ import { CHOICES } from "../src/directions";
 import { SITES } from "../src/sites";
 
 export const OUT = "dist";
-export async function bundle(entrypoints: string[], outdir: string, minify = false): Promise<void> {
-  const result = await Bun.build({ entrypoints, outdir, target: "browser", format: "iife", naming: "[name].js", minify });
+export async function bundle(entrypoints: string[], outdir: string, minify = false, format: "iife" | "esm" = "iife"): Promise<void> {
+  const result = await Bun.build({ entrypoints, outdir, target: "browser", format, naming: "[name].js", minify });
   if (!result.success) {
     for (const log of result.logs) console.error(log);
     process.exit(1);

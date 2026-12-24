@@ -4,7 +4,7 @@
  * notes the page's own engine wrote, at the moments it wrote them for.
  *
  *   bun run site --serve
- *   CHROME=/path/to/a/headless/chrome bun lab/clip.ts assets/clip.mp4 [--from 9.5] [--seconds 11] [--size 1100x700] [--scale 1.6] [--dark]
+ *   CHROME=/path/to/a/headless/chrome bun lab/clip.ts assets/clip.mp4 [--from 9.5] [--seconds 11] [--size 1440x900]
  */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,11 +18,11 @@ import { wav } from "./wav";
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
-  options: { from: { type: "string", default: "9.5" }, seconds: { type: "string", default: "11" }, size: { type: "string", default: "1100x700" }, scale: { type: "string", default: "1.6" }, at: { type: "string", default: "http://localhost:4500" }, dark: { type: "boolean", default: false } },
+  options: { from: { type: "string", default: "9.5" }, seconds: { type: "string", default: "11" }, size: { type: "string", default: "1440x900" }, at: { type: "string", default: "http://localhost:4500" } },
 });
 const out = positionals[0] ?? ".out/clip.mp4";
 const [w, h] = o.size!.split("x").map(Number) as [number, number];
-const [from, seconds, scale] = [Number(o.from), Number(o.seconds), Number(o.scale)];
+const [from, seconds] = [Number(o.from), Number(o.seconds)];
 const FPS = 60;
 if (!process.env.CHROME) throw new Error("say where a chromium is: CHROME=…");
 
@@ -58,8 +58,7 @@ try {
 
   await ask("Page.enable");
   await ask("Runtime.enable");
-  await ask("Emulation.setDeviceMetricsOverride", { width: Math.round(w * scale), height: Math.round(h * scale), deviceScaleFactor: 1, mobile: false });
-  await ask("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: o.dark ? "dark" : "light" }] });
+  await ask("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   await ask("Page.addScriptToEvaluateOnNewDocument", {
     source: `(() => {
       const Node = AudioWorkletNode;
@@ -70,11 +69,10 @@ try {
     })()`,
   });
   await ask("Page.navigate", { url: o.at });
-  await Bun.sleep(900);
-  // Films come out at css pixels, so the page is made bigger instead.
-  await run(`document.documentElement.style.zoom = ${scale}`);
+  // Long enough for the room to have made everybody.
+  await Bun.sleep(3500);
   await run(`document.querySelector("#play").focus({ focusVisible: false })`);
-  await Bun.sleep(1200);
+  await Bun.sleep(300);
   await run(`document.querySelector("#play").click()`);
   for (let i = 0; i < 100 && !(await run("wrote.some((m) => JSON.stringify(m).includes('\"cause\"'))")); i++) await Bun.sleep(50);
   // When the sound's clock read nought, in the picture's time.

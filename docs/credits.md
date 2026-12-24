@@ -8,3 +8,7 @@ Each pack's `pack.json` says the same thing next to the files, and `bun run chec
 | kalimba, piano, acoustic guitar, bass, harp, sitar | [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), a render of the FluidR3 GM soundfont | MIT |
 
 The six are the first version's files, unchanged. The film in `video/` uses the same ones.
+
+## the page
+
+The room and the twenty-one instruments in it are made in `site/room/`, in code. [three.js](https://threejs.org) (MIT) draws them; its licence is at the top of the built `room.js`. The extension has neither.
